@@ -71,7 +71,7 @@ test("native status deactivation removes only conditions linked to that status",
 test("OP2 conditions activate only mapped native statuses", () => {
   assert.deepEqual(
     desiredNativeStatusStates(["caido", "atordoado", "moribundo"], mappings, new Set(["prone", "stunned", "restrained"])),
-    new Map([["prone", true], ["stunned", true]]),
+    new Map([["prone", true], ["restrained", false], ["stunned", true]]),
   );
 });
 
