@@ -1,6 +1,7 @@
 import {
   activeStatusIdsForEffects,
   conditionsAfterNativeStatusChange,
+  mergeInitialConditionStates,
   nativeStatusChangesFromConditions,
   statusIdsForEffect,
   toStringSet,
@@ -167,12 +168,8 @@ async function reconcileActor(actor, mappings = getMappings()) {
 
   // First install or mapping changes merge both representations. Existing state on
   // either side is retained; subsequent user actions follow their source direction.
-  const mergedConditions = conditionsAfterNativeStatusChange(
-    conditions,
-    mappings,
-    validStatusIds,
-    activeIds,
-  );
+  const merged = mergeInitialConditionStates(conditions, mappings, activeIds, validStatusIds);
+  const mergedConditions = merged.conditions;
   if (mergedConditions.size !== conditions.size
     || [...mergedConditions].some((condition) => !conditions.has(condition))) {
     await actor.update({ "system.estado.condicoes": [...mergedConditions] });
