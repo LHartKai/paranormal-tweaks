@@ -57,10 +57,15 @@ Stable and beta releases are created manually from GitHub Actions:
 4. Run the workflow from `main`.
 
 Beta releases use the fixed suffix `-beta`, without numbered beta iterations.
-Choose **patch** to publish the next beta version (for example,
-`0.1.2-beta` → `0.1.3-beta`). To promote the current beta to stable, disable
-prerelease and choose **patch** (for example, `0.1.3-beta` → `0.1.3`).
-Choosing **minor** or **major** starts a new version line.
+Each new beta advances the patch version (for example, `0.2.0` → `0.2.1-beta`
+→ `0.2.2-beta`). To promote the current beta to stable, disable prerelease and choose
+**patch** (for example, `0.2.2-beta` → `0.2.2`). Choosing **minor** or **major**
+starts a new version line.
+
+For installation, use the stable manifest URL:
+`https://raw.githubusercontent.com/LHartKai/paranormal-tweaks/main/module.json`.
+The release also publishes a `module.json` asset with that exact filename so the
+`releases/latest/download/module.json` URL remains available.
 
 The workflow updates the version and download URL in `module.json`, packages the module,
 and publishes a GitHub Release containing `paranormal-tweaks.zip` and a release manifest.
