@@ -1,0 +1,33 @@
+{
+  "id": "paranormal-tweaks",
+  "title": "Paranormal Tweaks",
+  "description": "Independent tweaks and compatibility improvements for the Ordem Paranormal 2e Foundry system.",
+  "version": "0.1.0",
+  "authors": [
+    {
+      "name": "LHartKai"
+    }
+  ],
+  "minimumCoreVersion": "13",
+  "compatibleCoreVersion": "14",
+  "relationships": {
+    "systems": [
+      {
+        "id": "ordem-paranormal-2e",
+        "type": "system",
+        "compatibility": {
+          "minimum": "0.11.2"
+        }
+      }
+    ],
+    "recommends": [
+      {
+        "id": "dice-so-nice",
+        "type": "module"
+      }
+    ]
+  },
+  "esmodules": [
+    "scripts/main.js"
+  ]
+}
