@@ -185,7 +185,7 @@ async function reconcileAllActors() {
   }
   // Include synthetic actors for tokens in the currently viewed scene. Their
   // status effects and OP2 data belong to the token delta, not the base Actor.
-  for (const token of canvas?.tokens?.placeables ?? []) {
+  for (const token of globalThis.canvas?.tokens?.placeables ?? []) {
     const actor = token.actor;
     if (isSupportedActor(actor)) actors.set(actor.uuid, actor);
   }
@@ -365,7 +365,7 @@ export function registerConditionStatusSync() {
     for (const actor of game.actors ?? []) {
       for (const effect of actor.effects ?? []) rememberEffect(effect);
     }
-    for (const token of canvas?.tokens?.placeables ?? []) {
+    for (const token of globalThis.canvas?.tokens?.placeables ?? []) {
       for (const effect of token.actor?.effects ?? []) rememberEffect(effect);
     }
 
@@ -380,7 +380,7 @@ async function reconcileAllActorsWithMappings(mappings) {
   for (const actor of game.actors ?? []) {
     if (isSupportedActor(actor)) actors.set(actor.uuid, actor);
   }
-  for (const token of canvas?.tokens?.placeables ?? []) {
+  for (const token of globalThis.canvas?.tokens?.placeables ?? []) {
     const actor = token.actor;
     if (isSupportedActor(actor)) actors.set(actor.uuid, actor);
   }
