@@ -8,13 +8,14 @@
  * Root cause:
  *   testeDeEsconderijo() calls rolarTeste(..., semCard: true). rolarTeste()
  *   displays that OP2Roll with game.dice3d.showForRoll(). The hideout action
- *   then publishes a separate Vigília card containing the same roll.
- *   The Dice So Nice chat-message hook sees the roll again and animates it.
+ *   then publishes a separate Vigília card containing the same Roll.
+ *   Dice So Nice sees that roll again in the message and animates it twice.
  *
  * Fix:
- *   Track the roll when the exported hideout action is invoked, then add the
- *   official "dice-so-nice.skip" flag only to the matching Vigília chat card.
- *   No other roll or chat message is changed.
+ *   Patch only game.op2.rolarTeste while the system is active. Capture a
+ *   roll only when it is the "Teste de esconderijo" roll made with semCard.
+ *   At the message boundary, mark the matching Vigília card with the official
+ *   dice-so-nice.skip flag. Every unrelated roll remains untouched.
  */
 
 const MODULE_ID = "paranormal-tweaks";
@@ -45,6 +46,28 @@ function rememberHideoutRoll(roll, actor) {
   });
 }
 
+function installRollObserver() {
+  const api = game.op2;
+  if (!api || typeof api.rolarTeste !== "function" || api.rolarTeste[MODULE_ID]) return;
+
+  const original = api.rolarTeste;
+  const wrapped = async function (actor, options = {}) {
+    const roll = await original.call(this, actor, options);
+
+    if (
+      options?.semCard === true
+      && rollContext(roll) === HIDEOUT_CONTEXT
+    ) {
+      rememberHideoutRoll(roll, actor);
+    }
+
+    return roll;
+  };
+
+  Object.defineProperty(wrapped, MODULE_ID, { value: true });
+  api.rolarTeste = wrapped;
+}
+
 function installChatMessageGuard() {
   if (ChatMessage.create[MODULE_ID]) return;
 
@@ -54,12 +77,7 @@ function installChatMessageGuard() {
     }
 
     const rolls = Array.isArray(data.rolls) ? data.rolls : [];
-    if (!rolls.length) return originalChatMessageCreate.call(this, data, ...args);
-
-    // Restrict this compatibility tweak to cards created by the system's
-    // Vigília card helper. Normal test cards already use the system's own
-    // skip flag, and unrelated chat messages must remain untouched.
-    if (data.flags?.[SYSTEM_ID]?.tipo !== "vigilia") {
+    if (!rolls.length || data.flags?.[SYSTEM_ID]?.tipo !== "vigilia") {
       return originalChatMessageCreate.call(this, data, ...args);
     }
 
@@ -76,8 +94,7 @@ function installChatMessageGuard() {
       return originalChatMessageCreate.call(this, data, ...args);
     }
 
-    // Clone message data: never mutate a payload owned by the system or
-    // another module.
+    // Clone payload so that the original system/card data is never mutated.
     const nextData = foundry.utils.deepClone(data);
     nextData.flags ??= {};
     nextData.flags["dice-so-nice"] = {
@@ -85,9 +102,8 @@ function installChatMessageGuard() {
       skip: true,
     };
 
+    // Consume only after successful creation.
     const message = await originalChatMessageCreate.call(this, nextData, ...args);
-    // Consume only after successful creation. If creation fails, a later
-    // retry with the same Roll can still be correctly suppressed.
     for (const roll of matchedRolls) pendingHideoutRolls.delete(roll);
     return message;
   };
@@ -96,40 +112,17 @@ function installChatMessageGuard() {
   ChatMessage.create = wrappedCreate;
 }
 
-function installHideoutActionObserver() {
-  const actionModuleId = "ordem-paranormal-2e";
-  const namespace = game[actionModuleId];
-
-  // The system exports public functions through game.op2 in current builds.
-  // Do not patch guessed or private internals: skip initialization when the
-  // public entry point is unavailable.
-  const action = namespace?.testeDeEsconderijo ?? game.op2?.testeDeEsconderijo;
-  if (typeof action !== "function" || action[MODULE_ID]) {
-    return;
-  }
-
-  const wrapped = async function (actor, options = {}) {
-    const roll = await action.call(this, actor, options);
-    // The system's hideout function returns the stored dice data, not its
-    // Roll. Therefore the roll itself is captured through the public
-    // roll orchestration function below when available; this wrapper is
-    // retained only as a safe, non-invasive feature-detection boundary.
-    return roll;
-  };
-
-  Object.defineProperty(wrapped, MODULE_ID, { value: true });
-  if (namespace?.testeDeEsconderijo) namespace.testeDeEsconderijo = wrapped;
-  else game.op2.testeDeEsconderijo = wrapped;
-}
-
 Hooks.once("ready", () => {
   if (!isSupportedSystem()) return;
+
+  // The animation is produced only when Dice So Nice is present. Still
+  // install nothing when it is disabled: do not intercept ordinary chat.
   if (!isDiceSoNiceActive()) {
-    console.info(`[${MODULE_ID}] Dice So Nice not active; no compatibility patch needed.`);
+    console.info(`[${MODULE_ID}] Dice So Nice not active; compatibility patch skipped.`);
     return;
   }
 
+  installRollObserver();
   installChatMessageGuard();
-  installHideoutActionObserver();
-  console.info(`[${MODULE_ID}] Dice So Nice hideout compatibility initialized.`);
+  console.info(`[${MODULE_ID}] Hideout Dice So Nice compatibility enabled.`);
 });
