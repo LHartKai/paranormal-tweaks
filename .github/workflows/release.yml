@@ -78,23 +78,7 @@ jobs:
           git commit -m "chore(release): v${{ steps.version.outputs.version }}"
 
       - name: Package Foundry module
-        run: |
-          mkdir -p dist/paranormal-tweaks
-          rsync -a \
-            --exclude='.git/' \
-            --exclude='.github/' \
-            --exclude='dist/' \
-            --exclude='tests/' \
-            --exclude='node_modules/' \
-            --exclude='package.json' \
-            --exclude='package-lock.json' \
-            --exclude='.gitignore' \
-            --exclude='CHANGELOG.md' \
-            --exclude='README.md' \
-            ./ dist/paranormal-tweaks/
-          cd dist
-          zip -r "../paranormal-tweaks.zip" paranormal-tweaks
-          cd ..
+        run: bash .github/scripts/package-module.sh
 
       - name: Publish GitHub Release
         env:
