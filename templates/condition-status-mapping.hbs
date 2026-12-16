@@ -1,0 +1,39 @@
+<form class="pt-condition-status-mapping">
+  <p class="notes">
+    Vincule cada condição mecânica do Ordem Paranormal 2 a um Status Effect registrado no Foundry.
+    A lista é lida de <code>CONFIG.statusEffects</code> no momento em que esta janela é aberta,
+    portanto inclui efeitos adicionados por outros módulos.
+  </p>
+
+  {{#if noStatuses}}
+    <p class="notification warning">
+      Nenhum Status Effect foi registrado no Foundry. Verifique se o sistema e os módulos que
+      adicionam efeitos já terminaram de carregar.
+    </p>
+  {{/if}}
+
+  <div class="pt-condition-status-mapping__list">
+    {{#each rows}}
+      <div class="pt-condition-status-mapping__row">
+        <label for="pt-condition-{{id}}">
+          <span class="pt-condition-status-mapping__name">{{label}}</span>
+          <code>{{id}}</code>
+        </label>
+        <select id="pt-condition-{{id}}" data-condition-id="{{id}}">
+          {{#each options}}
+            <option value="{{id}}" {{#if selected}}selected{{/if}} {{#if unavailable}}disabled{{/if}}>
+              {{label}}
+            </option>
+          {{/each}}
+        </select>
+      </div>
+    {{/each}}
+  </div>
+
+  <footer class="pt-condition-status-mapping__footer">
+    <span class="notes">{{rows.length}} condições · {{registeredCount}} Status Effects encontrados</span>
+    <button type="button" data-action="save">
+      <i class="fa-solid fa-save"></i> Salvar vínculos
+    </button>
+  </footer>
+</form>
