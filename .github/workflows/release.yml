@@ -95,7 +95,6 @@ jobs:
           cd dist
           zip -r "../paranormal-tweaks.zip" paranormal-tweaks
           cd ..
-          cp module.json release-module.json
 
       - name: Publish GitHub Release
         env:
@@ -114,7 +113,7 @@ jobs:
 
           gh release create "$TAG" \
             "paranormal-tweaks.zip" \
-            "release-module.json#module.json" \
+            "module.json" \
             --title "Paranormal Tweaks $TAG" \
             --target "$TARGET" \
             --generate-notes \
