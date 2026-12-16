@@ -34,6 +34,7 @@ jobs:
         run: |
           node --check scripts/main.js
           node --check scripts/tweaks/hideout-dice.mjs
+          node --check .github/scripts/calculate-version.mjs
 
       - name: Run unit tests
         run: npm test
