@@ -69,6 +69,8 @@ The release also publishes a `module.json` asset with that exact filename so the
 
 The workflow updates the version and download URL in `module.json`, packages the module,
 and publishes a GitHub Release containing `paranormal-tweaks.zip` and a release manifest.
+The ZIP is validated to contain `module.json` and the module files directly at its root,
+without an extra enclosing folder.
 
 No release is created by an ordinary push or merge. This is intentional to prevent accidental
 publishing while tweaks are still under development.
