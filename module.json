@@ -2,14 +2,16 @@
   "id": "paranormal-tweaks",
   "title": "Paranormal Tweaks",
   "description": "Independent tweaks and compatibility improvements for the Ordem Paranormal 2e Foundry system.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "authors": [
     {
       "name": "LHartKai"
     }
   ],
-  "minimumCoreVersion": "13",
-  "compatibleCoreVersion": "14",
+  "compatibility": {
+    "minimum": "13",
+    "verified": "14"
+  },
   "relationships": {
     "systems": [
       {
