@@ -1,0 +1,100 @@
+/**
+ * Pure helpers for linking Ordem Paranormal 2 conditions to Foundry Status Effects.
+ * No Foundry globals are required here so the behavior can be unit-tested.
+ */
+
+export function toStringSet(value) {
+  if (value instanceof Set) return new Set([...value].map(String));
+  if (Array.isArray(value)) return new Set(value.map(String));
+  if (value && typeof value[Symbol.iterator] === "function") {
+    return new Set([...value].map(String));
+  }
+  return new Set();
+}
+
+/** Read every status identifier carried by an ActiveEffect. */
+export function statusIdsForEffect(effect) {
+  const ids = toStringSet(effect?.statuses);
+  const coreId = effect?.getFlag?.("core", "statusId") ?? effect?.flags?.core?.statusId;
+  if (typeof coreId === "string" && coreId.length) ids.add(coreId);
+  return ids;
+}
+
+export function isEffectCurrentlyActive(effect) {
+  return Boolean(effect)
+    && effect.disabled !== true
+    && effect.isSuppressed !== true
+    && effect.active !== false;
+}
+
+/** Status IDs currently represented by active, actor-owned Active Effects. */
+export function activeStatusIdsForEffects(effects, { excludeEffectId = null } = {}) {
+  const active = new Set();
+  for (const effect of effects ?? []) {
+    if (excludeEffectId && (effect?.uuid === excludeEffectId || effect?.id === excludeEffectId)) continue;
+    if (!isEffectCurrentlyActive(effect)) continue;
+    for (const id of statusIdsForEffect(effect)) active.add(id);
+  }
+  return active;
+}
+
+/**
+ * Apply native status changes to only the OP2 conditions connected to the affected IDs.
+ * Unmapped OP2 conditions are retained.
+ */
+export function conditionsAfterNativeStatusChange(currentConditions, mappings, affectedStatusIds, activeStatusIds) {
+  const next = toStringSet(currentConditions);
+  const affected = toStringSet(affectedStatusIds);
+  const active = toStringSet(activeStatusIds);
+
+  for (const [conditionId, statusId] of Object.entries(mappings ?? {})) {
+    if (!statusId || !affected.has(String(statusId))) continue;
+    if (active.has(String(statusId))) next.add(conditionId);
+    else next.delete(conditionId);
+  }
+  return next;
+}
+
+/**
+ * Determine the native status values required by the OP2 condition set.
+ * Multiple OP2 conditions may map to the same native status: it stays active while
+ * at least one mapped OP2 condition remains active.
+ */
+export function desiredNativeStatusStates(conditions, mappings, validStatusIds = null) {
+  const activeConditions = toStringSet(conditions);
+  const desired = new Map();
+
+  for (const [conditionId, rawStatusId] of Object.entries(mappings ?? {})) {
+    if (typeof rawStatusId !== "string" || !rawStatusId) continue;
+    if (validStatusIds && !validStatusIds.has(rawStatusId)) continue;
+    if (!desired.has(rawStatusId)) desired.set(rawStatusId, false);
+    if (activeConditions.has(conditionId)) desired.set(rawStatusId, true);
+  }
+  return desired;
+}
+
+/** Return only status toggles which are needed to reach the desired OP2 state. */
+export function nativeStatusChangesFromConditions(conditions, mappings, currentStatusIds, validStatusIds = null) {
+  const current = toStringSet(currentStatusIds);
+  const desired = desiredNativeStatusStates(conditions, mappings, validStatusIds);
+  return [...desired.entries()]
+    .filter(([statusId, active]) => current.has(statusId) !== active)
+    .map(([statusId, active]) => ({ statusId, active }));
+}
+
+/**
+ * Initial installation or mapping change: merge both existing representations.
+ * Neither side is treated as authoritative during this one-time reconciliation.
+ */
+export function mergeInitialConditionStates(currentConditions, mappings, activeStatusIds, validStatusIds = null) {
+  const nextConditions = toStringSet(currentConditions);
+  const activeStatuses = toStringSet(activeStatusIds);
+
+  for (const [conditionId, statusId] of Object.entries(mappings ?? {})) {
+    if (!statusId || (validStatusIds && !validStatusIds.has(statusId))) continue;
+    if (activeStatuses.has(statusId)) nextConditions.add(conditionId);
+  }
+
+  const nextStatuses = desiredNativeStatusStates(nextConditions, mappings, validStatusIds);
+  return { conditions: nextConditions, statuses: nextStatuses };
+}
