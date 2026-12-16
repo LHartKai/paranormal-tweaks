@@ -56,9 +56,10 @@ Stable and beta releases are created manually from GitHub Actions:
 3. Enable prerelease for a beta build.
 4. Run the workflow from `main`.
 
-For a beta series, choose **patch** to increment the beta number (for example,
-`0.1.2-beta.1` → `0.1.2-beta.2`). To promote the current beta to stable, disable
-prerelease and choose **patch** (for example, `0.1.2-beta.2` → `0.1.2`).
+Beta releases use the fixed suffix `-beta`, without numbered beta iterations.
+Choose **patch** to publish the next beta version (for example,
+`0.1.2-beta` → `0.1.3-beta`). To promote the current beta to stable, disable
+prerelease and choose **patch** (for example, `0.1.3-beta` → `0.1.3`).
 Choosing **minor** or **major** starts a new version line.
 
 The workflow updates the version and download URL in `module.json`, packages the module,
