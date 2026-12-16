@@ -7,6 +7,8 @@ import {
   toStringSet,
 } from "./condition-sync-core.mjs";
 
+const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+
 const MODULE_ID = "paranormal-tweaks";
 const SYSTEM_ID = "ordem-paranormal-2e";
 const SETTING_KEY = "conditionStatusMapping";
