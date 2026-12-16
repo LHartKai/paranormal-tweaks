@@ -2,7 +2,7 @@
   "id": "paranormal-tweaks",
   "title": "Paranormal Tweaks",
   "description": "Independent tweaks and compatibility improvements for the Ordem Paranormal 2e Foundry system.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "authors": [
     {
       "name": "LHartKai"
@@ -31,5 +31,6 @@
   },
   "esmodules": [
     "scripts/main.js"
-  ]
+  ],
+  "download": "https://github.com/LHartKai/paranormal-tweaks/releases/download/v0.2.0/paranormal-tweaks.zip"
 }
