@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Use a fixed `-beta` suffix instead of numbered beta versions.
+
 - Add separate validation and release workflows.
 - Add manually triggered semantic versioning and beta prerelease support.
 - Package the Foundry module and publish the manifest with GitHub Releases.
