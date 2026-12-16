@@ -3,6 +3,7 @@ import {
   conditionsAfterNativeStatusChange,
   mergeInitialConditionStates,
   nativeStatusChangesFromConditions,
+  registeredStatusEffectEntries,
   statusIdsForEffect,
   toStringSet,
 } from "./condition-sync-core.mjs";
@@ -45,26 +46,7 @@ function getMappings() {
 }
 
 function getRegisteredStatusEffects() {
-  const registry = CONFIG.statusEffects;
-  if (registry instanceof Map) {
-    return [...registry.entries()].map(([key, config]) => ({
-      id: String(key),
-      config: config ?? {},
-    }));
-  }
-  if (Array.isArray(registry)) {
-    return registry.map((config, index) => ({
-      id: String(config?.id ?? config?._id ?? index),
-      config: config ?? {},
-    }));
-  }
-  if (registry && typeof registry === "object") {
-    return Object.entries(registry).map(([key, config]) => ({
-      id: String(config?.id ?? key),
-      config: config ?? {},
-    }));
-  }
-  return [];
+  return registeredStatusEffectEntries(CONFIG.statusEffects);
 }
 
 function getRegisteredStatusIds() {
@@ -387,6 +369,9 @@ export function registerConditionStatusSync() {
     }
 
     if (game.user?.isGM) void reconcileAllActors();
+    Hooks.on("canvasReady", () => {
+      if (game.user?.isGM) void reconcileAllActors();
+    });
     console.info(`[${MODULE_ID}] OP2 / Foundry condition synchronization enabled.`);
   });
 }
