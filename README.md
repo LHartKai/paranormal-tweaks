@@ -37,14 +37,37 @@ The hook changes the pending message with Foundry's `updateSource` API. It does 
 
 ## Development
 
-Run the unit tests with:
+Install Node.js 22 and run:
 
 ```sh
 npm test
 ```
 
+GitHub Actions validates manifest JSON, JavaScript syntax and unit tests on pushes and pull requests.
 The pure matching and flag-merging logic is tested without requiring a running Foundry world.
 The in-world animation behavior still needs validation in Foundry with Dice So Nice enabled.
 
+## Releases
+
+Stable and beta releases are created manually from GitHub Actions:
+
+1. Open **Actions → Create Paranormal Tweaks Release**.
+2. Select patch, minor or major.
+3. Enable prerelease for a beta build.
+4. Run the workflow from `main`.
+
+For a beta series, choose **patch** to increment the beta number (for example,
+`0.1.2-beta.1` → `0.1.2-beta.2`). To promote the current beta to stable, disable
+prerelease and choose **patch** (for example, `0.1.2-beta.2` → `0.1.2`).
+Choosing **minor** or **major** starts a new version line.
+
+The workflow updates the version and download URL in `module.json`, packages the module,
+and publishes a GitHub Release containing `paranormal-tweaks.zip` and a release manifest.
+
+No release is created by an ordinary push or merge. This is intentional to prevent accidental
+publishing while tweaks are still under development.
+
+## Project boundary
+
 Do not copy files from the upstream system into this repository or commit changes to the
-upstream system.
+upstream system. All improvements must remain in this independent module.
