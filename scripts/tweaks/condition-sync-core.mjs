@@ -98,3 +98,26 @@ export function mergeInitialConditionStates(currentConditions, mappings, activeS
   const nextStatuses = desiredNativeStatusStates(nextConditions, mappings, validStatusIds);
   return { conditions: nextConditions, statuses: nextStatuses };
 }
+
+/** Enumerate the live CONFIG.statusEffects registry, preserving its registry IDs. */
+export function registeredStatusEffectEntries(registry) {
+  if (registry instanceof Map) {
+    return [...registry.entries()].map(([id, config]) => ({
+      id: String(id),
+      config: config ?? {},
+    }));
+  }
+  if (Array.isArray(registry)) {
+    return registry.map((config, index) => ({
+      id: String(config?.id ?? config?._id ?? index),
+      config: config ?? {},
+    }));
+  }
+  if (registry && typeof registry === "object") {
+    return Object.entries(registry).map(([id, config]) => ({
+      id: String(id),
+      config: config ?? {},
+    }));
+  }
+  return [];
+}
