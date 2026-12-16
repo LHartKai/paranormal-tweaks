@@ -43,9 +43,12 @@ Hooks.once("ready", () => {
     if (userId && userId !== game.user.id) return;
 
     const flags = data?.flags ?? message.flags ?? {};
-    const rolls = Array.isArray(data?.rolls)
-      ? data.rolls
-      : (Array.isArray(message.rolls) ? message.rolls : []);
+    // Depending on Foundry's document preparation stage, the pending Roll may
+    // be exposed on the source data, the prepared ChatMessage, or both.
+    const rolls = [
+      ...(Array.isArray(data?.rolls) ? data.rolls : []),
+      ...(Array.isArray(message.rolls) ? message.rolls : []),
+    ];
 
     const hideoutLabel = game.i18n.localize(HIDEOUT_LABEL_KEY);
     if (!isHideoutVigiliaCard({ flags, rolls, systemId: SYSTEM_ID, hideoutLabel })) return;
@@ -54,8 +57,8 @@ Hooks.once("ready", () => {
     // directly through game.dice3d.showForRoll(). cardVigilia then includes
     // that same roll in its message. Skip only this second, chat-triggered
     // animation. Other cards and rolls retain Dice So Nice's default flow.
-    const updatedFlags = withDiceSoNiceSkip(message.flags ?? flags);
-    message.updateSource({ flags: updatedFlags });
+    const currentFlags = { ...flags, ...(message.flags ?? {}) };
+    message.updateSource({ flags: withDiceSoNiceSkip(currentFlags) });
   });
 
   console.info(`[${MODULE_ID}] Hideout Dice So Nice duplicate-animation fix enabled.`);
