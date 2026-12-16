@@ -1,128 +1,62 @@
-/**
- * Paranormal Tweaks — Dice So Nice: avoid duplicate hideout roll animations.
- *
- * Independent compatibility module for ordem-paranormal-2e.
- * It never modifies the system files. The system remains responsible for
- * evaluating rolls and displaying its normal chat cards.
- *
- * Root cause:
- *   testeDeEsconderijo() calls rolarTeste(..., semCard: true). rolarTeste()
- *   displays that OP2Roll with game.dice3d.showForRoll(). The hideout action
- *   then publishes a separate Vigília card containing the same Roll.
- *   Dice So Nice sees that roll again in the message and animates it twice.
- *
- * Fix:
- *   Patch only game.op2.rolarTeste while the system is active. Capture a
- *   roll only when it is the "Teste de esconderijo" roll made with semCard.
- *   At the message boundary, mark the matching Vigília card with the official
- *   dice-so-nice.skip flag. Every unrelated roll remains untouched.
- */
+import {
+  isHideoutVigiliaCard,
+  withDiceSoNiceSkip,
+} from "./tweaks/hideout-dice.mjs";
 
 const MODULE_ID = "paranormal-tweaks";
 const SYSTEM_ID = "ordem-paranormal-2e";
-const HIDEOUT_CONTEXT = "teste de esconderijo";
-const pendingHideoutRolls = new WeakMap();
+const DICE_SO_NICE_ID = "dice-so-nice";
+const HIDEOUT_LABEL_KEY = "OP2.Furtividade.Teste";
 
-const originalChatMessageCreate = ChatMessage.create;
-
-function isSupportedSystem() {
+function isTargetSystem() {
   return game.system?.id === SYSTEM_ID;
 }
 
 function isDiceSoNiceActive() {
-  return game.modules.get("dice-so-nice")?.active === true;
+  return game.modules.get(DICE_SO_NICE_ID)?.active === true;
 }
 
-function rollContext(roll) {
-  return String(roll?.options?.rotulo ?? "").trim().toLocaleLowerCase("pt-BR");
-}
-
-function rememberHideoutRoll(roll, actor) {
-  if (!roll || !actor?.id) return;
-  pendingHideoutRolls.set(roll, {
-    actorId: actor.id,
-    userId: game.user.id,
-    context: rollContext(roll),
-  });
-}
-
-function installRollObserver() {
-  const api = game.op2;
-  if (!api || typeof api.rolarTeste !== "function" || api.rolarTeste[MODULE_ID]) return;
-
-  const original = api.rolarTeste;
-  const wrapped = async function (actor, options = {}) {
-    const roll = await original.call(this, actor, options);
-
-    if (
-      options?.semCard === true
-      && rollContext(roll) === HIDEOUT_CONTEXT
-    ) {
-      rememberHideoutRoll(roll, actor);
-    }
-
-    return roll;
-  };
-
-  Object.defineProperty(wrapped, MODULE_ID, { value: true });
-  api.rolarTeste = wrapped;
-}
-
-function installChatMessageGuard() {
-  if (ChatMessage.create[MODULE_ID]) return;
-
-  const wrappedCreate = async function (data, ...args) {
-    if (!isSupportedSystem() || !isDiceSoNiceActive() || !data || typeof data !== "object") {
-      return originalChatMessageCreate.call(this, data, ...args);
-    }
-
-    const rolls = Array.isArray(data.rolls) ? data.rolls : [];
-    if (!rolls.length || data.flags?.[SYSTEM_ID]?.tipo !== "vigilia") {
-      return originalChatMessageCreate.call(this, data, ...args);
-    }
-
-    const speakerActorId = data.speaker?.actor;
-    const matchedRolls = rolls.filter((roll) => {
-      const pending = pendingHideoutRolls.get(roll);
-      return pending
-        && pending.userId === game.user.id
-        && pending.actorId === speakerActorId
-        && pending.context === HIDEOUT_CONTEXT;
-    });
-
-    if (!matchedRolls.length) {
-      return originalChatMessageCreate.call(this, data, ...args);
-    }
-
-    // Clone payload so that the original system/card data is never mutated.
-    const nextData = foundry.utils.deepClone(data);
-    nextData.flags ??= {};
-    nextData.flags["dice-so-nice"] = {
-      ...(nextData.flags["dice-so-nice"] ?? {}),
-      skip: true,
-    };
-
-    // Consume only after successful creation.
-    const message = await originalChatMessageCreate.call(this, nextData, ...args);
-    for (const roll of matchedRolls) pendingHideoutRolls.delete(roll);
-    return message;
-  };
-
-  Object.defineProperty(wrappedCreate, MODULE_ID, { value: true });
-  ChatMessage.create = wrappedCreate;
-}
-
+/**
+ * This adapter uses only public Foundry hooks and the system's exposed API.
+ * It does not wrap ChatMessage.create, Roll.evaluate, or any system function.
+ */
 Hooks.once("ready", () => {
-  if (!isSupportedSystem()) return;
+  if (!isTargetSystem()) return;
 
-  // The animation is produced only when Dice So Nice is present. Still
-  // install nothing when it is disabled: do not intercept ordinary chat.
-  if (!isDiceSoNiceActive()) {
-    console.info(`[${MODULE_ID}] Dice So Nice not active; compatibility patch skipped.`);
+  // Confirm that the installed system build exposes the hideout action we
+  // are targeting. If not, fail closed instead of affecting other messages.
+  if (typeof game.op2?.vigilia?.testeDeEsconderijo !== "function") {
+    console.warn(
+      `[${MODULE_ID}] Compatible Ordem Paranormal 2e hideout API not found; tweak disabled.`,
+    );
     return;
   }
 
-  installRollObserver();
-  installChatMessageGuard();
-  console.info(`[${MODULE_ID}] Hideout Dice So Nice compatibility enabled.`);
+  if (!isDiceSoNiceActive()) {
+    console.info(`[${MODULE_ID}] Dice So Nice is not active; hideout animation tweak skipped.`);
+    return;
+  }
+
+  Hooks.on("preCreateChatMessage", (message, data, _options, userId) => {
+    // preCreateChatMessage runs only on the client initiating the message.
+    // Keep the guard explicit in case another module manually invokes hooks.
+    if (userId && userId !== game.user.id) return;
+
+    const flags = data?.flags ?? message.flags ?? {};
+    const rolls = Array.isArray(data?.rolls)
+      ? data.rolls
+      : (Array.isArray(message.rolls) ? message.rolls : []);
+
+    const hideoutLabel = game.i18n.localize(HIDEOUT_LABEL_KEY);
+    if (!isHideoutVigiliaCard({ flags, rolls, systemId: SYSTEM_ID, hideoutLabel })) return;
+
+    // In the system, rolarTeste(..., semCard: true) animates this roll
+    // directly through game.dice3d.showForRoll(). cardVigilia then includes
+    // that same roll in its message. Skip only this second, chat-triggered
+    // animation. Other cards and rolls retain Dice So Nice's default flow.
+    const updatedFlags = withDiceSoNiceSkip(message.flags ?? flags);
+    message.updateSource({ flags: updatedFlags });
+  });
+
+  console.info(`[${MODULE_ID}] Hideout Dice So Nice duplicate-animation fix enabled.`);
 });
