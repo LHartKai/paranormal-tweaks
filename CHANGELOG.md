@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add separate validation and release workflows.
+- Add manually triggered semantic versioning and beta prerelease support.
+- Package the Foundry module and publish the manifest with GitHub Releases.
+
 ## 0.1.1
 
 - Replace the initial ChatMessage.create wrapper with Foundry's preCreateChatMessage hook.
