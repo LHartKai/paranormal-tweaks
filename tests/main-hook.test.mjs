@@ -10,27 +10,56 @@ test("Foundry hook skips only the duplicate animation on a hideout Vigília card
 
   globalThis.Hooks = {
     once(name, callback) {
-      onceHooks.set(name, callback);
+      const callbacks = onceHooks.get(name) ?? [];
+      callbacks.push(callback);
+      onceHooks.set(name, callbacks);
     },
     on(name, callback) {
       eventHooks.set(name, callback);
     },
   };
 
+  class MockApplicationV2 {}
+  globalThis.foundry = {
+    applications: {
+      api: {
+        ApplicationV2: MockApplicationV2,
+        HandlebarsApplicationMixin: (Base) => class extends Base {},
+      },
+    },
+  };
+  globalThis.CONFIG = { statusEffects: {} };
+  globalThis.ui = { notifications: { info() {} } };
   globalThis.game = {
     system: { id: SYSTEM_ID },
     modules: { get: (id) => (id === "dice-so-nice" ? { active: true } : undefined) },
+    settings: {
+      register() {},
+      registerMenu() {},
+      get: () => ({}),
+      async set() {},
+    },
     op2: { vigilia: { testeDeEsconderijo() {} } },
-    i18n: { localize: (key) => (key === "OP2.Furtividade.Teste" ? HIDEOUT_LABEL : key) },
-    user: { id: "user-1" },
+    i18n: {
+      lang: "pt-BR",
+      translations: { OP2: { Condicao: { caido: "Caído" } } },
+      localize: (key) => (key === "OP2.Furtividade.Teste" ? HIDEOUT_LABEL : key),
+    },
+    user: { id: "user-1", isGM: true },
+    actors: [],
   };
 
   try {
     await import(`../scripts/main.js?hook-test=${Date.now()}`);
-    onceHooks.get("ready")();
+    for (const callback of onceHooks.get("init") ?? []) callback();
+    for (const callback of onceHooks.get("ready") ?? []) callback();
 
     const beforeCreate = eventHooks.get("preCreateChatMessage");
     assert.equal(typeof beforeCreate, "function");
+    assert.equal(typeof eventHooks.get("updateActor"), "function");
+    assert.equal(typeof eventHooks.get("createActiveEffect"), "function");
+    assert.equal(typeof eventHooks.get("updateActiveEffect"), "function");
+    assert.equal(typeof eventHooks.get("deleteActiveEffect"), "function");
 
     const makeMessage = (type, label) => ({
       flags: { [SYSTEM_ID]: { tipo: type } },
@@ -59,5 +88,8 @@ test("Foundry hook skips only the duplicate animation on a hideout Vigília card
   } finally {
     delete globalThis.Hooks;
     delete globalThis.game;
+    delete globalThis.foundry;
+    delete globalThis.CONFIG;
+    delete globalThis.ui;
   }
 });
