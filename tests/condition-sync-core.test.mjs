@@ -8,6 +8,7 @@ import {
   isEffectCurrentlyActive,
   mergeInitialConditionStates,
   nativeStatusChangesFromConditions,
+  registeredStatusEffectEntries,
   statusIdsForEffect,
 } from "../scripts/tweaks/condition-sync-core.mjs";
 
@@ -109,4 +110,23 @@ test("initial reconciliation merges native and OP2 state without dropping either
   );
   assert.deepEqual([...result.conditions].sort(), ["agarrado", "empurrado"]);
   assert.deepEqual(result.statuses, new Map([["prone", false], ["restrained", true], ["stunned", false], ["guard", false]]));
+});
+
+test("discovers status effects from the live object registry using each registry key as its ID", () => {
+  const entries = registeredStatusEffectEntries({
+    prone: { name: "Prone", id: "different-id" },
+    "condition-lab-custom": { name: "Custom condition" },
+  });
+  assert.deepEqual(entries.map((entry) => entry.id), ["prone", "condition-lab-custom"]);
+});
+
+test("supports Map and array status registries for other supported Foundry versions", () => {
+  assert.deepEqual(
+    registeredStatusEffectEntries(new Map([["custom", { name: "Custom" }]])).map((entry) => entry.id),
+    ["custom"],
+  );
+  assert.deepEqual(
+    registeredStatusEffectEntries([{ id: "array-status", name: "Array status" }]).map((entry) => entry.id),
+    ["array-status"],
+  );
 });
