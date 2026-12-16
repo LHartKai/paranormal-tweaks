@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Publish the manifest asset with the exact `module.json` filename.
+- Add a stable raw manifest URL for Foundry installation and update checks.
+
 - Use a fixed `-beta` suffix instead of numbered beta versions.
 
 - Add separate validation and release workflows.
