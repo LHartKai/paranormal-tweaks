@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Package ZIP contents at the archive root so Foundry installs files into the correct module directory.
+
 - Publish the manifest asset with the exact `module.json` filename.
 - Add a stable raw manifest URL for Foundry installation and update checks.
 
