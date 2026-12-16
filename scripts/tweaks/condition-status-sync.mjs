@@ -48,7 +48,7 @@ function getRegisteredStatusEffects() {
   const registry = CONFIG.statusEffects;
   if (registry instanceof Map) {
     return [...registry.entries()].map(([key, config]) => ({
-      id: String(config?.id ?? key),
+      id: String(key),
       config: config ?? {},
     }));
   }
@@ -251,6 +251,20 @@ function onUpdateActor(actor, changed, _options, userId) {
     .catch((error) => console.error(`[${MODULE_ID}] Could not sync OP2 conditions to Foundry.`, error));
 }
 
+function onUpdateToken(token, changed, _options, userId) {
+  if (!userInitiatedHere(userId)) return;
+  const deltaChanged = changed?.delta?.system?.estado
+    && Object.prototype.hasOwnProperty.call(changed.delta.system.estado, "condicoes");
+  const dottedChanged = Object.keys(changed ?? {}).some((key) =>
+    key.startsWith("delta.system.estado.condicoes"));
+  if (!deltaChanged && !dottedChanged) return;
+
+  const actor = token?.actor;
+  if (!isSupportedActor(actor)) return;
+  void queueActor(actor, () => applyOP2ConditionsToNative(actor))
+    .catch((error) => console.error(`[${MODULE_ID}] Could not sync token OP2 conditions to Foundry.`, error));
+}
+
 class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "paranormal-tweaks-condition-status-mapping",
@@ -323,7 +337,7 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
     }
 
     await game.settings.set(MODULE_ID, SETTING_KEY, mappings);
-    ui.notifications.info("Vínculos de condições salvos. Os atores existentes foram sincronizados.");
+    ui.notifications.info("Vínculos de condições salvos; a sincronização foi iniciada.");
     this.close();
   }
 }
@@ -359,6 +373,7 @@ export function registerConditionStatusSync() {
   Hooks.once("ready", () => {
     if (!isTargetSystem()) return;
     Hooks.on("updateActor", onUpdateActor);
+    Hooks.on("updateToken", onUpdateToken);
     Hooks.on("createActiveEffect", onCreateActiveEffect);
     Hooks.on("updateActiveEffect", onUpdateActiveEffect);
     Hooks.on("deleteActiveEffect", onDeleteActiveEffect);
