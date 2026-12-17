@@ -10,6 +10,8 @@ import {
   nativeStatusChangesFromConditions,
   registeredStatusEffectEntries,
   statusIdsForEffect,
+  statusMappingKeysForState,
+  pavorCounterPresentation,
 } from "../scripts/tweaks/condition-sync-core.mjs";
 
 const mappings = {
@@ -128,5 +130,36 @@ test("supports Map and array status registries for other supported Foundry versi
   assert.deepEqual(
     registeredStatusEffectEntries([{ id: "array-status", name: "Array status" }]).map((entry) => entry.id),
     ["array-status"],
+  );
+});
+
+
+test("Pavor uses one mapped status and displays its die as a Status Icon Counter stack", () => {
+  assert.deepEqual(pavorCounterPresentation("d4"), { value: 1, visible: false });
+  assert.deepEqual(pavorCounterPresentation("d6"), { value: 2, visible: true });
+  assert.deepEqual(pavorCounterPresentation("d8"), { value: 3, visible: true });
+  assert.deepEqual(pavorCounterPresentation("d10"), { value: 4, visible: true });
+  assert.deepEqual(pavorCounterPresentation("d12"), { value: 5, visible: true });
+  assert.deepEqual(pavorCounterPresentation("d20"), { value: 6, visible: true });
+  assert.equal(pavorCounterPresentation(""), null);
+  assert.equal(pavorCounterPresentation("d100"), null);
+});
+
+test("state marker keys contain one Pavor entry regardless of its die size", () => {
+  assert.deepEqual(
+    [...statusMappingKeysForState({
+      pavor: "d12",
+      lesoes: ["laceracao", "semMao"],
+      traumas: ["estresse"],
+    })].sort(),
+    ["lesao:laceracao", "lesao:semMao", "pavor", "trauma:estresse"],
+  );
+  assert.deepEqual(
+    [...statusMappingKeysForState({ pavor: "d4" })],
+    ["pavor"],
+  );
+  assert.deepEqual(
+    [...statusMappingKeysForState({ pavor: "" })],
+    [],
   );
 });
