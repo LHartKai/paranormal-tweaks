@@ -12,19 +12,23 @@ It runs alongside it and uses Foundry hooks and narrowly-scoped compatibility ad
 - [Ordem Paranormal 2e](https://github.com/SergioSJS/ordem-paranormal-2e-fvtt) 0.11.2+
 - Token Action HUD Core 2.1+ is optional; its OP2 actions are only available when Core is installed and enabled.
 - Dice So Nice is optional; the hideout animation fix activates only when it is enabled.
+- Status Icon Counters is optional; when active, it displays the Pavor die level as a stack count on the mapped status icon.
 
 ## Module settings
 
 Open **Game Settings → Configure Settings → Module Settings → Paranormal Tweaks**.
 
-Two world settings control optional feature groups. Both are enabled by default to preserve the module's current behavior:
+Three world settings control optional feature groups. They are enabled by default:
 
 - **DT 0 e ocultação de DT** — enables the zero minimum for the world's default DT and all related per-player DT concealment.
 - **Integração com Token Action HUD** — enables the Ordem Paranormal 2 adapter and its actions in Token Action HUD Core.
+- **Rolagens de Lesão e Trauma em Blind Roll** — sends injury-table (1d20), trauma-table (1d20) and nonlethal-damage (2d20, keep highest) result cards to GMs as blind rolls.
 
 Disabling the DT 0 option restores the original minimum of the system's `dtPadrao` setting and turns off the concealment layer. The module does not rewrite the world's saved DT value; when a world already has 0 saved, that value remains until the GM changes it.
 
 Disabling Token Action HUD stops the adapter from building or executing its actions. Reopen or refresh the HUD after changing this setting so its displayed action list is rebuilt.
+
+Disabling Blind Roll leaves those three result-card types in the current Foundry chat visibility mode; other Vigília rolls are never forced to blind mode by this feature.
 
 ## Included features
 
@@ -40,6 +44,23 @@ Paranormal Tweaks can link Ordem Paranormal 2 conditions to Foundry's native Sta
 - World actors and synthetic actors belonging to scene tokens are supported.
 
 The synchronization is bidirectional and uses Foundry's Active Effect and actor/token hooks.
+
+### Pavor, injuries and traumas mapped to Status Effects
+
+A second, independent configuration screen lets the GM link **Pavor**, each permanent **Lesão**, and each permanent **Trauma** to native Foundry Status Effects. These links are stored separately from the condition mappings and are driven by the OP2 character state: adding or removing one of these state markers activates or deactivates its assigned Status Effect.
+
+Pavor uses one mapped Status Effect for every die size. When [Status Icon Counters](https://foundryvtt.com/packages/statuscounter) is active, the module updates that effect's counter instead of creating duplicate effects:
+
+| Pavor die | Display on the selected icon |
+|---|---|
+| d4 | Plain icon, no number |
+| d6 | 2 |
+| d8 | 3 |
+| d10 | 4 |
+| d12 | 5 |
+| d20 | 6 |
+
+If Status Icon Counters is not active, the chosen Pavor icon still follows the character's Pavor state, but the numeric stack is not displayed. The status mapping for Pavor is a single entry, not one entry per die size.
 
 ### Token Action HUD Core integration
 
@@ -76,6 +97,10 @@ When the world's default DT is 0, concealment is applied per client:
 - The GM retains the original view and can inspect and edit every value.
 
 The module does not rewrite actor data, challenge data or the system's roll logic. The concealment is a presentation-layer behavior and can be disabled independently through the module settings.
+
+### Blind injury, trauma and nonlethal table rolls
+
+When enabled, the three Vigília table-result card types — **Rolar Lesão (1d20)**, **Rolar Trauma (1d20)** and **Dano Não Letal (2d20, o melhor)** — are sent as blind rolls visible only to GMs. The module matches the system's Vigília card type, its embedded roll and the localized injury/trauma table-row title. Attacks, stealth tests and unrelated Vigília cards keep their existing chat visibility.
 
 ### Bug fixes and compatibility
 
