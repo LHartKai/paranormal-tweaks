@@ -256,7 +256,7 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
       icon: "fa-solid fa-link",
       resizable: true,
     },
-    position: { width: 760, height: 720 },
+    position: { width: 880, height: 780 },
     actions: {
       save: ConditionStatusMappingApp.#save,
     },
@@ -296,18 +296,76 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
           unavailable: true,
         });
       }
+      const label = conditionLabel(id);
       return {
         id,
-        label: conditionLabel(id),
+        label,
+        searchText: `${label} ${id}`.toLocaleLowerCase(game.i18n.lang ?? "pt-BR"),
+        isLinked: Boolean(selectedId),
         options,
       };
     });
 
     return {
       rows,
+      linkedCount: rows.filter((row) => row.isLinked).length,
       noStatuses: registered.length === 0,
       registeredCount: registered.length,
     };
+  }
+
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+
+    const root = this.element;
+    if (!root) return;
+
+    const refreshInterface = () => {
+      const search = root.querySelector("[data-condition-search]");
+      const query = search?.value.trim().toLocaleLowerCase(game.i18n.lang ?? "pt-BR") ?? "";
+      const rows = [...root.querySelectorAll("[data-condition-row]")];
+      let linkedCount = 0;
+      let visibleCount = 0;
+
+      for (const row of rows) {
+        const select = row.querySelector("select[data-condition-id]");
+        const linked = Boolean(select?.value);
+        if (linked) linkedCount += 1;
+
+        row.classList.toggle("is-linked", linked);
+        const state = row.querySelector("[data-link-state]");
+        if (state) state.textContent = linked ? "VINCULADO" : "SEM VÍNCULO";
+
+        const matches = !query || (row.dataset.search ?? "").includes(query);
+        row.hidden = !matches;
+        if (matches) visibleCount += 1;
+      }
+
+      const linkedCountElement = root.querySelector("[data-linked-count]");
+      if (linkedCountElement) linkedCountElement.textContent = String(linkedCount);
+
+      const results = root.querySelector("[data-search-results]");
+      if (results) {
+        results.textContent = query
+          ? `${visibleCount} resultados`
+          : `${rows.length} condições`;
+      }
+
+      const empty = root.querySelector("[data-empty-search]");
+      if (empty) empty.hidden = visibleCount > 0;
+    };
+
+    if (root.dataset.ptConditionMappingUi !== "ready") {
+      root.dataset.ptConditionMappingUi = "ready";
+      root.addEventListener("input", (event) => {
+        if (event.target.matches("[data-condition-search]")) refreshInterface();
+      });
+      root.addEventListener("change", (event) => {
+        if (event.target.matches("select[data-condition-id]")) refreshInterface();
+      });
+    }
+
+    refreshInterface();
   }
 
   static async #save(_event, _target) {
