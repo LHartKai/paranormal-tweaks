@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Package ZIP contents at the archive root so Foundry installs files into the correct module directory.
+
+- Publish the manifest asset with the exact `module.json` filename.
+- Add a stable raw manifest URL for Foundry installation and update checks.
+
+- Use a fixed `-beta` suffix instead of numbered beta versions.
+
 - Add separate validation and release workflows.
 - Add manually triggered semantic versioning and beta prerelease support.
 - Package the Foundry module and publish the manifest with GitHub Releases.

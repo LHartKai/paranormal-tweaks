@@ -1,6 +1,7 @@
 import { registerConditionStatusSync } from "./tweaks/condition-status-sync.mjs";
 import { registerOp2FormLayoutFix } from "./tweaks/op2-form-layout.mjs";
 import { registerDefaultDifficultyZero } from "./tweaks/default-difficulty-zero.mjs";
+import { registerTokenActionHud } from "./tweaks/token-action-hud.mjs";
 import {
   isHideoutVigiliaCard,
   withDiceSoNiceSkip,
@@ -14,6 +15,7 @@ const HIDEOUT_LABEL_KEY = "OP2.Furtividade.Teste";
 Hooks.once("init", registerConditionStatusSync);
 Hooks.once("init", registerOp2FormLayoutFix);
 Hooks.once("init", registerDefaultDifficultyZero);
+Hooks.once("init", registerTokenActionHud);
 
 function isTargetSystem() {
   return game.system?.id === SYSTEM_ID;

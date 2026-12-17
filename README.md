@@ -11,6 +11,7 @@ It runs alongside it and uses Foundry hooks and narrowly-scoped compatibility ad
 - Foundry VTT 13+ (verified target: 14)
 - [Ordem Paranormal 2e](https://github.com/SergioSJS/ordem-paranormal-2e-fvtt) 0.11.2+
 - Dice So Nice is optional; only the compatibility tweak that needs it activates when it is enabled.
+- Token Action HUD Core 2.1+ is optional; the OP2 adapter activates only when Core is installed and enabled.
 
 ## Included tweaks
 
@@ -30,6 +31,17 @@ adjusts the registered Foundry setting configuration to allow 0 in its slider/in
 preserving the system's existing default (7), maximum (20), step (1), and saved world value.
 It uses the public `game.settings.settings` registry after system initialization and does not
 rewrite the system setting, its roll logic, or any upstream file.
+
+### Token Action HUD Core integration
+
+When Token Action HUD Core 2.1+ is active, Paranormal Tweaks registers a system adapter for
+`ordem-paranormal-2e`. It exposes character/NPC attributes and mode-appropriate skills,
+aptidões, item sheets, the system's generic "use skill or item" flow, and combat actions.
+Test rolls are delegated to `game.op2.rolarTeste`; combat actions use the system's public
+`game.op2` API. The adapter does not reproduce dice formulas or patch Token Action HUD Core.
+
+The companion is optional. Without Token Action HUD Core, the rest of Paranormal Tweaks
+continues to work normally.
 
 ### Hideout rolls: prevent duplicate Dice So Nice animations
 
@@ -73,13 +85,21 @@ Stable and beta releases are created manually from GitHub Actions:
 3. Enable prerelease for a beta build.
 4. Run the workflow from `main`.
 
-For a beta series, choose **patch** to increment the beta number (for example,
-`0.1.2-beta.1` → `0.1.2-beta.2`). To promote the current beta to stable, disable
-prerelease and choose **patch** (for example, `0.1.2-beta.2` → `0.1.2`).
-Choosing **minor** or **major** starts a new version line.
+Beta releases use the fixed suffix `-beta`, without numbered beta iterations.
+Each new beta advances the patch version (for example, `0.2.0` → `0.2.1-beta`
+→ `0.2.2-beta`). To promote the current beta to stable, disable prerelease and choose
+**patch** (for example, `0.2.2-beta` → `0.2.2`). Choosing **minor** or **major**
+starts a new version line.
+
+For installation, use the stable manifest URL:
+`https://raw.githubusercontent.com/LHartKai/paranormal-tweaks/main/module.json`.
+The release also publishes a `module.json` asset with that exact filename so the
+`releases/latest/download/module.json` URL remains available.
 
 The workflow updates the version and download URL in `module.json`, packages the module,
 and publishes a GitHub Release containing `paranormal-tweaks.zip` and a release manifest.
+The ZIP is validated to contain `module.json` and the module files directly at its root,
+without an extra enclosing folder.
 
 No release is created by an ordinary push or merge. This is intentional to prevent accidental
 publishing while tweaks are still under development.
