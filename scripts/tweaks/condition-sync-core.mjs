@@ -17,19 +17,15 @@ export function toStringSet(value) {
  * These are intentionally namespaced so they cannot collide with condition IDs.
  */
 /**
- * Status Icon Counters stores the visible stack amount on the single Pavor effect.
- * The full progression is displayed: d4=1, d6=2, d8=3, d10=4 and d12=5.
+ * Status Icon Counters stores the Pavor die as a numeric stack amount.
+ * Counter visibility is intentionally left to Status Icon Counters settings.
  */
 export function pavorCounterPresentation(die) {
-  const values = {
-    d4: { value: 1, visible: false },
-    d6: { value: 2, visible: true },
-    d8: { value: 3, visible: true },
-    d10: { value: 4, visible: true },
-    d12: { value: 5, visible: true },
-  };
+  const values = { d4: 1, d6: 2, d8: 3, d10: 4, d12: 5 };
   const key = String(die ?? "").trim().toLowerCase();
-  return values[key] ? { ...values[key] } : null;
+  return Object.prototype.hasOwnProperty.call(values, key)
+    ? { value: values[key] }
+    : null;
 }
 
 export function statusMappingKeysForState({ pavor, lesoes = [], traumas = [] } = {}) {
@@ -43,9 +39,9 @@ export function statusMappingKeysForState({ pavor, lesoes = [], traumas = [] } =
 /**
  * Build only the actor-state fields changed by a new set of mapped state keys.
  * Pavor is a die step rather than a boolean, so an externally applied Pavor
- * effect starts at d4, the first step of the Pavor counter progression.
+ * effect starts at d6, matching the native system's first Pavor step.
  */
-function stateMarkerPatch(currentState, nextKeys, initialPavorDie = "d4") {
+function stateMarkerPatch(currentState, nextKeys, initialPavorDie = "d6") {
   const updates = {};
   const hasPavor = pavorCounterPresentation(currentState?.pavor) !== null;
   const wantsPavor = nextKeys.has("pavor");
@@ -83,7 +79,7 @@ export function stateMarkersAfterNativeStatusChange(
   mappings,
   affectedStatusIds,
   activeStatusIds,
-  initialPavorDie = "d4",
+  initialPavorDie = "d6",
 ) {
   const currentKeys = statusMappingKeysForState(currentState);
   const nextKeys = conditionsAfterNativeStatusChange(
@@ -104,7 +100,7 @@ export function mergeInitialStateMarkers(
   mappings,
   activeStatusIds,
   validStatusIds = null,
-  initialPavorDie = "d4",
+  initialPavorDie = "d6",
 ) {
   const currentKeys = statusMappingKeysForState(currentState);
   const merged = mergeInitialConditionStates(currentKeys, mappings, activeStatusIds, validStatusIds);
@@ -114,14 +110,23 @@ export function mergeInitialStateMarkers(
 /** Apply a Pavor die size to the selected ActiveEffect through Status Icon Counters. */
 export async function setPavorStatusCounter(effect, die, moduleId = "paranormal-tweaks") {
   const counter = effect?.statusCounter;
-  if (typeof counter?.setValue !== "function" || typeof effect?.update !== "function") return false;
-
   const presentation = pavorCounterPresentation(die);
-  if (presentation) await counter.setValue(presentation.value);
-  await effect.update({
-    "flags.statuscounter.visible": presentation?.visible === true,
-    [`flags.${moduleId}.pavorCounter`]: true,
-  });
+  if (!presentation || typeof counter?.setValue !== "function" || typeof effect?.update !== "function") {
+    return false;
+  }
+
+  // Counter writes emit updateActiveEffect hooks; skip redundant writes to avoid loops.
+  if (Number(counter.displayValue) !== presentation.value) {
+    await counter.setValue(presentation.value);
+  }
+
+  const isMarked = effect.getFlag?.(moduleId, "pavorCounter")
+    ?? effect.flags?.[moduleId]?.pavorCounter;
+  if (isMarked !== true) {
+    await effect.update({
+      [`flags.${moduleId}.pavorCounter`]: true,
+    });
+  }
   return true;
 }
 

@@ -27,9 +27,9 @@ The world setting **Rolagens de Lesão e Trauma em Blind Roll** applies only to 
 - **Rolar Trauma** (1d20)
 - **Dano Não Letal** (2d20, keeping the highest)
 
-When enabled, the original result card is whispered to GMs and marked as a Blind Roll. Players do not receive the result card. Paranormal Tweaks sends the original evaluated `Roll` through Dice So Nice's low-level `showForRoll` API in two recipient groups: GMs receive normal dice (`ghost: false`), while players receive forced Ghost Dice (`ghost: true`). This explicitly overrides Dice So Nice's global **Show Ghost dice for hidden rolls** preference for these three actions only; it does not change anyone's settings.
+When enabled, the original result card is whispered to GMs and marked as a Blind Roll. Players do not receive the result card. Paranormal Tweaks sends the original evaluated `Roll` to each connected client over its Foundry module socket and calls Dice So Nice's low-level `showForRoll` locally, without synchronization: GMs render normal dice (`ghost: false`), while players render forced Ghost Dice (`ghost: true`). This explicitly overrides Dice So Nice's global **Show Ghost dice for hidden rolls** preference for these three actions only; it does not change anyone's settings.
 
-The chat message keeps the original Roll for the GM's result card, but Paranormal Tweaks sets `dice-so-nice.skip` on that message because the explicit API calls are the sole animation source. This prevents Dice So Nice from animating the same Roll a second time when the chat card is created. The module does not create a second Roll, calculate a substitute result or implement its own dice renderer. Attacks, stealth tests and unrelated Vigília rolls keep their normal visibility and dice behavior. A client's separate **Dice visibility → Hide all** preference still disables 3D dice on that client.
+The chat message keeps the original Roll for the GM's result card, but Paranormal Tweaks sets `dice-so-nice.skip` on that message because the explicit local/socket API calls are the sole animation source. This prevents Dice So Nice from animating the same Roll a second time when the chat card is created. The module does not create a second Roll, calculate a substitute result or implement its own dice renderer. Attacks, stealth tests and unrelated Vigília rolls keep their normal visibility and dice behavior. A client's separate **Dice visibility → Hide all** preference still disables 3D dice on that client.
 
 ### DT Controlada pelo Mestre
 
@@ -48,19 +48,19 @@ The feature does not alter Foundry's selected roll mode or message visibility. P
 
 ### Pavor, injuries and traumas mapped to Status Effects
 
-A second, independent configuration screen lets the GM link **Pavor**, each permanent **Lesão**, and each permanent **Trauma** to native Foundry Status Effects. These links are stored separately from the condition mappings and work in both directions: changing OP2 state activates/deactivates the assigned native Status Effect, while applying, disabling or removing a linked effect through Foundry's **Assign Status Effects** menu updates the corresponding OP2 state. Assigning the linked Pavor Status Effect while the character has none starts it at **d4 (1)**.
+A second, independent configuration screen lets the GM link **Pavor**, each permanent **Lesão**, and each permanent **Trauma** to native Foundry Status Effects. These links are stored separately from the condition mappings and work in both directions: changing OP2 state activates/deactivates the assigned native Status Effect, while applying, disabling or removing a linked effect through Foundry's **Assign Status Effects** menu updates the corresponding OP2 state. Assigning the linked Pavor Status Effect while the character has none starts it at **d6 (2)**, matching the native system. The d4 remains a valid lower step and maps to counter value 1 when the character already has that die.
 
 Pavor uses one mapped Status Effect for every die size. When [Status Icon Counters](https://foundryvtt.com/packages/statuscounter) is active, the module updates that effect's counter instead of creating duplicate effects:
 
 | Pavor die | Display on the selected icon |
 |---|---|
-| d4 | 1 (exibição oculta conforme a configuração do Status Icon Counter) |
+| d4 | 1 |
 | d6 | 2 |
 | d8 | 3 |
 | d10 | 4 |
 | d12 | 5 |
 
-If Status Icon Counters is not active, the chosen Pavor icon still follows the character's Pavor state, but the numeric stack is not displayed. The status mapping for Pavor is a single entry, not one entry per die size.
+The module updates only the numeric stack value; whether that number is visible is entirely controlled by Status Icon Counters and its settings. If Status Icon Counters is not active, the chosen Pavor icon still follows the character's Pavor state, but the numeric stack is not displayed. The status mapping for Pavor is a single entry, not one entry per die size.
 
 ### Token Action HUD Core integration
 

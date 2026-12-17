@@ -177,7 +177,6 @@ async function syncPavorStatusCounter(actor, statusId) {
       ?? previous.flags?.[MODULE_ID]?.pavorCounter;
     if (!wasPavor || previous === effect) continue;
     await previous.update({
-      "flags.statuscounter.visible": false,
       [`flags.${MODULE_ID}.-=pavorCounter`]: null,
     });
   }
@@ -262,7 +261,13 @@ async function applyNativeStatusesToOP2(
     }
   }
 
-  if (Object.keys(changes).length) await actor.update(changes);
+  if (Object.keys(changes).length) {
+    await actor.update(changes);
+  } else if (actor.type === "personagem" && stateMappings.pavor
+    && affected.has(stateMappings.pavor)) {
+    // The ficha already has a Pavor die, so no actor update fires to refresh the counter.
+    await syncPavorStatusCounter(actor, stateMappings.pavor);
+  }
 }
 
 async function reconcileActor(actor, mappings = getMappings(), stateMappings = getStateMappings()) {
