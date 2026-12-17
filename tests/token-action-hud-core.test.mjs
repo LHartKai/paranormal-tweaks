@@ -58,6 +58,17 @@ function actor(overrides = {}) {
   };
 }
 
+test("condition lookup accepts both Set and array-backed actor state", () => {
+  const character = actor();
+  character.system.estado.condicoes.add("agarrado");
+  const setGroups = buildHudActionGroups(character, { usesVigiliaCombat: true });
+  assert.equal(setGroups.combat.melee.some((entry) => entry.system.kind === "combat-release"), true);
+
+  character.system.estado.condicoes = ["agarrado"];
+  const arrayGroups = buildHudActionGroups(character, { usesVigiliaCombat: true });
+  assert.equal(arrayGroups.combat.melee.some((entry) => entry.system.kind === "combat-release"), true);
+});
+
 test("only OP2 personagem and npc actors are supported", () => {
   assert.equal(isSupportedHudActor(actor()), true);
   assert.equal(isSupportedHudActor(actor({ type: "npc" })), true);
