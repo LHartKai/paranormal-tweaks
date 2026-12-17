@@ -12,6 +12,19 @@ export function toStringSet(value) {
   return new Set();
 }
 
+
+/**
+ * Stable mapping keys for actor markers that are not OP2 conditions.
+ * These are intentionally namespaced so they cannot collide with condition IDs.
+ */
+export function statusMappingKeysForState({ pavor, lesoes = [], traumas = [] } = {}) {
+  const keys = new Set();
+  if (pavor) keys.add("pavor");
+  for (const injury of toStringSet(lesoes)) keys.add("lesao:" + injury);
+  for (const trauma of toStringSet(traumas)) keys.add("trauma:" + trauma);
+  return keys;
+}
+
 /** Read every status identifier carried by an ActiveEffect. */
 export function statusIdsForEffect(effect) {
   const ids = toStringSet(effect?.statuses);
