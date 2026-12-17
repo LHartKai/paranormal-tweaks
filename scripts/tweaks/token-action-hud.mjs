@@ -12,17 +12,13 @@ const GROUPS = {
   accessChallenges: { id: "access-challenges", name: "Desafios de Acesso", type: "system" },
   conditions: { id: "conditions", name: "Condições", type: "system" },
 
-  abilitiesUse: { id: "abilities-use", name: "Usar Item ou Habilidade", type: "system" },
   abilities: { id: "abilities", name: "Habilidades", type: "system" },
 
-  inventoryUse: { id: "inventory-use", name: "Usar Item ou Habilidade", type: "system" },
   equipment: { id: "equipment", name: "Equipamento", type: "system" },
   tools: { id: "tools", name: "Ferramentas", type: "system" },
 
-  investigationHelp: { id: "investigation-help", name: "Ajudar", type: "system" },
-  investigationRecap: { id: "investigation-recap", name: "Recapitular", type: "system" },
-  investigationShare: { id: "investigation-share", name: "Compartilhar", type: "system" },
-  investigationUse: { id: "investigation-use", name: "Usar Item ou Habilidade", type: "system" },
+  investigationActions: { id: "investigation-actions", name: "Ações", type: "system" },
+  accessChallenges: { id: "access-challenge-actions", name: "Ações", type: "system" },
 
   combatGeneral: { id: "combat-general", name: "Geral", type: "system" },
   combatRanged: { id: "combat-ranged", name: "A Distância", type: "system" },
@@ -157,46 +153,31 @@ async function sendResourceItem(actor, item) {
 
   const editor = foundry.applications?.ux?.TextEditor?.implementation ?? TextEditor;
   const description = await editor.enrichHTML(item.system?.descricao ?? "", { relativeTo: item });
-  const content = await renderTemplate(RESOURCE_TEMPLATE, {
-    titulo: localize("OP2.Recurso.Titulo", "Usar habilidade ou item"),
+  const resourceCard = await renderTemplate(RESOURCE_TEMPLATE, {
+    titulo: localize("OP2.Recurso.Titulo", "Habilidade ou item"),
     texto: game.i18n.format("OP2.Recurso.Card", { ator: actor.name, item: item.name }),
     descricao: description,
     atorId: actor.id,
     itemNome: item.name,
     rotuloConceder: localize("OP2.Recurso.Conceder", "Conceder +1 passo"),
   });
+  const useButton = '<div class="op2-card__acoes"><button type="button" class="op2-botao op2-botao--pequeno" data-pt-use-resource>' +
+    localize("OP2.Combate2.usar", "Usar") + "</button></div>";
+  const content = resourceCard.replace(
+    '<div class="op2-card__acoes" data-op2-gm>',
+    useButton + '<div class="op2-card__acoes" data-op2-gm>',
+  );
 
   const message = applyCurrentChatVisibility({
     content,
     speaker: ChatMessage.getSpeaker({ actor }),
-    flags: { [SYSTEM_ID]: { tipo: "recurso", atorId: actor.id } },
+    flags: {
+      [SYSTEM_ID]: { tipo: "recurso", atorId: actor.id },
+      [MODULE_ID]: { tokenActionHudResource: true, actorUuid: actor.uuid },
+    },
   });
   await ChatMessage.create(message);
   return item;
-}
-
-async function chooseAndSendResource(actor) {
-  const items = [...(actor.items ?? [])]
-    .filter((item) => ["habilidade", "equipamento", "ferramenta"].includes(item.type))
-    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-  if (!items.length) {
-    ui.notifications.warn(localize("OP2.Recurso.SemItens", "Este personagem não possui itens ou habilidades utilizáveis."));
-    return null;
-  }
-
-  const options = items.map((item) =>
-    '<option value="' + foundry.utils.escapeHTML(item.id) + '">' + foundry.utils.escapeHTML(item.name) + "</option>",
-  ).join("");
-  const itemId = await foundry.applications.api.DialogV2.prompt({
-    window: { title: localize("OP2.Recurso.Titulo", "Usar habilidade ou item") },
-    content: '<div class="form-group"><label>' +
-      localize("OP2.Recurso.Escolha", "Escolha") +
-      '</label><select name="item">' + options + "</select></div>",
-    ok: { callback: (_event, button) => button.form.elements.item.value },
-    rejectClose: false,
-  });
-  if (!itemId) return null;
-  return sendResourceItem(actor, actor.items.get(itemId));
 }
 
 async function chooseSceneAlly(actor, scene) {
@@ -241,11 +222,12 @@ async function performShowyStealthAction(actor) {
   return true;
 }
 
-function openInvestigationChallenges(actor) {
+async function openInvestigationChallenges(actor) {
   const app = game.op2?.acoesInvestigacao?.(actor);
   if (!app) return null;
-  if (typeof app.focarCard === "function") {
-    return app.focarCard("__token-action-hud-challenges__", "desafios");
+  await app.render({ force: true });
+  if (typeof app.changeTab === "function") {
+    app.changeTab("desafios", "principal");
   }
   return app;
 }
@@ -267,20 +249,13 @@ function OP2SystemManagerFactory(coreApi) {
         ["attributes", groups.general.attributes],
         ["skills", groups.general.skills],
         ["tests", groups.general.tests],
-        ["accessChallenges", groups.general.accessChallenges],
         ["conditions", groups.general.conditions],
 
-        ["abilitiesUse", groups.abilities.useResource],
         ["abilities", groups.abilities.items],
-
-        ["inventoryUse", groups.inventory.useResource],
         ["equipment", groups.inventory.equipment],
         ["tools", groups.inventory.tools],
 
-        ["investigationHelp", groups.investigation.help],
-        ["investigationRecap", groups.investigation.recap],
-        ["investigationShare", groups.investigation.share],
-        ["investigationUse", groups.investigation.useResource],
+        ["investigationActions", groups.investigation.actions],
 
         ["combatGeneral", groups.combat.general],
         ["combatRanged", groups.combat.ranged],
@@ -288,6 +263,7 @@ function OP2SystemManagerFactory(coreApi) {
 
         ["stealth", groups.stealth],
         ["chase", groups.chase],
+        ["accessChallenges", groups.accessChallenges],
         ["relationships", groups.relationships],
       ];
 
@@ -334,10 +310,6 @@ function OP2SystemManagerFactory(coreApi) {
           }
           return;
         }
-
-        case "use-ability-or-item":
-          await chooseAndSendResource(actor);
-          return;
 
         case "chat-item": {
           const item = actor.items.get(actionData.itemId);
@@ -582,7 +554,6 @@ function OP2SystemManagerFactory(coreApi) {
               { ...GROUPS.attributes, nestId: "general_attributes" },
               { ...GROUPS.skills, nestId: "general_skills" },
               { ...GROUPS.tests, nestId: "general_tests" },
-              { ...GROUPS.accessChallenges, nestId: "general_access_challenges" },
               { ...GROUPS.conditions, nestId: "general_conditions" },
             ],
           },
@@ -591,7 +562,6 @@ function OP2SystemManagerFactory(coreApi) {
             id: "abilities",
             name: "Habilidades",
             groups: [
-              { ...GROUPS.abilitiesUse, nestId: "abilities_use" },
               { ...GROUPS.abilities, nestId: "abilities_items" },
             ],
           },
@@ -600,7 +570,6 @@ function OP2SystemManagerFactory(coreApi) {
             id: "inventory",
             name: "Inventário",
             groups: [
-              { ...GROUPS.inventoryUse, nestId: "inventory_use" },
               { ...GROUPS.equipment, nestId: "inventory_equipment" },
               { ...GROUPS.tools, nestId: "inventory_tools" },
             ],
@@ -610,10 +579,7 @@ function OP2SystemManagerFactory(coreApi) {
             id: "investigation",
             name: "Investigação",
             groups: [
-              { ...GROUPS.investigationHelp, nestId: "investigation_help" },
-              { ...GROUPS.investigationRecap, nestId: "investigation_recap" },
-              { ...GROUPS.investigationShare, nestId: "investigation_share" },
-              { ...GROUPS.investigationUse, nestId: "investigation_use" },
+              { ...GROUPS.investigationActions, nestId: "investigation_actions" },
             ],
           },
           {
@@ -643,6 +609,14 @@ function OP2SystemManagerFactory(coreApi) {
             ],
           },
           {
+            nestId: "access-challenges",
+            id: "access-challenges",
+            name: "Desafios de Acesso",
+            groups: [
+              { ...GROUPS.accessChallenges, nestId: "access_challenge_actions" },
+            ],
+          },
+          {
             nestId: "relationships",
             id: "relationships",
             name: "Relações",
@@ -661,12 +635,62 @@ function OP2SystemManagerFactory(coreApi) {
   };
 }
 
+function registerResourceUseButton() {
+  Hooks.on("renderChatMessage", (message, html) => {
+    const flags = message.flags?.[MODULE_ID];
+    if (!flags?.tokenActionHudResource) return;
+
+    const root = html?.[0] ?? html;
+    const button = root?.querySelector?.("[data-pt-use-resource]");
+    if (!button) return;
+
+    // The action belongs to the player who declared the item; other viewers
+    // still see the description card but not a button they cannot use.
+    if (message.author?.id !== game.user.id) {
+      button.remove();
+      return;
+    }
+
+    button.addEventListener("click", async (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (button.disabled) return;
+      button.disabled = true;
+
+      try {
+        const actor = typeof fromUuid === "function"
+          ? await fromUuid(flags.actorUuid)
+          : actorFromUuid(flags.actorUuid);
+        if (!actor?.isOwner) {
+          ui.notifications.warn(localize("OP2.Aviso.SemPermissao", "Você não tem permissão para usar este personagem."));
+          button.disabled = false;
+          return;
+        }
+
+        const useAction = game.op2?.vigilia?.acaoGeral;
+        if (typeof useAction !== "function") {
+          ui.notifications.warn("A ação geral de combate do Ordem Paranormal 2 não está disponível.");
+          button.disabled = false;
+          return;
+        }
+
+        await useAction(actor, "usar", { cena: activeSceneOfType("combate") });
+        button.textContent = localize("OP2.Combate2.usado", "Usado");
+      } catch (error) {
+        console.error("[" + MODULE_ID + "] Failed to use an item from its HUD chat card.", error);
+        button.disabled = false;
+      }
+    });
+  });
+}
+
 /**
  * Register the Token Action HUD Core companion adapter when that optional module
  * is present. We never patch Core or the upstream Ordem Paranormal system.
  */
 export function registerTokenActionHud() {
   if (game.system?.id !== SYSTEM_ID) return;
+  registerResourceUseButton();
 
   Hooks.once("tokenActionHudCoreApiReady", (coreModule) => {
     const coreApi = coreModule?.api;
