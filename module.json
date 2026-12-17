@@ -1,7 +1,7 @@
 {
   "id": "paranormal-tweaks",
   "title": "Paranormal Tweaks",
-  "description": "Ordem Paranormal 2: DT Controlada pelo Mestre; Blind Roll com Ghost Dice para Lesão, Trauma e Dano Não Letal; correções de layout e compatibilidade.",
+  "description": "Ordem Paranormal 2: Token Action HUD; DT Controlada pelo Mestre; Blind Roll com Ghost Dice para Lesão, Trauma e Dano Não Letal; correções de layout e compatibilidade.",
   "version": "0.2.0",
   "authors": [
     {
@@ -25,6 +25,10 @@
     "recommends": [
       {
         "id": "dice-so-nice",
+        "type": "module"
+      },
+      {
+        "id": "token-action-hud-core",
         "type": "module"
       }
     ]
