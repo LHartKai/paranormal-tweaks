@@ -1,7 +1,7 @@
 {
   "id": "paranormal-tweaks",
   "title": "Paranormal Tweaks",
-  "description": "Ordem Paranormal 2: sincronização de condições/Active Effects, Token Action HUD configurável, DT 0 e ocultação configuráveis, além de correções de formulário e Dice So Nice.",
+  "description": "Ordem Paranormal 2: Status Effects para condições, Pavor, Lesões e Traumas; rolagens de Lesão/Trauma cegas; Token Action HUD e DT 0 configuráveis; correções de interface e dados.",
   "version": "0.2.0",
   "authors": [
     {
@@ -25,6 +25,10 @@
     "recommends": [
       {
         "id": "dice-so-nice",
+        "type": "module"
+      },
+      {
+        "id": "statuscounter",
         "type": "module"
       }
     ]
