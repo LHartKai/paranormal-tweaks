@@ -334,12 +334,13 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
       if (!open) input.removeAttribute("aria-activedescendant");
     };
 
-    const filterCombobox = (combobox) => {
+    const filterCombobox = (combobox, searchOverride = null) => {
       const input = combobox.querySelector("[data-status-search]");
       const list = combobox.querySelector("[data-status-options]");
       if (!input || !list) return [];
 
-      const query = input.value.trim().toLocaleLowerCase(game.i18n.lang ?? "pt-BR");
+      const source = searchOverride === null ? input.value : searchOverride;
+      const query = source.trim().toLocaleLowerCase(game.i18n.lang ?? "pt-BR");
       const options = [...list.querySelectorAll("[data-status-option]")];
       const visible = [];
 
@@ -420,7 +421,7 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
         const combobox = target.closest("[data-status-combobox]");
         if (!combobox) return;
         setComboboxOpen(combobox, true);
-        filterCombobox(combobox);
+        filterCombobox(combobox, "");
       });
 
       root.addEventListener("focusout", (event) => {
