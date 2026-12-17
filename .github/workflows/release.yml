@@ -61,46 +61,7 @@ jobs:
             CURRENT="${LATEST_TAG#v}"
           fi
 
-          node - "$CURRENT" "$BUMP" "$PRERELEASE" <<'NODE'
-          const fs = require("fs");
-          const [current, bump, prerelease] = process.argv.slice(2);
-          const match = current.match(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?$/);
-          if (!match) throw new Error(`Invalid semantic version: ${current}`);
-
-          let [, major, minor, patch, suffix] = match;
-          major = Number(major);
-          minor = Number(minor);
-          patch = Number(patch);
-
-          const previousBeta = suffix?.match(/^beta\.(\d+)$/);
-          const isBeta = Boolean(previousBeta);
-
-          function applyBump() {
-            if (bump === "major") { major++; minor = 0; patch = 0; }
-            else if (bump === "minor") { minor++; patch = 0; }
-            else if (bump === "patch") { patch++; }
-            else throw new Error(`Unknown bump type: ${bump}`);
-          }
-
-          let next;
-          if (prerelease === "true" && isBeta && bump === "patch") {
-            // Continue the same beta candidate: 0.1.2-beta.1 -> 0.1.2-beta.2.
-            next = `${major}.${minor}.${patch}-beta.${Number(previousBeta[1]) + 1}`;
-          } else if (prerelease !== "true" && isBeta && bump === "patch") {
-            // Promote the current beta candidate to stable without skipping its version.
-            next = `${major}.${minor}.${patch}`;
-          } else {
-            applyBump();
-            next = `${major}.${minor}.${patch}${prerelease === "true" ? "-beta.1" : ""}`;
-          }
-
-          const manifest = JSON.parse(fs.readFileSync("module.json", "utf8"));
-          manifest.version = next;
-          manifest.download = `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/v${next}/paranormal-tweaks.zip`;
-          fs.writeFileSync("module.json", JSON.stringify(manifest, null, 2) + "\n");
-
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${next}\ntag=v${next}\n`);
-          NODE
+          node .github/scripts/calculate-version.mjs "$CURRENT" "$BUMP" "$PRERELEASE"
 
       - name: Validate module and run tests
         run: |
@@ -117,24 +78,7 @@ jobs:
           git commit -m "chore(release): v${{ steps.version.outputs.version }}"
 
       - name: Package Foundry module
-        run: |
-          mkdir -p dist/paranormal-tweaks
-          rsync -a \
-            --exclude='.git/' \
-            --exclude='.github/' \
-            --exclude='dist/' \
-            --exclude='tests/' \
-            --exclude='node_modules/' \
-            --exclude='package.json' \
-            --exclude='package-lock.json' \
-            --exclude='.gitignore' \
-            --exclude='CHANGELOG.md' \
-            --exclude='README.md' \
-            ./ dist/paranormal-tweaks/
-          cd dist
-          zip -r "../paranormal-tweaks.zip" paranormal-tweaks
-          cd ..
-          cp module.json release-module.json
+        run: bash .github/scripts/package-module.sh
 
       - name: Publish GitHub Release
         env:
@@ -153,7 +97,7 @@ jobs:
 
           gh release create "$TAG" \
             "paranormal-tweaks.zip" \
-            "release-module.json#module.json" \
+            "module.json" \
             --title "Paranormal Tweaks $TAG" \
             --target "$TARGET" \
             --generate-notes \
