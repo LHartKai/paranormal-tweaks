@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 const SYSTEM_ID = "ordem-paranormal-2e";
 const MODULE_ID = "paranormal-tweaks";
 
-test("Assign Status Effects starts Pavor at d4 and applies/removes linked injury and trauma markers", async () => {
+test("Assign Status Effects starts Pavor at d6 and applies/removes linked injury and trauma markers", async () => {
   const onceHooks = new Map();
   const eventHooks = new Map();
   const registeredSettings = new Map();
@@ -131,7 +131,7 @@ test("Assign Status Effects starts Pavor at d4 and applies/removes linked injury
     const trauma = createEffect("trauma", "shaken");
     await flushActorQueue();
 
-    assert.equal(actor.system.estado.pavor, "d4");
+    assert.equal(actor.system.estado.pavor, "d6");
     assert.deepEqual(actor.system.estado.lesoes, ["semMao", "laceracao"]);
     assert.deepEqual(actor.system.estado.traumas, ["estresse"]);
     assert.deepEqual(actor.system.estado.condicoes, []);

@@ -167,7 +167,7 @@ test("state marker keys contain one Pavor entry regardless of its die size", () 
   );
 });
 
-test("Assign Status Effects starts mapped Pavor at d4 and applies linked injuries and traumas", () => {
+test("Assign Status Effects starts mapped Pavor at d6 and applies linked injuries and traumas", () => {
   const current = {
     pavor: "",
     lesoes: ["semMao"],
@@ -186,7 +186,7 @@ test("Assign Status Effects starts mapped Pavor at d4 and applies linked injurie
   );
 
   assert.deepEqual(changes, {
-    pavor: "d4",
+    pavor: "d6",
     lesoes: ["semMao", "laceracao"],
     traumas: ["estresse"],
   });
@@ -280,4 +280,15 @@ test("writes the Pavor stack value without changing Status Icon Counters visibil
 test("does not mutate a status effect when Status Icon Counters is not providing its API", async () => {
   const effect = { update: async () => { throw new Error("should not update"); } };
   assert.equal(await setPavorStatusCounter(effect, "d6"), false);
+});
+
+
+test("keeps d4 when an already-active, temporarily reduced Pavor is mapped", () => {
+  const changes = stateMarkersAfterNativeStatusChange(
+    { pavor: "d4", lesoes: [], traumas: [] },
+    { pavor: "frightened" },
+    ["frightened"],
+    ["frightened"],
+  );
+  assert.deepEqual(changes, {});
 });

@@ -39,9 +39,9 @@ export function statusMappingKeysForState({ pavor, lesoes = [], traumas = [] } =
 /**
  * Build only the actor-state fields changed by a new set of mapped state keys.
  * Pavor is a die step rather than a boolean, so an externally applied Pavor
- * effect starts at d4, the first step of the Pavor counter progression.
+ * effect starts at d6, matching the native system's first Pavor step.
  */
-function stateMarkerPatch(currentState, nextKeys, initialPavorDie = "d4") {
+function stateMarkerPatch(currentState, nextKeys, initialPavorDie = "d6") {
   const updates = {};
   const hasPavor = pavorCounterPresentation(currentState?.pavor) !== null;
   const wantsPavor = nextKeys.has("pavor");
@@ -79,7 +79,7 @@ export function stateMarkersAfterNativeStatusChange(
   mappings,
   affectedStatusIds,
   activeStatusIds,
-  initialPavorDie = "d4",
+  initialPavorDie = "d6",
 ) {
   const currentKeys = statusMappingKeysForState(currentState);
   const nextKeys = conditionsAfterNativeStatusChange(
@@ -100,7 +100,7 @@ export function mergeInitialStateMarkers(
   mappings,
   activeStatusIds,
   validStatusIds = null,
-  initialPavorDie = "d4",
+  initialPavorDie = "d6",
 ) {
   const currentKeys = statusMappingKeysForState(currentState);
   const merged = mergeInitialConditionStates(currentKeys, mappings, activeStatusIds, validStatusIds);

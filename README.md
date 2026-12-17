@@ -48,7 +48,7 @@ The feature does not alter Foundry's selected roll mode or message visibility. P
 
 ### Pavor, injuries and traumas mapped to Status Effects
 
-A second, independent configuration screen lets the GM link **Pavor**, each permanent **Lesão**, and each permanent **Trauma** to native Foundry Status Effects. These links are stored separately from the condition mappings and work in both directions: changing OP2 state activates/deactivates the assigned native Status Effect, while applying, disabling or removing a linked effect through Foundry's **Assign Status Effects** menu updates the corresponding OP2 state. Assigning the linked Pavor Status Effect while the character has none starts it at **d4 (1)**.
+A second, independent configuration screen lets the GM link **Pavor**, each permanent **Lesão**, and each permanent **Trauma** to native Foundry Status Effects. These links are stored separately from the condition mappings and work in both directions: changing OP2 state activates/deactivates the assigned native Status Effect, while applying, disabling or removing a linked effect through Foundry's **Assign Status Effects** menu updates the corresponding OP2 state. Assigning the linked Pavor Status Effect while the character has none starts it at **d6 (2)**, matching the native system. The d4 remains a valid lower step and maps to counter value 1 when the character already has that die.
 
 Pavor uses one mapped Status Effect for every die size. When [Status Icon Counters](https://foundryvtt.com/packages/statuscounter) is active, the module updates that effect's counter instead of creating duplicate effects:
 
