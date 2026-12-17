@@ -10,6 +10,7 @@ It runs alongside it and uses Foundry hooks and narrowly-scoped compatibility ad
 
 - Foundry VTT 13+ (verified target: 14)
 - [Ordem Paranormal 2e](https://github.com/SergioSJS/ordem-paranormal-2e-fvtt) 0.11.2+
+- Status Icon Counters is optional; it displays the Pavor die level as a stack count on its mapped status icon.
 - Dice So Nice is optional; Blind Roll cards remain GM-only without it, while Ghost Dice requires Dice So Nice 5.0 or newer.
 
 ## Included tweaks
@@ -44,6 +45,23 @@ The per-information comparison mechanics of **Examinar** remain intact; the feat
 The feature does not alter Foundry's selected roll mode or message visibility. Public, Private, Blind and Self rolls continue to follow the mode selected by the user. It does not rewrite `rollMode`, whisper recipients or the Blind flag.
 
 
+
+### Pavor, injuries and traumas mapped to Status Effects
+
+A second, independent configuration screen lets the GM link **Pavor**, each permanent **Lesão**, and each permanent **Trauma** to native Foundry Status Effects. These links are stored separately from the condition mappings and are driven by the OP2 character state: adding or removing one of these state markers activates or deactivates its assigned Status Effect.
+
+Pavor uses one mapped Status Effect for every die size. When [Status Icon Counters](https://foundryvtt.com/packages/statuscounter) is active, the module updates that effect's counter instead of creating duplicate effects:
+
+| Pavor die | Display on the selected icon |
+|---|---|
+| d4 | Plain icon, no number |
+| d6 | 2 |
+| d8 | 3 |
+| d10 | 4 |
+| d12 | 5 |
+| d20 | 6 |
+
+If Status Icon Counters is not active, the chosen Pavor icon still follows the character's Pavor state, but the numeric stack is not displayed. The status mapping for Pavor is a single entry, not one entry per die size.
 
 ### Token Action HUD Core integration
 

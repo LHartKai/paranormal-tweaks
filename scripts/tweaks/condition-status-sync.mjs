@@ -5,6 +5,8 @@ import {
   nativeStatusChangesFromConditions,
   registeredStatusEffectEntries,
   statusIdsForEffect,
+  statusMappingKeysForState,
+  setPavorStatusCounter,
   toStringSet,
 } from "./condition-sync-core.mjs";
 
@@ -13,6 +15,12 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const MODULE_ID = "paranormal-tweaks";
 const SYSTEM_ID = "ordem-paranormal-2e";
 const SETTING_KEY = "conditionStatusMapping";
+const STATE_SETTING_KEY = "stateStatusMapping";
+const STATE_INJURY_KEYS = [
+  "laceracao", "semOlho", "semMao", "semPe", "tendao",
+  "musculo", "orgaoInterno", "orgaoSensorial", "cicatriz",
+];
+const STATE_TRAUMA_KEYS = ["estresse", "cognitiva", "macula", "chaga", "retracao"];
 const FALLBACK_CONDITIONS = [
   "caido", "agarrado", "atordoado", "inconsciente", "moribundo",
   "coberturaLeve", "coberturaTotal", "ocultacaoLeve", "ocultacaoTotal",
@@ -43,6 +51,41 @@ function getMappings() {
   } catch {
     return {};
   }
+}
+
+function getStateMappings() {
+  try {
+    const value = game.settings.get(MODULE_ID, STATE_SETTING_KEY);
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    return Object.fromEntries(
+      Object.entries(value).filter(([stateId, statusId]) =>
+        typeof stateId === "string" && typeof statusId === "string" && statusId.length > 0),
+    );
+  } catch {
+    return {};
+  }
+}
+
+function localizedStateName(key, fallback) {
+  const value = game.i18n.localize(key);
+  return value && value !== key ? value : fallback;
+}
+
+function stateMappingDefinitions() {
+  return [
+    {
+      id: "pavor",
+      label: localizedStateName("OP2.Pavor.Titulo", "Pavor"),
+    },
+    ...STATE_INJURY_KEYS.map((key) => ({
+      id: "lesao:" + key,
+      label: localizedStateName("OP2.Lesao." + key + ".nome", key) + " (Lesão)",
+    })),
+    ...STATE_TRAUMA_KEYS.map((key) => ({
+      id: "trauma:" + key,
+      label: localizedStateName("OP2.TraumaBeta." + key + ".nome", key) + " (Trauma)",
+    })),
+  ];
 }
 
 function getRegisteredStatusEffects() {
@@ -95,8 +138,50 @@ function hasConditionFieldChanged(changed) {
   return Object.keys(changed).some((key) => key.startsWith("system.estado.condicoes."));
 }
 
+
+function hasMappedStateFieldChanged(changed) {
+  if (!changed || typeof changed !== "object") return false;
+  const fields = ["pavor", "lesoes", "traumas"];
+  if (changed.system?.estado && fields.some((field) =>
+    Object.prototype.hasOwnProperty.call(changed.system.estado, field))) return true;
+  return Object.keys(changed).some((key) => fields.some((field) =>
+    key === "system.estado." + field || key.startsWith("system.estado." + field + ".")));
+}
+
+function mappedStateKeysForActor(actor) {
+  if (actor?.type !== "personagem") return new Set();
+  return statusMappingKeysForState(actor.system?.estado ?? {});
+}
+
 function currentActorStatusIds(actor, { excludeEffectId = null } = {}) {
   return activeStatusIdsForEffects(actor?.effects ?? [], { excludeEffectId });
+}
+
+async function syncPavorStatusCounter(actor, statusId) {
+  if (game.modules?.get?.("statuscounter")?.active !== true) return;
+
+  const effects = [...(actor.effects ?? [])];
+  const effect = statusId
+    ? effects.find((candidate) =>
+      candidate && candidate.disabled !== true && candidate.isSuppressed !== true
+        && candidate.active !== false && statusIdsForEffect(candidate).has(statusId)
+    )
+    : null;
+
+  // If the GM changes/removes the Pavor mapping, do not leave an old counter
+  // visible on an effect that remains active for some other mapped condition.
+  for (const previous of effects) {
+    const wasPavor = previous.getFlag?.(MODULE_ID, "pavorCounter")
+      ?? previous.flags?.[MODULE_ID]?.pavorCounter;
+    if (!wasPavor || previous === effect) continue;
+    await previous.update({
+      "flags.statuscounter.visible": false,
+      [`flags.${MODULE_ID}.-=pavorCounter`]: null,
+    });
+  }
+
+  if (!effect) return;
+  await setPavorStatusCounter(effect, actor.system?.estado?.pavor, MODULE_ID);
 }
 
 function queueActor(actor, operation) {
@@ -112,16 +197,28 @@ function queueActor(actor, operation) {
   return current;
 }
 
-async function applyOP2ConditionsToNative(actor, mappings = getMappings()) {
+async function applyOP2ConditionsToNative(actor, mappings = getMappings(), stateMappings = getStateMappings()) {
   if (!isSupportedActor(actor)) return;
+
+  // Conditions and permanent state markers are separate data, but both can
+  // drive native Status Effects. Keep both mapping collections independent.
+  const combinedMappings = { ...mappings, ...stateMappings };
+  const activeState = new Set([
+    ...toStringSet(actor.system.estado.condicoes),
+    ...mappedStateKeysForActor(actor),
+  ]);
   const changes = nativeStatusChangesFromConditions(
-    actor.system.estado.condicoes,
-    mappings,
+    activeState,
+    combinedMappings,
     currentActorStatusIds(actor),
     getRegisteredStatusIds(),
   );
   for (const { statusId, active } of changes) {
     await actor.toggleStatusEffect(statusId, { active });
+  }
+
+  if (actor.type === "personagem" && stateMappings.pavor) {
+    await syncPavorStatusCounter(actor, stateMappings.pavor);
   }
 }
 
@@ -144,21 +241,21 @@ async function applyNativeStatusesToOP2(actor, affectedStatusIds, mappings = get
   await actor.update({ "system.estado.condicoes": [...nextConditions] });
 }
 
-async function reconcileActor(actor, mappings = getMappings()) {
+async function reconcileActor(actor, mappings = getMappings(), stateMappings = getStateMappings()) {
   if (!isSupportedActor(actor)) return;
   const validStatusIds = getRegisteredStatusIds();
   const activeIds = currentActorStatusIds(actor);
   const conditions = toStringSet(actor.system.estado.condicoes);
 
-  // First install or mapping changes merge both representations. Existing state on
-  // either side is retained; subsequent user actions follow their source direction.
+  // Preserve the existing one-time merge for OP2 conditions.
   const merged = mergeInitialConditionStates(conditions, mappings, activeIds, validStatusIds);
   const mergedConditions = merged.conditions;
   if (mergedConditions.size !== conditions.size
     || [...mergedConditions].some((condition) => !conditions.has(condition))) {
     await actor.update({ "system.estado.condicoes": [...mergedConditions] });
   }
-  await applyOP2ConditionsToNative(actor, mappings);
+
+  await applyOP2ConditionsToNative(actor, mappings, stateMappings);
 }
 
 async function reconcileAllActors() {
@@ -167,15 +264,15 @@ async function reconcileAllActors() {
   for (const actor of game.actors ?? []) {
     if (isSupportedActor(actor)) actors.set(actor.uuid, actor);
   }
-  // Include synthetic actors for tokens in the currently viewed scene. Their
-  // status effects and OP2 data belong to the token delta, not the base Actor.
+  // Include synthetic actors for tokens in the currently viewed scene.
   for (const token of globalThis.canvas?.tokens?.placeables ?? []) {
     const actor = token.actor;
     if (isSupportedActor(actor)) actors.set(actor.uuid, actor);
   }
   const mappings = getMappings();
+  const stateMappings = getStateMappings();
   for (const actor of actors.values()) {
-    await queueActor(actor, () => reconcileActor(actor, mappings));
+    await queueActor(actor, () => reconcileActor(actor, mappings, stateMappings));
   }
 }
 
@@ -228,23 +325,31 @@ function onDeleteActiveEffect(effect, _options, userId) {
 }
 
 function onUpdateActor(actor, changed, _options, userId) {
-  if (!userInitiatedHere(userId) || !isSupportedActor(actor) || !hasConditionFieldChanged(changed)) return;
+  if (!userInitiatedHere(userId) || !isSupportedActor(actor)) return;
+  if (!hasConditionFieldChanged(changed) && !hasMappedStateFieldChanged(changed)) return;
   void queueActor(actor, () => applyOP2ConditionsToNative(actor))
-    .catch((error) => console.error(`[${MODULE_ID}] Could not sync OP2 conditions to Foundry.`, error));
+    .catch((error) => console.error(`[${MODULE_ID}] Could not sync OP2 conditions and state markers to Foundry.`, error));
 }
 
 function onUpdateToken(token, changed, _options, userId) {
   if (!userInitiatedHere(userId)) return;
-  const deltaChanged = changed?.delta?.system?.estado
-    && Object.prototype.hasOwnProperty.call(changed.delta.system.estado, "condicoes");
-  const dottedChanged = Object.keys(changed ?? {}).some((key) =>
+  const delta = changed?.delta ?? {};
+  const nestedCondition = delta.system?.estado
+    && Object.prototype.hasOwnProperty.call(delta.system.estado, "condicoes");
+  const dottedCondition = Object.keys(changed ?? {}).some((key) =>
     key.startsWith("delta.system.estado.condicoes"));
-  if (!deltaChanged && !dottedChanged) return;
+  const nestedMappedState = delta.system?.estado
+    && ["pavor", "lesoes", "traumas"].some((field) =>
+      Object.prototype.hasOwnProperty.call(delta.system.estado, field));
+  const dottedMappedState = Object.keys(changed ?? {}).some((key) =>
+    ["pavor", "lesoes", "traumas"].some((field) =>
+      key === "delta.system.estado." + field || key.startsWith("delta.system.estado." + field + ".")));
+  if (!nestedCondition && !dottedCondition && !nestedMappedState && !dottedMappedState) return;
 
   const actor = token?.actor;
   if (!isSupportedActor(actor)) return;
   void queueActor(actor, () => applyOP2ConditionsToNative(actor))
-    .catch((error) => console.error(`[${MODULE_ID}] Could not sync token OP2 conditions to Foundry.`, error));
+    .catch((error) => console.error(`[${MODULE_ID}] Could not sync token OP2 conditions and state markers to Foundry.`, error));
 }
 
 class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -534,6 +639,91 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
   }
 }
 
+class StateStatusMappingApp extends ConditionStatusMappingApp {
+  static DEFAULT_OPTIONS = {
+    ...ConditionStatusMappingApp.DEFAULT_OPTIONS,
+    id: "paranormal-tweaks-state-status-mapping",
+    classes: ["paranormal-tweaks", "paranormal-tweaks-state-mapping"],
+    window: {
+      ...ConditionStatusMappingApp.DEFAULT_OPTIONS.window,
+      title: "Vincular Pavor, Lesões e Traumas aos Status Effects do Foundry",
+      contentClasses: ["pt-state-status-mapping-window"],
+    },
+    actions: {
+      save: StateStatusMappingApp.#save,
+    },
+  };
+
+  static PARTS = {
+    body: {
+      template: `modules/${MODULE_ID}/templates/state-status-mapping.hbs`,
+      scrollable: [".pt-state-status-mapping__list"],
+    },
+  };
+
+  static ROW_NOUN = "estados";
+
+  async _prepareContext() {
+    const mappings = getStateMappings();
+    const registered = getRegisteredStatusEffects()
+      .map(({ id, config }) => ({
+        id,
+        label: statusEffectLabel(config, id),
+        unavailable: false,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label, game.i18n.lang ?? "pt-BR"));
+
+    const rows = stateMappingDefinitions().map(({ id, label }) => {
+      const selectedId = mappings[id] ?? "";
+      const statusOptions = [...registered];
+      const selectedStatus = registered.find((status) => status.id === selectedId);
+      const selectedLabel = selectedStatus?.label
+        ?? (selectedId ? `Efeito não registrado (${selectedId})` : "");
+      if (selectedId && !selectedStatus) {
+        statusOptions.push({
+          id: selectedId,
+          label: selectedLabel,
+          unavailable: true,
+        });
+      }
+
+      return {
+        id,
+        label,
+        searchText: `${label} ${id}`.toLocaleLowerCase(game.i18n.lang ?? "pt-BR"),
+        isLinked: Boolean(selectedId),
+        selectedId,
+        selectedLabel,
+        statusOptions: statusOptions.map((status) => ({
+          ...status,
+          selected: status.id === selectedId,
+          searchText: `${status.label} ${status.id}`.toLocaleLowerCase(game.i18n.lang ?? "pt-BR"),
+        })),
+      };
+    });
+
+    return {
+      rows,
+      linkedCount: rows.filter((row) => row.isLinked).length,
+      noStatuses: registered.length === 0,
+      registeredCount: registered.length,
+    };
+  }
+
+  static async #save(_event, _target) {
+    const mappingsInputs = [...this.element.querySelectorAll("input[type='hidden'][data-condition-id]")];
+    const mappings = {};
+    for (const input of mappingsInputs) {
+      const statusId = input.value;
+      if (statusId) mappings[input.dataset.conditionId] = statusId;
+    }
+
+    await game.settings.set(MODULE_ID, STATE_SETTING_KEY, mappings);
+    ui.notifications.info("Vínculos de Pavor, Lesões e Traumas salvos; a sincronização foi iniciada.");
+    this.close();
+  }
+}
+
 export function registerConditionStatusSync() {
   if (game.system?.id !== SYSTEM_ID) return;
 
@@ -559,6 +749,28 @@ export function registerConditionStatusSync() {
     hint: "Escolha qual Status Effect do Foundry representa cada condição do Ordem Paranormal 2.",
     icon: "fa-solid fa-link",
     type: ConditionStatusMappingApp,
+    restricted: true,
+  });
+
+  game.settings.register(MODULE_ID, STATE_SETTING_KEY, {
+    name: "Vínculos de Pavor, Lesões e Traumas",
+    hint: "Relaciona Pavor e cada Lesão/Trauma permanente a Status Effects independentes dos vínculos de condições.",
+    scope: "world",
+    config: false,
+    type: Object,
+    default: {},
+    onChange: () => {
+      if (!game.user?.isGM || !isTargetSystem()) return;
+      void reconcileAllActors();
+    },
+  });
+
+  game.settings.registerMenu(MODULE_ID, STATE_SETTING_KEY, {
+    name: "Vincular Pavor, Lesões e Traumas",
+    label: "Configurar vínculos",
+    hint: "Escolha qual Status Effect do Foundry representa Pavor e cada Lesão/Trauma permanente.",
+    icon: "fa-solid fa-link",
+    type: StateStatusMappingApp,
     restricted: true,
   });
 
