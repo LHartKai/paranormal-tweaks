@@ -12,6 +12,50 @@ export function toStringSet(value) {
   return new Set();
 }
 
+/**
+ * Stable mapping keys for actor markers that are not OP2 conditions.
+ * These are intentionally namespaced so they cannot collide with condition IDs.
+ */
+/**
+ * Status Icon Counters stores the visible stack amount on the single Pavor effect.
+ * d4 is the base icon (no number); higher dice display the corresponding stack:
+ * d6=2, d8=3, d10=4, d12=5 and d20=6.
+ */
+export function pavorCounterPresentation(die) {
+  const values = {
+    d4: { value: 1, visible: false },
+    d6: { value: 2, visible: true },
+    d8: { value: 3, visible: true },
+    d10: { value: 4, visible: true },
+    d12: { value: 5, visible: true },
+    d20: { value: 6, visible: true },
+  };
+  const key = String(die ?? "").trim().toLowerCase();
+  return values[key] ? { ...values[key] } : null;
+}
+
+export function statusMappingKeysForState({ pavor, lesoes = [], traumas = [] } = {}) {
+  const keys = new Set();
+  if (pavorCounterPresentation(pavor)) keys.add("pavor");
+  for (const injury of toStringSet(lesoes)) keys.add("lesao:" + injury);
+  for (const trauma of toStringSet(traumas)) keys.add("trauma:" + trauma);
+  return keys;
+}
+
+/** Apply a Pavor die size to the selected ActiveEffect through Status Icon Counters. */
+export async function setPavorStatusCounter(effect, die, moduleId = "paranormal-tweaks") {
+  const counter = effect?.statusCounter;
+  if (typeof counter?.setValue !== "function" || typeof effect?.update !== "function") return false;
+
+  const presentation = pavorCounterPresentation(die);
+  if (presentation) await counter.setValue(presentation.value);
+  await effect.update({
+    "flags.statuscounter.visible": presentation?.visible === true,
+    [`flags.${moduleId}.pavorCounter`]: true,
+  });
+  return true;
+}
+
 /** Read every status identifier carried by an ActiveEffect. */
 export function statusIdsForEffect(effect) {
   const ids = toStringSet(effect?.statuses);
