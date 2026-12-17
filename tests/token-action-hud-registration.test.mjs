@@ -58,7 +58,9 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
 
     const manager = new module.api.SystemManager();
     const defaults = await manager.registerDefaults();
-    assert.ok(defaults.layout.some((entry) => entry.id === "tests"));
+    assert.ok(defaults.layout.some((entry) => entry.id === "general"));
+    assert.ok(defaults.layout.some((entry) => entry.id === "abilities"));
+    assert.ok(defaults.layout.some((entry) => entry.id === "relationships"));
     assert.ok(defaults.layout.some((entry) => entry.id === "combat"));
     assert.equal(manager.getAvailableRollHandlers().core, "Ordem Paranormal 2");
     const actionHandler = manager.getActionHandler();
@@ -76,8 +78,8 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
     await actionHandler.buildSystemActions();
     assert.ok(actionHandler.built.some((entry) => entry.group.id === "attributes"));
     assert.ok(actionHandler.built.some((entry) => entry.group.id === "skills"));
-    assert.ok(actionHandler.built.some((entry) => entry.group.id === "items"));
-    assert.ok(actionHandler.built.some((entry) => entry.group.id === "attacks"));
+    assert.ok(actionHandler.built.some((entry) => entry.group.id === "equipment"));
+    assert.ok(actionHandler.built.some((entry) => entry.group.id === "combat-general"));
     assert.ok(manager.getRollHandler("core") instanceof BaseRollHandler);
   } finally {
     delete globalThis.Hooks;
