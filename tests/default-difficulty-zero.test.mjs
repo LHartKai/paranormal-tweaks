@@ -54,3 +54,41 @@ test("is idempotent when the range already permits zero", () => {
   assert.equal(allowZeroDefaultDifficulty(new Map([[SETTING_ID, setting]])), true);
   assert.equal(setting.range.min, 0);
 });
+
+test("registers the range adjustment for the active OP2 system on ready", async () => {
+  const previousHooks = globalThis.Hooks;
+  const previousGame = globalThis.game;
+  const readyCallbacks = [];
+  const setting = {
+    namespace: "ordem-paranormal-2e",
+    key: "dtPadrao",
+    default: 7,
+    range: { min: 2, max: 20, step: 1 },
+  };
+
+  globalThis.Hooks = {
+    once(hook, callback) {
+      if (hook === "ready") readyCallbacks.push(callback);
+    },
+  };
+  globalThis.game = {
+    system: { id: "ordem-paranormal-2e" },
+    settings: { settings: new Map([[SETTING_ID, setting]]) },
+  };
+
+  try {
+    const { registerDefaultDifficultyZero } = await import(
+      `../scripts/tweaks/default-difficulty-zero.mjs?registration=${Date.now()}`
+    );
+    registerDefaultDifficultyZero();
+    assert.equal(readyCallbacks.length, 1);
+    readyCallbacks[0]();
+    assert.equal(setting.range.min, 0);
+    assert.equal(setting.default, 7);
+  } finally {
+    if (previousHooks === undefined) delete globalThis.Hooks;
+    else globalThis.Hooks = previousHooks;
+    if (previousGame === undefined) delete globalThis.game;
+    else globalThis.game = previousGame;
+  }
+});
