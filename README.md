@@ -23,6 +23,14 @@ normal document flow for labels and controls, keeps fieldset legends in their ow
 and makes item-sheet field grids adapt to narrow windows. It does not alter templates, actor
 data, settings, or upstream system files.
 
+### Allow default DT 0
+
+The Ordem Paranormal 2 system registers `dtPadrao` with a range starting at 2. This tweak
+adjusts the registered Foundry setting configuration to allow 0 in its slider/input, while
+preserving the system's existing default (7), maximum (20), step (1), and saved world value.
+It uses the public `game.settings.settings` registry after system initialization and does not
+rewrite the system setting, its roll logic, or any upstream file.
+
 ### Hideout rolls: prevent duplicate Dice So Nice animations
 
 In the system's current hideout flow:
