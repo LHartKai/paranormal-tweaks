@@ -302,7 +302,7 @@ export function registerHiddenDefaultDtCards() {
     });
 
     Hooks.on("renderApplicationV1", (_application, html) => {
-      if (!isHiddenDefaultDtMode(readDefaultDt(), game.user?.isGM)) return;
+      if (!isHiddenDefaultDtMode(readDefaultDt(), game.user?.isGM, isFeatureEnabled("dtZero"))) return;
       markOp2DtUi(html?.[0] ?? html);
     });
 
