@@ -29,12 +29,14 @@ data, settings, or upstream system files.
 The Ordem Paranormal 2 system registers `dtPadrao` with a range starting at 2. This tweak
 adjusts the registered Foundry setting configuration to allow 0 in its slider/input, while
 preserving the system's existing default (7), maximum (20), step (1), and saved world value.
-When the world default is 0, ordinary test cards are treated as having a hidden DT: the card
-keeps its normal layout, dice, total, RA/RB and styling, but no longer displays the ordinary
-success/failure verdict or its result tint. The GM adjudicates the result. Critical and
-critical-failure notices remain visible because they are independent of DT. A test with a
-positive DT chosen in its dialog retains the normal verdict. This uses Foundry's chat-message
-hook and does not rewrite the upstream roll implementation or any system file.
+When the world default is 0, DT concealment is applied per client: players do not see
+DT values in chat cards, item/actor sheets, test dialogs, investigation panels or tooltips,
+including thresholds explicitly configured on Points of Interest and challenges. The GM keeps
+the original view and can still inspect and edit every value. For chat cards backed by a DT
+roll (including an explicit positive DT from a POI), the ordinary success/failure verdict and
+its green/red accent are also concealed so the GM adjudicates the result; critical and
+critical-failure notices remain visible. Values are never rewritten, and the adapter does not
+change the system's roll/challenge logic or any upstream file.
 
 ### Token Action HUD Core integration
 
