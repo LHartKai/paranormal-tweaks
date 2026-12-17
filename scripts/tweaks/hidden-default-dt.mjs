@@ -46,7 +46,7 @@ function thresholdExpression() {
 
 /** The concealment mode is active only for non-GM clients and a world default of 0. */
 export function isHiddenDefaultDtMode(defaultDt, isGM) {
-  return !isGM && Number(defaultDt) === 0;
+  return !isGM && defaultDt !== null && defaultDt !== undefined && Number(defaultDt) === 0;
 }
 
 /** A form field is a DT field when its final schema path is dt, dtObjeto, dtRapido, etc. */
@@ -115,6 +115,18 @@ function markEmptyThresholdBadges(root) {
     const visible = stripThresholdText(original).trim();
     if (original.trim() && !visible) badge.setAttribute(EMPTY_ATTRIBUTE, "");
   }
+}
+
+function markCardsWithDisplayedThresholds(root) {
+  const cards = [...(root.querySelectorAll?.(".op2-card") ?? [])];
+  if (root.matches?.(".op2-card")) cards.push(root);
+  let count = 0;
+  for (const card of cards) {
+    if (!splitThresholdText(card.textContent ?? "").some((part) => part.hidden)) continue;
+    card.setAttribute(RESULT_ATTRIBUTE, "");
+    count += 1;
+  }
+  return count;
 }
 
 function markThresholdText(root) {
@@ -194,6 +206,7 @@ export function markOp2DtUi(root) {
   for (const op2Root of topLevelOp2Roots(root)) {
     markThresholdFields(op2Root);
     markEmptyThresholdBadges(op2Root);
+    markCardsWithDisplayedThresholds(op2Root);
     markThresholdText(op2Root);
     sanitizeTooltipAttributes(op2Root);
   }
