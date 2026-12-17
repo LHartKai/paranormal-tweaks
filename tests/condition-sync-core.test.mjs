@@ -138,7 +138,7 @@ test("supports Map and array status registries for other supported Foundry versi
 
 
 test("Pavor uses one mapped status and displays its die as a Status Icon Counter stack", () => {
-  assert.deepEqual(pavorCounterPresentation("d4"), { value: 1, visible: true });
+  assert.deepEqual(pavorCounterPresentation("d4"), { value: 1, visible: false });
   assert.deepEqual(pavorCounterPresentation("d6"), { value: 2, visible: true });
   assert.deepEqual(pavorCounterPresentation("d8"), { value: 3, visible: true });
   assert.deepEqual(pavorCounterPresentation("d10"), { value: 4, visible: true });
@@ -252,7 +252,7 @@ test("writes the full Pavor progression to one visible Status Icon Counter", asy
   assert.equal(await setPavorStatusCounter(effect, "d4"), true);
   assert.deepEqual(values, [1]);
   assert.deepEqual(updates, [{
-    "flags.statuscounter.visible": true,
+    "flags.statuscounter.visible": false,
     "flags.paranormal-tweaks.pavorCounter": true,
   }]);
 

@@ -22,7 +22,7 @@ export function toStringSet(value) {
  */
 export function pavorCounterPresentation(die) {
   const values = {
-    d4: { value: 1, visible: true },
+    d4: { value: 1, visible: false },
     d6: { value: 2, visible: true },
     d8: { value: 3, visible: true },
     d10: { value: 4, visible: true },

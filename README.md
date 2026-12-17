@@ -54,7 +54,7 @@ Pavor uses one mapped Status Effect for every die size. When [Status Icon Counte
 
 | Pavor die | Display on the selected icon |
 |---|---|
-| d4 | 1 |
+| d4 | 1 (exibição oculta conforme a configuração do Status Icon Counter) |
 | d6 | 2 |
 | d8 | 3 |
 | d10 | 4 |
