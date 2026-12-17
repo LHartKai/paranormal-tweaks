@@ -304,6 +304,7 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
         selectedLabel,
         statusOptions: statusOptions.map((status) => ({
           ...status,
+          selected: status.id === selectedId,
           searchText: `${status.label} ${status.id}`.toLocaleLowerCase(game.i18n.lang ?? "pt-BR"),
         })),
       };
@@ -422,6 +423,13 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
         filterCombobox(combobox);
       });
 
+      root.addEventListener("focusout", (event) => {
+        const combobox = event.target.closest("[data-status-combobox]");
+        const nextTarget = event.relatedTarget;
+        if (!combobox || (nextTarget && combobox.contains(nextTarget))) return;
+        setComboboxOpen(combobox, false);
+      });
+
       root.addEventListener("keydown", (event) => {
         const input = event.target;
         if (!input.matches("[data-status-search]")) return;
@@ -431,7 +439,7 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
         const list = combobox.querySelector("[data-status-options]");
         if (!list) return;
 
-        if (event.key === "Escape") {
+        if (event.key === "Escape" || event.key === "Tab") {
           setComboboxOpen(combobox, false);
           return;
         }
