@@ -8,6 +8,7 @@ export const FEATURE_CHANGED_HOOK = "paranormalTweaksFeatureSettingChanged";
 
 export const FEATURE_SETTINGS = Object.freeze({
   blindFallTableRolls: "blindFallTableRolls",
+  tokenActionHud: "enableTokenActionHud",
   masterControlledDt: "masterControlledDt",
 });
 
@@ -34,6 +35,21 @@ export function registerParanormalTweaksSettings() {
     config: true,
     type: Boolean,
     default: true,
+  });
+
+
+  game.settings.register(MODULE_ID, FEATURE_SETTINGS.tokenActionHud, {
+    name: "Integração com Token Action HUD",
+    hint: "Ativa as ações do Ordem Paranormal 2 no Token Action HUD Core 2.1 ou superior.",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+    onChange: (enabled) => Hooks.callAll(
+      FEATURE_CHANGED_HOOK,
+      "tokenActionHud",
+      enabled === true,
+    ),
   });
 
   game.settings.register(MODULE_ID, FEATURE_SETTINGS.masterControlledDt, {
