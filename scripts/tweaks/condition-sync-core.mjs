@@ -43,6 +43,20 @@ export function statusMappingKeysForState({ pavor, lesoes = [], traumas = [] } =
   return keys;
 }
 
+/** Apply a Pavor die size to the selected ActiveEffect through Status Icon Counters. */
+export async function setPavorStatusCounter(effect, die, moduleId = "paranormal-tweaks") {
+  const counter = effect?.statusCounter;
+  if (typeof counter?.setValue !== "function" || typeof effect?.update !== "function") return false;
+
+  const presentation = pavorCounterPresentation(die);
+  if (presentation) await counter.setValue(presentation.value);
+  await effect.update({
+    "flags.statuscounter.visible": presentation?.visible === true,
+    [`flags.${moduleId}.pavorCounter`]: true,
+  });
+  return true;
+}
+
 /** Read every status identifier carried by an ActiveEffect. */
 export function statusIdsForEffect(effect) {
   const ids = toStringSet(effect?.statuses);
