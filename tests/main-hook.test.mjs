@@ -79,7 +79,7 @@ test("Foundry hook skips only the duplicate animation on a hideout Vigília card
     assert.equal(target.flags["dice-so-nice"]?.skip, true);
 
     const unrelatedVigiliaRoll = makeMessage("vigilia", "Esconder-se");
-    beforeCreate(
+    runBeforeCreate(
       unrelatedVigiliaRoll,
       { flags: unrelatedVigiliaRoll.flags, rolls: unrelatedVigiliaRoll.rolls },
       {},
