@@ -58,9 +58,9 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
     const defaults = await manager.registerDefaults();
     assert.ok(defaults.layout.some((entry) => entry.id === "tests"));
     assert.ok(defaults.layout.some((entry) => entry.id === "combat"));
-    assert.equal(manager.getAvailableRollHandlers().op2, "Ordem Paranormal 2");
+    assert.equal(manager.getAvailableRollHandlers().core, "Ordem Paranormal 2");
     assert.ok(manager.getActionHandler() instanceof BaseActionHandler);
-    assert.ok(manager.getRollHandler("op2") instanceof BaseRollHandler);
+    assert.ok(manager.getRollHandler("core") instanceof BaseRollHandler);
   } finally {
     delete globalThis.Hooks;
     delete globalThis.game;
