@@ -282,28 +282,30 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
 
     const rows = getConditionIds().map((id) => {
       const selectedId = mappings[id] ?? "";
-      const options = [
-        { id: "", label: "— Não vinculado —", selected: selectedId === "" },
-        ...registered.map((status) => ({
-          ...status,
-          selected: status.id === selectedId,
-        })),
-      ];
-      if (selectedId && !registered.some((status) => status.id === selectedId)) {
-        options.push({
+      const statusOptions = [...registered];
+      const selectedStatus = registered.find((status) => status.id === selectedId);
+      const selectedLabel = selectedStatus?.label
+        ?? (selectedId ? `Efeito não registrado (${selectedId})` : "");
+      if (selectedId && !selectedStatus) {
+        statusOptions.push({
           id: selectedId,
-          label: `Efeito não registrado (${selectedId})`,
-          selected: true,
+          label: selectedLabel,
           unavailable: true,
         });
       }
+
       const label = conditionLabel(id);
       return {
         id,
         label,
         searchText: `${label} ${id}`.toLocaleLowerCase(game.i18n.lang ?? "pt-BR"),
         isLinked: Boolean(selectedId),
-        options,
+        selectedId,
+        selectedLabel,
+        statusOptions: statusOptions.map((status) => ({
+          ...status,
+          searchText: `${status.label} ${status.id}`.toLocaleLowerCase(game.i18n.lang ?? "pt-BR"),
+        })),
       };
     });
 
@@ -321,16 +323,47 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
     const root = this.element;
     if (!root) return;
 
+    const setComboboxOpen = (combobox, open) => {
+      const input = combobox.querySelector("[data-status-search]");
+      const list = combobox.querySelector("[data-status-options]");
+      if (!input || !list) return;
+      combobox.dataset.open = String(open);
+      input.setAttribute("aria-expanded", String(open));
+      list.hidden = !open;
+      if (!open) input.removeAttribute("aria-activedescendant");
+    };
+
+    const filterCombobox = (combobox) => {
+      const input = combobox.querySelector("[data-status-search]");
+      const list = combobox.querySelector("[data-status-options]");
+      if (!input || !list) return [];
+
+      const query = input.value.trim().toLocaleLowerCase(game.i18n.lang ?? "pt-BR");
+      const options = [...list.querySelectorAll("[data-status-option]")];
+      const visible = [];
+
+      for (const option of options) {
+        const matches = !query || (option.dataset.search ?? "").includes(query);
+        option.hidden = !matches || option.disabled;
+        option.classList.remove("is-active");
+        if (matches && !option.disabled) visible.push(option);
+      }
+
+      const empty = list.querySelector("[data-status-empty]");
+      if (empty) empty.hidden = visible.length > 0;
+      return visible;
+    };
+
     const refreshInterface = () => {
-      const search = root.querySelector("[data-condition-search]");
-      const query = search?.value.trim().toLocaleLowerCase(game.i18n.lang ?? "pt-BR") ?? "";
+      const conditionSearch = root.querySelector("[data-condition-search]");
+      const query = conditionSearch?.value.trim().toLocaleLowerCase(game.i18n.lang ?? "pt-BR") ?? "";
       const rows = [...root.querySelectorAll("[data-condition-row]")];
       let linkedCount = 0;
       let visibleCount = 0;
 
       for (const row of rows) {
-        const select = row.querySelector("select[data-condition-id]");
-        const linked = Boolean(select?.value);
+        const mapping = row.querySelector("input[type='hidden'][data-condition-id]");
+        const linked = Boolean(mapping?.value);
         if (linked) linkedCount += 1;
 
         row.classList.toggle("is-linked", linked);
@@ -358,11 +391,109 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
 
     if (root.dataset.ptConditionMappingUi !== "ready") {
       root.dataset.ptConditionMappingUi = "ready";
+
       root.addEventListener("input", (event) => {
-        if (event.target.matches("[data-condition-search]")) refreshInterface();
+        const target = event.target;
+        if (target.matches("[data-condition-search]")) {
+          refreshInterface();
+          return;
+        }
+
+        if (target.matches("[data-status-search]")) {
+          const combobox = target.closest("[data-status-combobox]");
+          const mapping = combobox?.querySelector("input[type='hidden'][data-condition-id]");
+          if (mapping && target.value !== (combobox.dataset.selectedLabel ?? "")) {
+            mapping.value = "";
+          }
+          if (combobox) {
+            setComboboxOpen(combobox, true);
+            filterCombobox(combobox);
+          }
+          refreshInterface();
+        }
       });
-      root.addEventListener("change", (event) => {
-        if (event.target.matches("select[data-condition-id]")) refreshInterface();
+
+      root.addEventListener("focusin", (event) => {
+        const target = event.target;
+        if (!target.matches("[data-status-search]")) return;
+        const combobox = target.closest("[data-status-combobox]");
+        if (!combobox) return;
+        setComboboxOpen(combobox, true);
+        filterCombobox(combobox);
+      });
+
+      root.addEventListener("keydown", (event) => {
+        const input = event.target;
+        if (!input.matches("[data-status-search]")) return;
+        const combobox = input.closest("[data-status-combobox]");
+        if (!combobox) return;
+
+        const list = combobox.querySelector("[data-status-options]");
+        if (!list) return;
+
+        if (event.key === "Escape") {
+          setComboboxOpen(combobox, false);
+          return;
+        }
+
+        if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Enter") return;
+        event.preventDefault();
+
+        setComboboxOpen(combobox, true);
+        const visible = filterCombobox(combobox);
+        if (!visible.length) return;
+
+        const currentId = input.getAttribute("aria-activedescendant");
+        let index = visible.findIndex((option) => option.id === currentId);
+        if (event.key === "ArrowDown") index = (index + 1) % visible.length;
+        else if (event.key === "ArrowUp") index = index <= 0 ? visible.length - 1 : index - 1;
+        else {
+          const active = visible[index < 0 ? 0 : index];
+          active?.click();
+          return;
+        }
+
+        const active = visible[index];
+        for (const option of visible) option.classList.toggle("is-active", option === active);
+        input.setAttribute("aria-activedescendant", active.id);
+        active.scrollIntoView?.({ block: "nearest" });
+      });
+
+      root.addEventListener("click", (event) => {
+        const option = event.target.closest("[data-status-option]");
+        if (option && !option.disabled) {
+          const combobox = option.closest("[data-status-combobox]");
+          const input = combobox?.querySelector("[data-status-search]");
+          const mapping = combobox?.querySelector("input[type='hidden'][data-condition-id]");
+          if (combobox && input && mapping) {
+            mapping.value = option.dataset.statusId ?? "";
+            input.value = option.textContent.trim();
+            combobox.dataset.selectedLabel = input.value;
+            setComboboxOpen(combobox, false);
+            refreshInterface();
+          }
+          return;
+        }
+
+        const clear = event.target.closest("[data-status-clear]");
+        if (clear) {
+          const combobox = clear.closest("[data-status-combobox]");
+          const input = combobox?.querySelector("[data-status-search]");
+          const mapping = combobox?.querySelector("input[type='hidden'][data-condition-id]");
+          if (combobox && input && mapping) {
+            input.value = "";
+            mapping.value = "";
+            combobox.dataset.selectedLabel = "";
+            setComboboxOpen(combobox, false);
+            refreshInterface();
+          }
+          return;
+        }
+
+        if (!event.target.closest("[data-status-combobox]")) {
+          root.querySelectorAll("[data-status-combobox][data-open='true']")
+            .forEach((combobox) => setComboboxOpen(combobox, false));
+        }
       });
     }
 
@@ -370,11 +501,11 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
   }
 
   static async #save(_event, _target) {
-    const selects = [...this.element.querySelectorAll("select[data-condition-id]")];
+    const mappingsInputs = [...this.element.querySelectorAll("input[type='hidden'][data-condition-id]")];
     const mappings = {};
-    for (const select of selects) {
-      const statusId = select.value;
-      if (statusId) mappings[select.dataset.conditionId] = statusId;
+    for (const input of mappingsInputs) {
+      const statusId = input.value;
+      if (statusId) mappings[input.dataset.conditionId] = statusId;
     }
 
     await game.settings.set(MODULE_ID, SETTING_KEY, mappings);
