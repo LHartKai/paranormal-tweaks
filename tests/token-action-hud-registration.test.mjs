@@ -22,6 +22,7 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
     },
   };
 
+  let hudEnabled = true;
   class BaseSystemManager {}
   class BaseActionHandler {
     addActions(actions, group) {
@@ -34,7 +35,11 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
     system: { id: "ordem-paranormal-2e" },
     modules: new Map([["paranormal-tweaks", { id: "paranormal-tweaks" }]]),
     i18n: { localize: (_key) => _key },
-    settings: { get: (_system, key) => key === "modo" ? "moderno" : false },
+    settings: { get: (namespace, key) => {
+      if (namespace === "paranormal-tweaks" && key === "enableTokenActionHud") return hudEnabled;
+      if (key === "modo") return "moderno";
+      return false;
+    } },
     op2: { rolarTeste() {}, usarHabilidadeOuItem() {}, atacar() {} },
   };
   globalThis.CONFIG = { OP2: { PERICIAS: { atletismo: { atributo: "fisico" } } } };
@@ -110,6 +115,12 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
     );
     assert.ok(manager.getRollHandler("core") instanceof BaseRollHandler);
     assert.equal(persistentHooks.get("renderChatMessage")?.length, 1);
+
+    hudEnabled = false;
+    const disabledHandler = manager.getActionHandler();
+    disabledHandler.actor = actor;
+    await disabledHandler.buildSystemActions();
+    assert.equal(disabledHandler.built, undefined);
   } finally {
     delete globalThis.Hooks;
     delete globalThis.game;
