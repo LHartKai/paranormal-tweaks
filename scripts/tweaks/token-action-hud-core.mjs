@@ -139,9 +139,9 @@ export function buildHudActionGroups(actor, {
     }];
 
   const utilityActions = [{
-    id: "use-hability-or-item",
+    id: "use-ability-or-item",
     name: localized(localize, "OP2.Recurso.Titulo", "Usar habilidade ou item"),
-    system: { kind: "use-hability-or-item" },
+    system: { kind: "use-ability-or-item" },
   }];
 
   return {
