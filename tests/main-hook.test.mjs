@@ -70,6 +70,8 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering D
     for (const callback of onceHooks.get("ready") ?? []) callback();
 
     assert.equal(registeredSettings.has("paranormal-tweaks.masterControlledDt"), true);
+    assert.equal(registeredSettings.has("paranormal-tweaks.enableTokenActionHud"), true);
+    assert.equal(typeof onceHooks.get("tokenActionHudCoreApiReady")?.[0], "function");
 
     const beforeCreateHooks = eventHooks.get("preCreateChatMessage") ?? [];
     assert.equal(beforeCreateHooks.length, 3);

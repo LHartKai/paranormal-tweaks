@@ -37,6 +37,8 @@ jobs:
           node --check scripts/tweaks/module-settings.mjs
           node --check scripts/tweaks/fall-table-rolls.mjs
           node --check scripts/tweaks/master-controlled-dt.mjs
+          node --check scripts/tweaks/token-action-hud-core.mjs
+          node --check scripts/tweaks/token-action-hud.mjs
           node --check .github/scripts/calculate-version.mjs
 
       - name: Run unit tests

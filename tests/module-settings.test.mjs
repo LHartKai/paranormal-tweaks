@@ -7,7 +7,7 @@ import {
   registerParanormalTweaksSettings,
 } from "../scripts/tweaks/module-settings.mjs";
 
-test("registers the Blind Roll and Master Controlled DT settings as world options", () => {
+test("registers the Blind Roll, Token Action HUD and Master Controlled DT settings as world options", () => {
   const registered = new Map();
   const previousGame = globalThis.game;
   const previousHooks = globalThis.Hooks;
@@ -24,6 +24,7 @@ test("registers the Blind Roll and Master Controlled DT settings as world option
   try {
     registerParanormalTweaksSettings();
     const blind = registered.get("paranormal-tweaks." + FEATURE_SETTINGS.blindFallTableRolls);
+    const hud = registered.get("paranormal-tweaks." + FEATURE_SETTINGS.tokenActionHud);
     const master = registered.get("paranormal-tweaks." + FEATURE_SETTINGS.masterControlledDt);
 
     assert.equal(blind.type, Boolean);
@@ -31,13 +32,22 @@ test("registers the Blind Roll and Master Controlled DT settings as world option
     assert.equal(blind.config, true);
     assert.equal(blind.default, true);
 
+    assert.equal(hud.type, Boolean);
+    assert.equal(hud.scope, "world");
+    assert.equal(hud.config, true);
+    assert.equal(hud.default, true);
+
     assert.equal(master.type, Boolean);
     assert.equal(master.scope, "world");
     assert.equal(master.config, true);
     assert.equal(master.default, false);
 
+    hud.onChange(false);
     master.onChange(true);
-    assert.deepEqual(calls, [[FEATURE_CHANGED_HOOK, "masterControlledDt", true]]);
+    assert.deepEqual(calls, [
+      [FEATURE_CHANGED_HOOK, "tokenActionHud", false],
+      [FEATURE_CHANGED_HOOK, "masterControlledDt", true],
+    ]);
   } finally {
     if (previousGame === undefined) delete globalThis.game;
     else globalThis.game = previousGame;
@@ -52,6 +62,7 @@ test("Master Controlled DT defaults off; Blind Roll keeps its legacy enabled def
   try {
     assert.equal(isFeatureEnabled("masterControlledDt"), false);
     assert.equal(isFeatureEnabled("blindFallTableRolls"), true);
+    assert.equal(isFeatureEnabled("tokenActionHud"), true);
   } finally {
     if (previousGame === undefined) delete globalThis.game;
     else globalThis.game = previousGame;
@@ -62,12 +73,13 @@ test("explicit setting values are respected independently", () => {
   const previousGame = globalThis.game;
   globalThis.game = {
     settings: {
-      get: (_module, key) => key === "masterControlledDt" ? true : false,
+      get: (_module, key) => key === "masterControlledDt" ? true : key === "enableTokenActionHud" ? false : false,
     },
   };
   try {
     assert.equal(isFeatureEnabled("masterControlledDt"), true);
     assert.equal(isFeatureEnabled("blindFallTableRolls"), false);
+    assert.equal(isFeatureEnabled("tokenActionHud"), false);
   } finally {
     if (previousGame === undefined) delete globalThis.game;
     else globalThis.game = previousGame;
