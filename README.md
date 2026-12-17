@@ -1,6 +1,6 @@
 # Paranormal Tweaks
 
-Independent Foundry VTT module with compatibility fixes and enhancements for the
+Independent Foundry VTT module with enhancements and compatibility fixes for the
 [Ordem Paranormal 2e system](https://github.com/SergioSJS/ordem-paranormal-2e-fvtt).
 
 This project is a separate module. It does **not** fork, vendor, copy, or modify the system.
@@ -10,65 +10,79 @@ It runs alongside it and uses Foundry hooks and narrowly-scoped compatibility ad
 
 - Foundry VTT 13+ (verified target: 14)
 - [Ordem Paranormal 2e](https://github.com/SergioSJS/ordem-paranormal-2e-fvtt) 0.11.2+
-- Dice So Nice is optional; only the compatibility tweak that needs it activates when it is enabled.
-- Token Action HUD Core 2.1+ is optional; the OP2 adapter activates only when Core is installed and enabled.
+- Token Action HUD Core 2.1+ is optional; its OP2 actions are only available when Core is installed and enabled.
+- Dice So Nice is optional; the hideout animation fix activates only when it is enabled.
 
-## Included tweaks
+## Module settings
 
-### OP2 form layout normalization
+Open **Game Settings → Configure Settings → Module Settings → Paranormal Tweaks**.
 
-Some application windows can display labels, controls, fieldset legends and help text on top
-of one another when generic form styles interfere with the system's compact layout rules.
-This tweak adds a narrowly-scoped style normalization for OP2 application windows. It restores
-normal document flow for labels and controls, keeps fieldset legends in their own layout row,
-and makes item-sheet field grids adapt to narrow windows. It does not alter templates, actor
-data, settings, or upstream system files.
+Two world settings control optional feature groups. Both are enabled by default to preserve the module's current behavior:
 
-### Allow default DT 0
+- **DT 0 e ocultação de DT** — enables the zero minimum for the world's default DT and all related per-player DT concealment.
+- **Integração com Token Action HUD** — enables the Ordem Paranormal 2 adapter and its actions in Token Action HUD Core.
 
-The Ordem Paranormal 2 system registers `dtPadrao` with a range starting at 2. This tweak
-adjusts the registered Foundry setting configuration to allow 0 in its slider/input, while
-preserving the system's existing default (7), maximum (20), step (1), and saved world value.
-When the world default is 0, DT concealment is applied per client: players do not see
-DT values in chat cards, item/actor sheets, test dialogs, investigation panels or tooltips,
-including thresholds explicitly configured on Points of Interest and challenges. The GM keeps
-the original view and can still inspect and edit every value. For chat cards backed by a DT
-roll (including an explicit positive DT from a POI), the ordinary success/failure verdict and
-its green/red accent are also concealed so the GM adjudicates the result; critical and
-critical-failure notices remain visible. Values are never rewritten, and the adapter does not
-change the system's roll/challenge logic or any upstream file.
+Disabling the DT 0 option restores the original minimum of the system's `dtPadrao` setting and turns off the concealment layer. The module does not rewrite the world's saved DT value; when a world already has 0 saved, that value remains until the GM changes it.
+
+Disabling Token Action HUD stops the adapter from building or executing its actions. Reopen or refresh the HUD after changing this setting so its displayed action list is rebuilt.
+
+## Included features
+
+### Condition and Active Effect synchronization
+
+Paranormal Tweaks can link Ordem Paranormal 2 conditions to Foundry's native Status Effects.
+
+- The GM can configure which native Status Effect represents each OP2 condition.
+- Applying or removing an OP2 condition updates its linked native status.
+- Creating, updating, disabling, suppressing or deleting a linked Active Effect updates the corresponding OP2 condition.
+- Conditions without a mapping are preserved.
+- The initial reconciliation merges existing OP2 conditions and native effects instead of discarding either side.
+- World actors and synthetic actors belonging to scene tokens are supported.
+
+The synchronization is bidirectional and uses Foundry's Active Effect and actor/token hooks.
 
 ### Token Action HUD Core integration
 
-When Token Action HUD Core 2.1+ is active, Paranormal Tweaks registers a system adapter for
-`ordem-paranormal-2e`. It exposes character/NPC attributes and mode-appropriate skills,
-aptidões, item sheets, the system's generic "use skill or item" flow, and combat actions.
-Test rolls are delegated to `game.op2.rolarTeste`; combat actions use the system's public
-`game.op2` API. The adapter does not reproduce dice formulas or patch Token Action HUD Core.
+When Token Action HUD Core 2.1+ is active and the module setting is enabled, Paranormal Tweaks registers an OP2 adapter for player characters and NPCs. It delegates rolls and actions to the system's exposed `game.op2` APIs rather than reimplementing system rules or dice formulas.
 
-The companion is optional. Without Token Action HUD Core, the rest of Paranormal Tweaks
-continues to work normally.
+The HUD is organized into these sections:
 
-### Hideout rolls: prevent duplicate Dice So Nice animations
+- **Geral:** attribute tests, mode-appropriate skill tests, aptidões, injury and trauma tests, and receiving a Pavor die when supported by the actor.
+- **Habilidades:** the actor's abilities.
+- **Inventário:** equipment and tools.
+- **Investigação:** Ajudar, Recapitular and Compartilhar.
+- **Combate:** Geral, A Distância and Corpo a Corpo. The beta Vigília flow exposes general and opposed actions, attacks, applicable maneuvers, Analisar, Investigar and release actions. Available actions do not disappear merely because the combat scene is in another phase.
+- **Furtividade:** the hideout test before the first roll; afterward, actions configured for the current area and applicable actions such as Esconder-se, Distrair, Chamar Atenção, Ação Chamativa and Usar Runa.
+- **Perseguição:** Avançar and the scene-enabled options Recuperar Fôlego, Sacrifício and Avisar da Vala.
+- **Desafios de Acesso:** Alcançar (arriscado), Alcançar (seguro), Sustentar and opening the character's Investigation Actions directly on the Desafios tab.
+- **Relações:** relations that have a positive degree and have not yet been invoked.
 
-In the system's current hideout flow:
+Clicking an ability, equipment item or tool sends its description to chat using the current Foundry roll visibility mode. The generated card has a **Usar** button visible to the player who sent it. That button calls the system's general combat action for using an item, allowing the action to be registered in an active combat scene.
 
-1. `game.op2.vigilia.testeDeEsconderijo` calls `rolarTeste(..., semCard: true)`.
-2. The central test roller animates its `OP2Roll` directly with `game.dice3d.showForRoll()`.
-3. The hideout action then creates a Vigília card containing that same roll.
-4. Dice So Nice sees the roll again in the new chat message and animates it a second time.
+Test rolls honor the system's quick-roll/dialog preference. Modern combat and beta Vigília combat use their respective system APIs.
 
-The module listens to Foundry's `preCreateChatMessage` hook. It adds the official
-`dice-so-nice.skip` flag only when all of these match:
+The companion is optional. Without Token Action HUD Core, the rest of Paranormal Tweaks continues to work normally.
 
-- the active system is `ordem-paranormal-2e`;
-- the installed system exposes `game.op2.vigilia.testeDeEsconderijo`;
-- the message is a system Vigília card;
-- one of the message rolls has the localized hideout-test label;
-- Dice So Nice is active.
+### Default DT 0 and related concealment
 
-The hook changes the pending message with Foundry's `updateSource` API. It does not replace
-`ChatMessage.create`, patch `Roll`, change the system's functions, or suppress unrelated rolls.
+When enabled, this feature lowers the registered minimum of the OP2 `dtPadrao` setting to 0 while preserving the system's default (7), maximum (20), step (1) and saved world value.
+
+When the world's default DT is 0, concealment is applied per client:
+
+- Players do not see DT values in OP2 chat cards, item/actor sheets, test dialogs, investigation panels, challenge panels or tooltips.
+- The same concealment covers thresholds explicitly configured on Points of Interest and challenges.
+- Ordinary success/failure verdicts and their green/red accents are concealed on chat cards backed by a DT roll, including rolls that use an explicit positive DT.
+- Critical and critical-failure notices remain visible.
+- The GM retains the original view and can inspect and edit every value.
+
+The module does not rewrite actor data, challenge data or the system's roll logic. The concealment is a presentation-layer behavior and can be disabled independently through the module settings.
+
+### Bug fixes and compatibility
+
+The following targeted fixes are grouped together because they correct interface or integration problems rather than add player-facing actions:
+
+- **OP2 form layout:** prevents labels, fields, fieldset legends and help text from overlapping in system application windows; keeps item-sheet grids responsive and normalizes the event editor layout. It does not modify upstream templates or document data.
+- **Duplicate Dice So Nice hideout animation:** recognizes the system's Vigília hideout-test card and adds the official `dice-so-nice.skip` flag to prevent the same roll from animating a second time. Other cards and rolls keep their normal Dice So Nice behavior.
 
 ## Development
 
@@ -78,9 +92,7 @@ Install Node.js 22 and run:
 npm test
 ```
 
-GitHub Actions validates manifest JSON, JavaScript syntax and unit tests on pushes and pull requests.
-The pure matching and flag-merging logic is tested without requiring a running Foundry world.
-The in-world animation behavior still needs validation in Foundry with Dice So Nice enabled.
+GitHub Actions validates manifest JSON, JavaScript syntax, unit tests and the Foundry package archive on pushes and pull requests. Unit tests cover the pure mapping and flag logic without requiring a running Foundry world. Behavior that depends on live Foundry windows, active modules and chat interactions still needs in-world validation.
 
 ## Releases
 
