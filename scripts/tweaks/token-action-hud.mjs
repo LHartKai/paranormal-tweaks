@@ -2,7 +2,6 @@ import { buildHudActionGroups, isSupportedHudActor } from "./token-action-hud-co
 
 const MODULE_ID = "paranormal-tweaks";
 const SYSTEM_ID = "ordem-paranormal-2e";
-const TOKEN_ACTION_HUD_CORE_ID = "token-action-hud-core";
 const REQUIRED_CORE_MODULE_VERSION = "2.1";
 
 const GROUPS = {
@@ -160,11 +159,13 @@ class OP2SystemManagerFactory {
       }
 
       getAvailableRollHandlers() {
-        return { op2: "Ordem Paranormal 2" };
+        // Core accepts "core" or an active module ID as a Roll Handler choice.
+        // The system companion supplies the implementation behind the "core" choice.
+        return { core: "Ordem Paranormal 2" };
       }
 
       getRollHandler(rollHandlerId) {
-        return rollHandlerId === "op2" ? new OP2RollHandler() : null;
+        return rollHandlerId === "core" ? new OP2RollHandler() : null;
       }
 
       async registerDefaults() {
@@ -218,23 +219,23 @@ export function registerTokenActionHud() {
   if (game.system?.id !== SYSTEM_ID) return;
 
   Hooks.once("tokenActionHudCoreApiReady", (coreModule) => {
-      const coreApi = coreModule?.api;
-      if (!coreApi?.SystemManager || !coreApi?.ActionHandler || !coreApi?.RollHandler) {
-        console.warn(`[${MODULE_ID}] Token Action HUD Core API not found; the OP2 HUD adapter was not registered.`);
-        return;
-      }
+    const coreApi = coreModule?.api;
+    if (!coreApi?.SystemManager || !coreApi?.ActionHandler || !coreApi?.RollHandler) {
+      console.warn(`[${MODULE_ID}] Token Action HUD Core API not found; the OP2 HUD adapter was not registered.`);
+      return;
+    }
 
-      const module = game.modules.get(MODULE_ID);
-      if (!module) return;
+    const module = game.modules.get(MODULE_ID);
+    if (!module) return;
 
-      const SystemManager = OP2SystemManagerFactory(coreApi);
-      module.api = {
-        ...(module.api ?? {}),
-        requiredCoreModuleVersion: REQUIRED_CORE_MODULE_VERSION,
-        SystemManager,
-      };
+    const SystemManager = OP2SystemManagerFactory(coreApi);
+    module.api = {
+      ...(module.api ?? {}),
+      requiredCoreModuleVersion: REQUIRED_CORE_MODULE_VERSION,
+      SystemManager,
+    };
 
-      Hooks.call("tokenActionHudSystemReady", module);
+    Hooks.call("tokenActionHudSystemReady", module);
     console.info(`[${MODULE_ID}] Token Action HUD adapter for Ordem Paranormal 2 registered.`);
   });
 }
