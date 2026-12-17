@@ -8,6 +8,8 @@
  * - ordinary success/failure verdicts are concealed on cards whose roll used a DT.
  */
 
+import { FEATURE_CHANGED_HOOK, isFeatureEnabled } from "./module-settings.mjs";
+
 const SYSTEM_ID = "ordem-paranormal-2e";
 const DEFAULT_DT_SETTING = "dtPadrao";
 const HIDDEN_CLASS = "pt-op2-hide-dt";
@@ -45,8 +47,8 @@ function thresholdExpression() {
 }
 
 /** The concealment mode is active only for non-GM clients and a world default of 0. */
-export function isHiddenDefaultDtMode(defaultDt, isGM) {
-  return !isGM && defaultDt !== null && defaultDt !== undefined && Number(defaultDt) === 0;
+export function isHiddenDefaultDtMode(defaultDt, isGM, featureEnabled = true) {
+  return featureEnabled === true && !isGM && defaultDt !== null && defaultDt !== undefined && Number(defaultDt) === 0;
 }
 
 /** A form field is a DT field when its final schema path is dt, dtObjeto, dtRapido, etc. */
@@ -85,8 +87,8 @@ function hasThresholdRoll(rolls) {
 }
 
 /** Verdicts are concealed for every DT-backed roll in hidden-DT mode, including explicit POI DTs. */
-export function shouldHideThresholdVerdict({ defaultDt, isGM, rolls } = {}) {
-  return isHiddenDefaultDtMode(defaultDt, isGM) && hasThresholdRoll(rolls);
+export function shouldHideThresholdVerdict({ defaultDt, isGM, rolls, featureEnabled = true } = {}) {
+  return isHiddenDefaultDtMode(defaultDt, isGM, featureEnabled) && hasThresholdRoll(rolls);
 }
 
 function topLevelOp2Roots(root) {
@@ -258,14 +260,14 @@ function refreshCurrentClientMode() {
   if (!isTargetSystem() || !globalThis.document?.body) return;
   const defaultDt = readDefaultDt();
   const isGM = game.user?.isGM;
-  const hidden = isHiddenDefaultDtMode(defaultDt, isGM);
+  const hidden = isHiddenDefaultDtMode(defaultDt, isGM, isFeatureEnabled("dtZero"));
   document.body.classList.toggle(HIDDEN_CLASS, hidden);
 
   if (hidden) {
     markOp2DtUi(document.body);
     for (const entry of document.body.querySelectorAll?.(".chat-message[data-message-id]") ?? []) {
       const message = game.messages?.get?.(entry.dataset.messageId);
-      if (message) markThresholdResultCards(entry, { defaultDt, isGM, rolls: message.rolls });
+      if (message) markThresholdResultCards(entry, { defaultDt, isGM, rolls: message.rolls, featureEnabled: isFeatureEnabled("dtZero") });
     }
   } else {
     restoreOp2DtUi(document.body);
@@ -289,13 +291,13 @@ export function registerHiddenDefaultDtCards() {
     Hooks.on("renderChatMessageHTML", (message, html) => {
       const defaultDt = readDefaultDt();
       const isGM = game.user?.isGM;
-      if (!isHiddenDefaultDtMode(defaultDt, isGM)) return;
+      if (!isHiddenDefaultDtMode(defaultDt, isGM, isFeatureEnabled("dtZero"))) return;
       markOp2DtUi(html);
-      markThresholdResultCards(html, { defaultDt, isGM, rolls: message?.rolls });
+      markThresholdResultCards(html, { defaultDt, isGM, rolls: message?.rolls, featureEnabled: isFeatureEnabled("dtZero") });
     });
 
     Hooks.on("renderApplicationV2", (_application, element) => {
-      if (!isHiddenDefaultDtMode(readDefaultDt(), game.user?.isGM)) return;
+      if (!isHiddenDefaultDtMode(readDefaultDt(), game.user?.isGM, isFeatureEnabled("dtZero"))) return;
       markOp2DtUi(element);
     });
 
@@ -306,6 +308,10 @@ export function registerHiddenDefaultDtCards() {
 
     Hooks.on("updateSetting", (setting) => {
       if (isDefaultDtSetting(setting)) refreshCurrentClientMode();
+    });
+
+    Hooks.on(FEATURE_CHANGED_HOOK, (feature) => {
+      if (feature === "dtZero") refreshCurrentClientMode();
     });
   });
 }
