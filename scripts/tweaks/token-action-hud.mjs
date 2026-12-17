@@ -1,4 +1,5 @@
 import { buildHudActionGroups, isSupportedHudActor } from "./token-action-hud-core.mjs";
+import { isFeatureEnabled } from "./module-settings.mjs";
 
 const MODULE_ID = "paranormal-tweaks";
 const SYSTEM_ID = "ordem-paranormal-2e";
@@ -240,7 +241,7 @@ function OP2SystemManagerFactory(coreApi) {
   class OP2ActionHandler extends BaseActionHandler {
     async buildSystemActions() {
       const actor = resolveActor(this);
-      if (!isSupportedHudActor(actor)) return;
+      if (!isFeatureEnabled("tokenActionHud") || !isSupportedHudActor(actor)) return;
 
       const groups = buildActorActions(actor);
       if (!groups) return;
@@ -279,7 +280,7 @@ function OP2SystemManagerFactory(coreApi) {
     async handleActionClick(_event, _buttonValue) {
       const actor = resolveActor(this);
       const actionData = this.action?.system;
-      if (!actor || !actionData || !isSupportedHudActor(actor)) return;
+      if (!isFeatureEnabled("tokenActionHud") || !actor || !actionData || !isSupportedHudActor(actor)) return;
 
       const quick = quickRoll(this);
 
@@ -643,6 +644,10 @@ function registerResourceUseButton() {
     const root = html?.[0] ?? html;
     const button = root?.querySelector?.("[data-pt-use-resource]");
     if (!button) return;
+    if (!isFeatureEnabled("tokenActionHud")) {
+      button.remove();
+      return;
+    }
 
     // The action belongs to the player who declared the item; other viewers
     // still see the description card but not a button they cannot use.
@@ -654,7 +659,7 @@ function registerResourceUseButton() {
     button.addEventListener("click", async (event) => {
       event.preventDefault();
       event.stopPropagation();
-      if (button.disabled) return;
+      if (button.disabled || !isFeatureEnabled("tokenActionHud")) return;
       button.disabled = true;
 
       try {
