@@ -6,15 +6,20 @@
  * this UI range preserves the system's default, saved setting value, and roll API.
  */
 
+import { FEATURE_CHANGED_HOOK, isFeatureEnabled } from "./module-settings.mjs";
+
 const SYSTEM_ID = "ordem-paranormal-2e";
 const SETTING_KEY = "dtPadrao";
+const originalMinimums = new WeakMap();
 
 /**
- * Lower only the minimum of the registered OP2 default-DT range.
+ * Enable or disable the zero-DT range while preserving the system's original minimum.
+ * The saved world value is never rewritten by this adapter.
  * @param {Map<string, object>} settingsRegistry
- * @returns {boolean} Whether a matching setting was found and supports a range.
+ * @param {boolean} enabled
+ * @returns {boolean} Whether the target setting was found and adjusted.
  */
-export function allowZeroDefaultDifficulty(settingsRegistry) {
+export function setDefaultDifficultyZeroEnabled(settingsRegistry, enabled) {
   if (!settingsRegistry || typeof settingsRegistry.values !== "function") return false;
 
   const setting = settingsRegistry.get?.(`${SYSTEM_ID}.${SETTING_KEY}`)
@@ -26,10 +31,15 @@ export function allowZeroDefaultDifficulty(settingsRegistry) {
 
   const minimum = Number(setting.range.min);
   if (!Number.isFinite(minimum)) return false;
-  if (minimum <= 0) return true;
+  if (!originalMinimums.has(setting)) originalMinimums.set(setting, minimum);
 
-  setting.range.min = 0;
+  setting.range.min = enabled ? 0 : originalMinimums.get(setting);
   return true;
+}
+
+/** Backwards-compatible helper used by tests and integrations. */
+export function allowZeroDefaultDifficulty(settingsRegistry) {
+  return setDefaultDifficultyZeroEnabled(settingsRegistry, true);
 }
 
 /** Register after the system has registered all of its settings during init. */
@@ -37,14 +47,21 @@ export function registerDefaultDifficultyZero() {
   Hooks.once("ready", () => {
     if (game.system?.id !== SYSTEM_ID) return;
 
-    const updated = allowZeroDefaultDifficulty(game.settings?.settings);
-    if (!updated) {
-      console.warn(
-        "[paranormal-tweaks] Could not find the registered OP2 dtPadrao range; zero-DT tweak skipped."
-      );
-      return;
-    }
+    const applySetting = (enabled) => {
+      const updated = setDefaultDifficultyZeroEnabled(game.settings?.settings, enabled);
+      if (!updated) {
+        console.warn(
+          "[paranormal-tweaks] Could not find the registered OP2 dtPadrao range; zero-DT tweak skipped."
+        );
+      }
+      return updated;
+    };
 
-    console.info("[paranormal-tweaks] Default DT setting now allows 0.");
+    applySetting(isFeatureEnabled("dtZero"));
+    Hooks.on?.(FEATURE_CHANGED_HOOK, (feature, enabled) => {
+      if (feature === "dtZero") applySetting(enabled === true);
+    });
+
+    console.info("[paranormal-tweaks] DT 0 feature setting applied.");
   });
 }
