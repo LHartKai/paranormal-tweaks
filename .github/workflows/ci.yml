@@ -34,6 +34,9 @@ jobs:
         run: |
           node --check scripts/main.js
           node --check scripts/tweaks/hideout-dice.mjs
+          node --check scripts/tweaks/module-settings.mjs
+          node --check scripts/tweaks/fall-table-rolls.mjs
+          node --check scripts/tweaks/master-controlled-dt.mjs
           node --check .github/scripts/calculate-version.mjs
 
       - name: Run unit tests

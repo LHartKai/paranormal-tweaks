@@ -1,0 +1,52 @@
+/**
+ * World-level settings for optional Paranormal Tweaks features.
+ */
+
+export const MODULE_ID = "paranormal-tweaks";
+export const SYSTEM_ID = "ordem-paranormal-2e";
+export const FEATURE_CHANGED_HOOK = "paranormalTweaksFeatureSettingChanged";
+
+export const FEATURE_SETTINGS = Object.freeze({
+  blindFallTableRolls: "blindFallTableRolls",
+  masterControlledDt: "masterControlledDt",
+});
+
+export function isFeatureEnabled(feature) {
+  const key = FEATURE_SETTINGS[feature];
+  if (!key) return true;
+
+  try {
+    const value = game.settings.get(MODULE_ID, key);
+    if (feature === "masterControlledDt") return value === true;
+    return value !== false;
+  } catch {
+    return feature === "masterControlledDt" ? false : true;
+  }
+}
+
+export function registerParanormalTweaksSettings() {
+  if (game.system?.id !== SYSTEM_ID) return;
+
+  game.settings.register(MODULE_ID, FEATURE_SETTINGS.blindFallTableRolls, {
+    name: "Rolagens de Lesão e Trauma em Blind Roll",
+    hint: "Envia os resultados de Rolar Lesão, Rolar Trauma e Dano Não Letal somente ao mestre. Com Dice So Nice 5.0 ou superior, o mestre vê os dados normais e os jogadores veem Ghost Dice sem números.",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+
+  game.settings.register(MODULE_ID, FEATURE_SETTINGS.masterControlledDt, {
+    name: "DT Controlada pelo Mestre",
+    hint: "Transforma DTs herdadas do padrão do sistema em testes sem DT. DTs próprias de ações continuam ativas, mas seus valores e os resultados comuns de sucesso/falha ficam ocultos para jogadores. Críticos e desastres continuam visíveis. Uma DT digitada manualmente no diálogo mantém o comportamento normal.",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: (enabled) => Hooks.callAll(
+      FEATURE_CHANGED_HOOK,
+      "masterControlledDt",
+      enabled === true,
+    ),
+  });
+}

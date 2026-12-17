@@ -10,13 +10,39 @@ It runs alongside it and uses Foundry hooks and narrowly-scoped compatibility ad
 
 - Foundry VTT 13+ (verified target: 14)
 - [Ordem Paranormal 2e](https://github.com/SergioSJS/ordem-paranormal-2e-fvtt) 0.11.2+
-- Dice So Nice is optional; only the compatibility tweak that needs it activates when it is enabled.
+- Dice So Nice is optional; Blind Roll cards remain GM-only without it, while Ghost Dice requires Dice So Nice 5.0 or newer.
 
 ## Included tweaks
 
 ### OP2 form layout
 
 Normalizes Ordem Paranormal 2 application forms so labels, inputs, help text and fieldset legends do not overlap. Item sheets use responsive field grids, and the event editor keeps its header, numeric controls and rich-text area within the available window width. The tweak injects scoped CSS only for OP2 application windows; it does not modify system templates or document data.
+
+### Blind injury, trauma and nonlethal table rolls
+
+The world setting **Rolagens de Lesão e Trauma em Blind Roll** applies only to these three Vigília table actions:
+
+- **Rolar Lesão** (1d20)
+- **Rolar Trauma** (1d20)
+- **Dano Não Letal** (2d20, keeping the highest)
+
+When enabled, the result card is whispered to GMs and marked as a Blind Roll. Players do not receive the result card. With Dice So Nice 5.0 or newer, the module uses its public `showForRoll` API with the original evaluated Roll: GMs see normal dice and players see faceless Ghost Dice. The chat message uses Dice So Nice's official `dice-so-nice.skip` flag to prevent a duplicate animation.
+
+The module does not create a second Roll, calculate a substitute result or implement its own dice renderer. Without Dice So Nice 5.0+, the card is still GM-only; only the Ghost Dice animation is unavailable. Attacks, stealth tests and unrelated Vigília rolls keep their normal visibility and dice behavior.
+
+### DT Controlada pelo Mestre
+
+The world setting **DT Controlada pelo Mestre** is disabled by default. When enabled, the module distinguishes the origin of a DT rather than judging by its numeric value:
+
+- **DT padrão herdada do sistema:** becomes `dt: null`, following the same no-DT mechanics as an opposed test. This includes ordinary reads of `dtPadrao` and the direct inherited-default use in **Salto de Fé**.
+- **DT própria de uma ação:** fixed, object/challenge, scene/obstacle, choice-dependent, calculated/progressive, situationally modified and per-information DTs remain active for the roll's mechanics. Their numeric values and ordinary success/failure verdicts are concealed from players.
+- **Critical success and critical failure:** remain visible to players for action-owned DT tests.
+- **DT entered manually in the generic test dialog:** keeps the system's normal behavior. The field starts blank when it would otherwise inherit the system default; leaving it blank means no DT, while entering a value (including `0`) preserves the entered DT and normal result visibility.
+
+The per-information comparison mechanics of **Examinar** remain intact; the feature only hides the ordinary success/failure verdict where those individual thresholds apply.
+
+The feature does not alter Foundry's selected roll mode or message visibility. Public, Private, Blind and Self rolls continue to follow the mode selected by the user. It does not rewrite `rollMode`, whisper recipients or the Blind flag.
+
 
 ### Hideout rolls: prevent duplicate Dice So Nice animations
 
