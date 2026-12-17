@@ -14,6 +14,15 @@ It runs alongside it and uses Foundry hooks and narrowly-scoped compatibility ad
 
 ## Included tweaks
 
+### OP2 form layout normalization
+
+Some application windows can display labels, controls, fieldset legends and help text on top
+of one another when generic form styles interfere with the system's compact layout rules.
+This tweak adds a narrowly-scoped style normalization for OP2 application windows. It restores
+normal document flow for labels and controls, keeps fieldset legends in their own layout row,
+and makes item-sheet field grids adapt to narrow windows. It does not alter templates, actor
+data, settings, or upstream system files.
+
 ### Hideout rolls: prevent duplicate Dice So Nice animations
 
 In the system's current hideout flow:
