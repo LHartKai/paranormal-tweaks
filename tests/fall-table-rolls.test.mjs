@@ -6,6 +6,9 @@ import {
   fallTableTitleLabels,
   isFallTableResultMessage,
   registerBlindFallTableRolls,
+  showBlindRollWithGhostDice,
+  showBlindRollsWithGhostDice,
+  supportsGhostDiceApi,
   uniqueFallTableRolls,
 } from "../scripts/tweaks/fall-table-rolls.mjs";
 
@@ -63,6 +66,62 @@ test("the localized match set includes injury and trauma table entries", () => {
   assert.ok(labels.includes("pânico"));
 });
 
+test("Ghost Dice support accepts either animateRoll or the compatible showForRoll API", () => {
+  assert.equal(supportsGhostDiceApi({ active: true, dice3d: { animateRoll() {} } }), true);
+  assert.equal(supportsGhostDiceApi({ active: true, dice3d: { showForRoll() {} } }), true);
+  assert.equal(supportsGhostDiceApi({ active: false, dice3d: { animateRoll() {} } }), false);
+  assert.equal(supportsGhostDiceApi({ active: true, dice3d: {} }), false);
+});
+
+test("one blind Roll uses animateRoll once and preserves the hidden-message audience", () => {
+  const calls = [];
+  const roll = makeRoll("2d20kh");
+  const dice3d = { animateRoll: (...args) => { calls.push(args); return Promise.resolve(true); } };
+  const speaker = { actor: "actor-1" };
+  const users = [
+    { id: "gm-1", isGM: true },
+    { id: "player-1", isGM: false },
+    { id: "player-2", isGM: false },
+  ];
+
+  assert.equal(showBlindRollWithGhostDice({
+    roll,
+    user: users[1],
+    users,
+    dice3d,
+    speaker,
+  }), true);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0], [roll, {
+    speaker,
+    whisper: ["gm-1"],
+    blind: true,
+  }]);
+});
+
+test("older Dice So Nice uses separate normal-GM and Ghost-Dice-player audiences", () => {
+  const calls = [];
+  const roll = makeRoll();
+  const dice3d = { showForRoll: (...args) => { calls.push(args); return Promise.resolve(true); } };
+  const speaker = { actor: "actor-1" };
+  const users = [
+    { id: "gm-1", isGM: true },
+    { id: "player-1", isGM: false },
+    { id: "player-2", isGM: false, active: false },
+  ];
+
+  assert.equal(showBlindRollWithGhostDice({
+    roll,
+    user: users[1],
+    users,
+    dice3d,
+    speaker,
+  }), true);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[0], [roll, users[1], true, ["gm-1"], false, null, speaker, { ghost: false, secret: false }]);
+  assert.deepEqual(calls[1], [roll, users[1], true, ["player-1"], false, null, speaker, { ghost: true, secret: false }]);
+});
+
 test("blind roll message data is whispered only to GMs and marked blind", () => {
   assert.deepEqual(blindToGmMessageData(["gm-a", "gm-b", "gm-a", null]), {
     whisper: ["gm-a", "gm-b"],
@@ -77,11 +136,11 @@ test("duplicate references are removed without discarding distinct original Roll
   assert.deepEqual(uniqueFallTableRolls([null, {}, first]), [first]);
 });
 
-test("the Blind Roll hook updates visibility but leaves the Roll for Dice So Nice chat integration", () => {
+test("the Blind Roll hook broadcasts one hidden animation and suppresses chat auto-play", () => {
   const onceHooks = new Map();
   const eventHooks = new Map();
   const roll = makeRoll("2d20kh");
-  const diceAnimations = [];
+  const animationCalls = [];
 
   globalThis.Hooks = {
     once(name, callback) { onceHooks.set(name, callback); },
@@ -90,7 +149,8 @@ test("the Blind Roll hook updates visibility but leaves the Roll for Dice So Nic
   globalThis.game = {
     system: { id: systemId },
     settings: { get: () => true },
-    dice3d: { showForRoll: (...args) => { diceAnimations.push(args); } },
+    modules: { get: () => ({ active: true, version: "6.4.5" }) },
+    dice3d: { animateRoll: (...args) => { animationCalls.push(args); return Promise.resolve(true); } },
     users: [{ id: "gm-1", isGM: true }, { id: "player-1", isGM: false }],
     user: { id: "player-1", isGM: false },
     i18n: { localize: (key) => ({
@@ -109,10 +169,8 @@ test("the Blind Roll hook updates visibility but leaves the Roll for Dice So Nic
       rolls: [roll],
       speaker: { actor: "actor-1" },
       updateSource(changes) {
-        this.whisper = changes.whisper;
-        this.blind = changes.blind;
+        Object.assign(this, changes);
         this.flags = { ...this.flags, ...(changes.flags ?? {}) };
-        this.rolls = changes.rolls ?? this.rolls;
       },
     };
 
@@ -126,9 +184,12 @@ test("the Blind Roll hook updates visibility but leaves the Roll for Dice So Nic
     assert.deepEqual(message.whisper, ["gm-1"]);
     assert.equal(message.blind, true);
     assert.deepEqual(message.rolls, [roll]);
-    assert.deepEqual(message.flags, originalFlags);
-    assert.equal(message.flags["dice-so-nice"]?.skip, undefined);
-    assert.equal(diceAnimations.length, 0);
+    assert.equal(message.flags["dice-so-nice"].skip, true);
+    assert.deepEqual(animationCalls, [[roll, {
+      speaker: message.speaker,
+      whisper: ["gm-1"],
+      blind: true,
+    }]]);
   } finally {
     delete globalThis.Hooks;
     delete globalThis.game;

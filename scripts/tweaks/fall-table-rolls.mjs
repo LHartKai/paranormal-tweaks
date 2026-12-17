@@ -1,16 +1,16 @@
 /**
  * Blind result cards for OP2 Vigília injury/trauma tables.
  *
- * The original Roll stays attached to the chat message. Foundry/Dice So Nice
- * animate it once from that message: normal dice for GMs and, when the Dice So
- * Nice "Show Ghost dice for hidden rolls" preference is enabled, faceless dice
- * for players. Do not call showForRoll/animateRoll here; that would duplicate
- * the chat-driven animation.
+ * The original result card stays GM-only. Dice So Nice's API broadcasts the
+ * original Roll to connected clients and applies its native hidden-roll rules;
+ * the chat message is marked with dice-so-nice.skip to prevent a second play.
  */
 
 import { isFeatureEnabled } from "./module-settings.mjs";
+import { withDiceSoNiceSkip } from "./hideout-dice.mjs";
 
 const SYSTEM_ID = "ordem-paranormal-2e";
+const DICE_SO_NICE_ID = "dice-so-nice";
 const FALL_TABLE_KEYS = Object.freeze({
   lesao: [
     "morteSubita", "morteLenta", "laceracao", "semOlho", "semMao", "semPe",
@@ -73,6 +73,107 @@ export function blindToGmMessageData(gmUserIds) {
   };
 }
 
+/** Dice So Nice can broadcast hidden animations through either supported API. */
+export function supportsGhostDiceApi({ active, dice3d } = {}) {
+  return active === true
+    && (typeof dice3d?.animateRoll === "function" || typeof dice3d?.showForRoll === "function");
+}
+
+function uniqueUserIds(users, isGM) {
+  return [...new Set((users ?? [])
+    .filter((user) => user?.isGM === isGM
+      && user?.active !== false
+      && typeof user.id === "string"
+      && user.id.length > 0)
+    .map((user) => user.id))];
+}
+
+/**
+ * Send one hidden-roll animation to every client. Dice So Nice applies its
+ * native Ghost Dice preference per client; the chat card itself remains GM-only.
+ */
+export function showBlindRollWithGhostDice({ roll, user, users, dice3d, speaker } = {}) {
+  if (!roll || !supportsGhostDiceApi({ active: true, dice3d })) return false;
+
+  const recipients = [...(users ?? [])];
+  if (user?.id && !recipients.some((candidate) => candidate?.id === user.id)) {
+    recipients.push(user);
+  }
+
+  const gmUserIds = uniqueUserIds(recipients, true);
+  const playerUserIds = uniqueUserIds(recipients, false);
+  if (!gmUserIds.length && !playerUserIds.length) return false;
+
+  // Dice So Nice 6.4.4+ has animateRoll: it broadcasts the roll to all clients
+  // and applies the same blind/ghost rules used by normal chat rolls.
+  if (typeof dice3d.animateRoll === "function") {
+    try {
+      const animation = dice3d.animateRoll(roll, {
+        speaker,
+        whisper: gmUserIds,
+        blind: true,
+      });
+      Promise.resolve(animation).catch((error) => {
+        console.warn("[paranormal-tweaks] Dice So Nice hidden animation failed.", error);
+        if (typeof dice3d.showForRoll === "function") {
+          showBlindRollWithGhostDice({
+            roll,
+            user,
+            users: recipients,
+            dice3d: { showForRoll: dice3d.showForRoll.bind(dice3d) },
+            speaker,
+          });
+        }
+      });
+      return true;
+    } catch (error) {
+      console.warn("[paranormal-tweaks] Dice So Nice animateRoll failed; trying showForRoll.", error);
+    }
+  }
+
+  // Compatibility for Dice So Nice 5.x–6.4.3, before animateRoll existed.
+  if (typeof dice3d.showForRoll !== "function") return false;
+
+  const calls = [];
+  if (gmUserIds.length) calls.push([gmUserIds, { ghost: false, secret: false }]);
+  if (playerUserIds.length) calls.push([playerUserIds, { ghost: true, secret: false }]);
+
+  let invoked = false;
+  for (const [recipientIds, options] of calls) {
+    try {
+      const animation = dice3d.showForRoll(
+        roll,
+        user,
+        true,
+        recipientIds,
+        false,
+        null,
+        speaker,
+        options,
+      );
+      invoked = true;
+      Promise.resolve(animation).catch((error) => {
+        console.warn("[paranormal-tweaks] Dice So Nice Ghost Dice animation failed.", error);
+      });
+    } catch (error) {
+      console.warn("[paranormal-tweaks] Dice So Nice Ghost Dice animation failed.", error);
+    }
+  }
+  return invoked;
+}
+
+/** Show every distinct embedded Roll in a matching table-result card. */
+export function showBlindRollsWithGhostDice({ rolls, user, users, dice3d, speaker } = {}) {
+  const uniqueRolls = uniqueFallTableRolls(rolls);
+  if (!uniqueRolls.length) return false;
+
+  let invoked = false;
+  for (const roll of uniqueRolls) {
+    if (showBlindRollWithGhostDice({ roll, user, users, dice3d, speaker })) invoked = true;
+  }
+  return invoked;
+}
+
 /** Keep only actual Roll instances and remove duplicate references. */
 export function uniqueFallTableRolls(rolls) {
   if (!Array.isArray(rolls)) return [];
@@ -86,9 +187,9 @@ export function uniqueFallTableRolls(rolls) {
 /**
  * Mark only the three result-table card families as Blind Rolls.
  *
- * The Roll remains on the ChatMessage so Dice So Nice handles one animation
- * through its normal chat integration. Its native hidden-roll preference is
- * responsible for showing Ghost Dice to players and real faces to GMs.
+ * Dice So Nice receives one explicit API animation for the original Roll.
+ * The GM-only chat message retains the Roll for its result card but skips
+ * automatic animation, avoiding a second play.
  */
 export function registerBlindFallTableRolls() {
   Hooks.once("ready", () => {
@@ -121,10 +222,23 @@ export function registerBlindFallTableRolls() {
         .filter((user) => user?.isGM === true && typeof user.id === "string")
         .map((user) => user.id);
 
-      // Do not call game.dice3d.showForRoll here and do not set
-      // dice-so-nice.skip: this chat message is now the one and only animation
-      // source for the original Roll.
-      message.updateSource(blindToGmMessageData(gmUserIds));
+      const dice3dModule = game.modules?.get?.(DICE_SO_NICE_ID);
+      const animationStarted = supportsGhostDiceApi({
+        active: dice3dModule?.active === true,
+        dice3d: game.dice3d,
+      }) && showBlindRollsWithGhostDice({
+        rolls,
+        user: game.user,
+        users: [...(game.users ?? [])],
+        dice3d: game.dice3d,
+        speaker: data?.speaker ?? message.speaker,
+      });
+
+      const messageData = blindToGmMessageData(gmUserIds);
+      // The explicit Dice So Nice API call is the sole animation source.
+      // Keep the Roll attached to the GM-only card, but suppress chat auto-play.
+      if (animationStarted) messageData.flags = withDiceSoNiceSkip(flags);
+      message.updateSource(messageData);
     });
   });
 }
