@@ -13,4 +13,6 @@ test("condition mapping ApplicationV2 template has exactly one root element", as
   assert.match(template, /<form class="pt-condition-status-mapping">/);
   assert.match(template.trimEnd(), /<\/div>$/);
   assert.equal((template.match(/<div class="pt-condition-status-mapping-shell">/g) ?? []).length, 1);
+  assert.match(template, /\.pt-condition-status-mapping__list\s*\{[\s\S]*?overflow-y:\s*auto;/);
+  assert.doesNotMatch(template, /fa-chevron-down/);
 });
