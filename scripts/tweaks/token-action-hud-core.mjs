@@ -53,14 +53,6 @@ function sortedItems(actor, type) {
     .sort((a, b) => String(a.name).localeCompare(String(b.name), "pt-BR"));
 }
 
-function useResourceAction(slot, localize) {
-  return [makeAction({
-    id: "use-ability-or-item:" + slot,
-    name: localized(localize, "OP2.Recurso.Titulo", "Usar Item ou Habilidade"),
-    kind: "use-ability-or-item",
-  })];
-}
-
 function chatItemActions(actor, type) {
   return sortedItems(actor, type).map((item) => makeAction({
     id: "chat-item:" + item.id,
@@ -288,22 +280,23 @@ export function buildHudActionGroups(actor, {
   const tools = chatItemActions(actor, "ferramenta");
 
   const investigation = {
-    help: [makeAction({
-      id: "investigation:help",
-      name: localized(localize, "OP2.Acao.Ajudar", "Ajudar"),
-      kind: "investigation-help",
-    })],
-    recap: [makeAction({
-      id: "investigation:recap",
-      name: localized(localize, "OP2.Investigacao.Recapitular", "Recapitular"),
-      kind: "investigation-recap",
-    })],
-    share: [makeAction({
-      id: "investigation:share",
-      name: localized(localize, "OP2.Investigacao.Compartilhar", "Compartilhar"),
-      kind: "investigation-share",
-    })],
-    useResource: useResourceAction("investigation", localize),
+    actions: [
+      makeAction({
+        id: "investigation:help",
+        name: localized(localize, "OP2.Acao.Ajudar", "Ajudar"),
+        kind: "investigation-help",
+      }),
+      makeAction({
+        id: "investigation:recap",
+        name: localized(localize, "OP2.Investigacao.Recapitular", "Recapitular"),
+        kind: "investigation-recap",
+      }),
+      makeAction({
+        id: "investigation:share",
+        name: localized(localize, "OP2.Investigacao.Compartilhar", "Compartilhar"),
+        kind: "investigation-share",
+      }),
+    ],
   };
 
   const combat = buildCombatActions(actor, {
@@ -414,17 +407,14 @@ export function buildHudActionGroups(actor, {
     : [];
 
   return {
-    general: { attributes, skills, tests, accessChallenges, conditions },
-    abilities: { useResource: useResourceAction("abilities", localize), items: abilities },
-    inventory: {
-      useResource: useResourceAction("inventory", localize),
-      equipment,
-      tools,
-    },
+    general: { attributes, skills, tests, conditions },
+    abilities: { items: abilities },
+    inventory: { equipment, tools },
     investigation,
     combat,
     stealth,
     chase,
+    accessChallenges,
     relationships,
   };
 }
