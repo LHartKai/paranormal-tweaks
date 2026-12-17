@@ -1,4 +1,5 @@
 import { registerConditionStatusSync } from "./tweaks/condition-status-sync.mjs";
+import { registerTokenActionHud } from "./tweaks/token-action-hud.mjs";
 import {
   isHideoutVigiliaCard,
   withDiceSoNiceSkip,
@@ -10,6 +11,7 @@ const DICE_SO_NICE_ID = "dice-so-nice";
 const HIDEOUT_LABEL_KEY = "OP2.Furtividade.Teste";
 
 Hooks.once("init", registerConditionStatusSync);
+Hooks.once("init", registerTokenActionHud);
 
 function isTargetSystem() {
   return game.system?.id === SYSTEM_ID;
