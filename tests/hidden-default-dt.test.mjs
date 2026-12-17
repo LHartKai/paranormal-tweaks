@@ -12,6 +12,7 @@ import {
 
 test("DT 0 activates concealment only for players", () => {
   assert.equal(isHiddenDefaultDtMode(0, false), true);
+  assert.equal(isHiddenDefaultDtMode(0, false, false), false);
   assert.equal(isHiddenDefaultDtMode(7, false), false);
   assert.equal(isHiddenDefaultDtMode(0, true), false);
   assert.equal(isHiddenDefaultDtMode(null, false), false);
@@ -57,6 +58,9 @@ test("a positive explicit DT still hides the verdict when world default DT is 0"
   assert.equal(shouldHideThresholdVerdict({
     defaultDt: 0, isGM: false, rolls: [{ options: { dt: 0 } }],
   }), true);
+  assert.equal(shouldHideThresholdVerdict({
+    defaultDt: 0, isGM: false, featureEnabled: false, rolls: [{ options: { dt: 9 } }],
+  }), false);
 });
 
 test("does not hide verdicts for GMs, normal default DT, or rolls without a DT", () => {
