@@ -1,7 +1,7 @@
 {
   "id": "paranormal-tweaks",
   "title": "Paranormal Tweaks",
-  "description": "Independent tweaks and compatibility improvements for the Ordem Paranormal 2e Foundry system.",
+  "description": "Ordem Paranormal 2: sincronização de condições/Active Effects, Token Action HUD configurável, DT 0 e ocultação configuráveis, além de correções de formulário e Dice So Nice.",
   "version": "0.2.0",
   "authors": [
     {
