@@ -139,6 +139,20 @@ function hasConditionFieldChanged(changed) {
 }
 
 
+function hasMappedStateFieldChanged(changed) {
+  if (!changed || typeof changed !== "object") return false;
+  const fields = ["pavor", "lesoes", "traumas"];
+  if (changed.system?.estado && fields.some((field) =>
+    Object.prototype.hasOwnProperty.call(changed.system.estado, field))) return true;
+  return Object.keys(changed).some((key) => fields.some((field) =>
+    key === "system.estado." + field || key.startsWith("system.estado." + field + ".")));
+}
+
+function mappedStateKeysForActor(actor) {
+  if (actor?.type !== "personagem") return new Set();
+  return statusMappingKeysForState(actor.system?.estado ?? {});
+}
+
 function currentActorStatusIds(actor, { excludeEffectId = null } = {}) {
   return activeStatusIdsForEffects(actor?.effects ?? [], { excludeEffectId });
 }
