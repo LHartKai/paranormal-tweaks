@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Synchronize native Assign Status Effects changes back to linked OP2 Pavor, permanent injuries and traumas; newly assigned Pavor starts at d6 (counter value 2); d4 remains supported as counter value 1 when already present. The progression is d6 (2), d8 (3), d10 (4) and d12 (5). Keep counter visibility under Status Icon Counters control, and sync an existing Pavor die when its mapped effect is added.
+- Synchronize native Assign Status Effects changes back to linked OP2 Pavor, permanent injuries and traumas; newly assigned Pavor starts at d6 (counter value 2), while d4 remains supported as counter value 1. Keep counter visibility under Status Icon Counters control, and sync an existing Pavor die when its mapped effect is added.
 
 - Force Ghost Dice for players on Blind Roll injury, trauma and nonlethal table actions, independent of the global Ghost Dice preference; GMs continue to see normal dice and result cards remain GM-only.
 
