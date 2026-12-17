@@ -59,8 +59,7 @@ function resolveActor(handler) {
   return handler.actor ?? handler.token?.actor ?? null;
 }
 
-class OP2SystemManagerFactory {
-  constructor(coreApi) {
+function OP2SystemManagerFactory(coreApi) {
     const BaseSystemManager = coreApi.SystemManager;
     const BaseActionHandler = coreApi.ActionHandler;
     const BaseRollHandler = coreApi.RollHandler;
@@ -153,7 +152,7 @@ class OP2SystemManagerFactory {
       }
     }
 
-    return class OP2SystemManager extends BaseSystemManager {
+  return class OP2SystemManager extends BaseSystemManager {
       getActionHandler() {
         return new OP2ActionHandler();
       }
@@ -207,8 +206,7 @@ class OP2SystemManagerFactory {
       registerStyles() {
         return {};
       }
-    };
-  }
+  };
 }
 
 /**
