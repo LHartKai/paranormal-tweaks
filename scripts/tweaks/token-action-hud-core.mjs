@@ -12,6 +12,12 @@ const GENERAL_COMBAT_ACTIONS = [
 ];
 const MELEE_MANOEUVRES = ["agarrar", "derrubar", "desarmar", "empurrar", "quebrar"];
 
+export function isSupportedHudActor(actor) {
+  return Boolean(actor)
+    && SUPPORTED_ACTOR_TYPES.has(actor.type)
+    && Boolean(actor.system?.atributos);
+}
+
 function fallbackLabel(value) {
   return String(value ?? "")
     .replace(/([a-z])([A-Z])/g, "$1 $2")
