@@ -43,7 +43,7 @@ function makeAction({ id, name, kind, img, isItem = false, ...system }) {
 
 function hasCondition(actor, condition) {
   const conditions = actor.system?.estado?.condicoes;
-  if (conditions?.has instanceof Function) return conditions.has(condition);
+  if (typeof conditions?.has === "function") return conditions.has(condition);
   return Array.isArray(conditions) && conditions.includes(condition);
 }
 
