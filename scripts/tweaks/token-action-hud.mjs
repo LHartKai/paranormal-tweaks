@@ -30,7 +30,7 @@ const GROUPS = {
 
   stealth: { id: "stealth", name: "Ações", type: "system" },
   chase: { id: "chase", name: "Ações", type: "system" },
-  relationships: { id: "relationships", name: "Relações", type: "system" },
+  relationships: { id: "relationships", name: "Invocar", type: "system" },
 };
 
 function localize(key, fallback) {
@@ -505,6 +505,44 @@ function OP2SystemManagerFactory(coreApi) {
             await game.op2.vigilia.sacrificio(actor, scene);
           }
           return;
+        }
+
+        case "chase-warn-obstacle": {
+          const scene = activeSceneOfType("perseguicao");
+          if (!scene) return;
+          const others = participantsOf(scene).filter((other) =>
+            other.type === "personagem"
+            && other.uuid !== actor.uuid
+            && !other.system.estado?.perseguicao?.obstaculo);
+          if (!game.user.isGM && !game.users.activeGM) {
+            ui.notifications.warn(localize("OP2.Aviso.SemMestreOnline", "Nenhum mestre está online."));
+            return;
+          }
+          for (const other of others) {
+            if (game.user.isGM) {
+              await other.update({ "system.estado.perseguicao.avisado": true });
+            } else {
+              // Reuses the system's registered GM-side socket action because its
+              // avisarDaVala helper is not part of the public game.op2 API.
+              game.socket.emit("system." + SYSTEM_ID, {
+                acao: "vigilia-avisado",
+                dados: { atorUuid: other.uuid },
+              });
+            }
+          }
+          const title = localize("OP2.Perseguicao.Vala", "Aviso da vala");
+          const text = game.i18n.format("OP2.Perseguicao.Avisou", {
+            ator: foundry.utils.escapeHTML(actor.name),
+          });
+          const message = applyCurrentChatVisibility({
+            content: '<div class="op2 op2-card op2-card--investigacao"><header class="op2-card__topo">' +
+              '<span class="op2-tag op2-tag--pequena">' + foundry.utils.escapeHTML(title) +
+              '</span></header><p class="op2-card__texto">' + text + "</p></div>",
+            speaker: ChatMessage.getSpeaker({ actor }),
+            flags: { [SYSTEM_ID]: { tipo: "aviso-perseguicao", atorId: actor.id } },
+          });
+          await ChatMessage.create(message);
+          return true;
         }
 
         case "relationship-invoke":
