@@ -1,4 +1,7 @@
 import { registerConditionStatusSync } from "./tweaks/condition-status-sync.mjs";
+import { registerParanormalTweaksSettings } from "./tweaks/module-settings.mjs";
+import { registerBlindFallTableRolls } from "./tweaks/fall-table-rolls.mjs";
+import { registerMasterControlledDt } from "./tweaks/master-controlled-dt.mjs";
 import { registerOp2FormLayoutFix } from "./tweaks/op2-form-layout.mjs";
 import {
   isHideoutVigiliaCard,
@@ -12,6 +15,9 @@ const HIDEOUT_LABEL_KEY = "OP2.Furtividade.Teste";
 
 Hooks.once("init", registerConditionStatusSync);
 Hooks.once("init", registerOp2FormLayoutFix);
+Hooks.once("init", registerParanormalTweaksSettings);
+Hooks.once("init", registerBlindFallTableRolls);
+Hooks.once("init", registerMasterControlledDt);
 
 function isTargetSystem() {
   return game.system?.id === SYSTEM_ID;
