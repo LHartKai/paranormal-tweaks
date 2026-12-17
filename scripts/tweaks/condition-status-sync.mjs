@@ -7,6 +7,7 @@ import {
   statusIdsForEffect,
   statusMappingKeysForState,
   pavorCounterPresentation,
+  setPavorStatusCounter,
   toStringSet,
 } from "./condition-sync-core.mjs";
 
@@ -180,15 +181,7 @@ async function syncPavorStatusCounter(actor, statusId) {
   }
 
   if (!effect) return;
-  const counter = effect.statusCounter;
-  if (typeof counter?.setValue !== "function") return;
-
-  const presentation = pavorCounterPresentation(actor.system?.estado?.pavor);
-  if (presentation) await counter.setValue(presentation.value);
-  await effect.update({
-    "flags.statuscounter.visible": presentation?.visible === true,
-    [`flags.${MODULE_ID}.pavorCounter`]: true,
-  });
+  await setPavorStatusCounter(effect, actor.system?.estado?.pavor, MODULE_ID);
 }
 
 function currentActorStatusIds(actor, { excludeEffectId = null } = {}) {
