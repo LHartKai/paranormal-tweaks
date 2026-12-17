@@ -14,6 +14,10 @@ It runs alongside it and uses Foundry hooks and narrowly-scoped compatibility ad
 
 ## Included tweaks
 
+### OP2 form layout
+
+Normalizes Ordem Paranormal 2 application forms so labels, inputs, help text and fieldset legends do not overlap. Item sheets use responsive field grids, and the event editor keeps its header, numeric controls and rich-text area within the available window width. The tweak injects scoped CSS only for OP2 application windows; it does not modify system templates or document data.
+
 ### Hideout rolls: prevent duplicate Dice So Nice animations
 
 In the system's current hideout flow:
