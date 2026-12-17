@@ -4,7 +4,13 @@ import assert from "node:assert/strict";
 test("Token Action HUD adapter registers through the Core public hook", async () => {
   const onceHooks = new Map();
   const calls = [];
+  const persistentHooks = new Map();
   globalThis.Hooks = {
+    on(name, callback) {
+      const callbacks = persistentHooks.get(name) ?? [];
+      callbacks.push(callback);
+      persistentHooks.set(name, callbacks);
+    },
     once(name, callback) {
       const callbacks = onceHooks.get(name) ?? [];
       callbacks.push(callback);
@@ -58,10 +64,23 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
 
     const manager = new module.api.SystemManager();
     const defaults = await manager.registerDefaults();
-    assert.ok(defaults.layout.some((entry) => entry.id === "general"));
-    assert.ok(defaults.layout.some((entry) => entry.id === "abilities"));
-    assert.ok(defaults.layout.some((entry) => entry.id === "relationships"));
-    assert.ok(defaults.layout.some((entry) => entry.id === "combat"));
+    assert.deepEqual(defaults.layout.map((entry) => entry.id), [
+      "general",
+      "abilities",
+      "inventory",
+      "investigation",
+      "combat",
+      "stealth",
+      "chase",
+      "access-challenges",
+      "relationships",
+    ]);
+    const investigation = defaults.layout.find((entry) => entry.id === "investigation");
+    assert.equal(investigation.groups.length, 1);
+    assert.equal(investigation.groups[0].id, "investigation-actions");
+    const accessChallenges = defaults.layout.find((entry) => entry.id === "access-challenges");
+    assert.equal(accessChallenges.name, "Desafios de Acesso");
+    assert.equal(accessChallenges.groups.length, 1);
     assert.equal(manager.getAvailableRollHandlers().core, "Ordem Paranormal 2");
     const actionHandler = manager.getActionHandler();
     assert.ok(actionHandler instanceof BaseActionHandler);
@@ -80,7 +99,12 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
     assert.ok(actionHandler.built.some((entry) => entry.group.id === "skills"));
     assert.ok(actionHandler.built.some((entry) => entry.group.id === "equipment"));
     assert.ok(actionHandler.built.some((entry) => entry.group.id === "combat-general"));
+    assert.equal(actionHandler.built.some((entry) => entry.group.id === "abilities-use"), false);
+    assert.equal(actionHandler.built.some((entry) => entry.group.id === "inventory-use"), false);
+    assert.equal(actionHandler.built.some((entry) => entry.group.id === "investigation-use"), false);
+    assert.equal(actionHandler.built.some((entry) => entry.group.id === "investigation-actions"), false);
     assert.ok(manager.getRollHandler("core") instanceof BaseRollHandler);
+    assert.equal(persistentHooks.get("renderChatMessage")?.length, 1);
   } finally {
     delete globalThis.Hooks;
     delete globalThis.game;
