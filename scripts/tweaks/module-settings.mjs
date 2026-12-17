@@ -12,6 +12,7 @@ export const FEATURE_CHANGED_HOOK = "paranormalTweaksFeatureSettingChanged";
 export const FEATURE_SETTINGS = Object.freeze({
   dtZero: "enableDtZero",
   tokenActionHud: "enableTokenActionHud",
+  blindFallTableRolls: "blindFallTableRolls",
 });
 
 export function isFeatureEnabled(feature) {
@@ -47,5 +48,14 @@ export function registerParanormalTweaksSettings() {
     type: Boolean,
     default: true,
     onChange: (enabled) => Hooks.callAll(FEATURE_CHANGED_HOOK, "tokenActionHud", enabled === true),
+  });
+
+  game.settings.register(MODULE_ID, FEATURE_SETTINGS.blindFallTableRolls, {
+    name: "Rolagens de Lesão e Trauma em Blind Roll",
+    hint: "Faz os resultados de Rolar Lesão (1d20), Rolar Trauma (1d20) e Dano Não Letal (2d20, o melhor) serem visíveis somente ao mestre.",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
   });
 }
