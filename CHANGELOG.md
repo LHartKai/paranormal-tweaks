@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Force Ghost Dice for players on Blind Roll injury, trauma and nonlethal table actions, independent of the global Ghost Dice preference; GMs continue to see normal dice and result cards remain GM-only.
+
 - Package ZIP contents at the archive root so Foundry installs files into the correct module directory.
 
 - Publish the manifest asset with the exact `module.json` filename.

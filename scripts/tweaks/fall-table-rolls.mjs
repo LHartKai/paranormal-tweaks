@@ -1,9 +1,10 @@
 /**
  * Blind result cards for OP2 Vigília injury/trauma tables.
  *
- * The original result card stays GM-only. Dice So Nice's API broadcasts the
- * original Roll to connected clients and applies its native hidden-roll rules;
- * the chat message is marked with dice-so-nice.skip to prevent a second play.
+ * The original result card stays GM-only. Dice So Nice receives separate
+ * per-recipient animations: normal dice for GMs and forced Ghost Dice for
+ * players. The chat message is marked with dice-so-nice.skip to prevent a
+ * second play.
  */
 
 import { isFeatureEnabled } from "./module-settings.mjs";
@@ -73,10 +74,9 @@ export function blindToGmMessageData(gmUserIds) {
   };
 }
 
-/** Dice So Nice can broadcast hidden animations through either supported API. */
+/** Explicit recipient-level Ghost Dice require the low-level showForRoll API. */
 export function supportsGhostDiceApi({ active, dice3d } = {}) {
-  return active === true
-    && (typeof dice3d?.animateRoll === "function" || typeof dice3d?.showForRoll === "function");
+  return active === true && typeof dice3d?.showForRoll === "function";
 }
 
 function uniqueUserIds(users, isGM) {
@@ -89,11 +89,16 @@ function uniqueUserIds(users, isGM) {
 }
 
 /**
- * Send one hidden-roll animation to every client. Dice So Nice applies its
- * native Ghost Dice preference per client; the chat card itself remains GM-only.
+ * Send two explicit animations for the same original Roll:
+ * - GMs receive normal dice.
+ * - Players receive Ghost Dice, regardless of the global Ghost Dice preference.
+ *
+ * showForRoll is intentionally used instead of animateRoll: animateRoll applies
+ * each client's native hidden-roll preferences, while showForRoll lets this
+ * narrowly-scoped feature set the ghost option per recipient group.
  */
 export function showBlindRollWithGhostDice({ roll, user, users, dice3d, speaker } = {}) {
-  if (!roll || !supportsGhostDiceApi({ active: true, dice3d })) return false;
+  if (!roll || typeof dice3d?.showForRoll !== "function") return false;
 
   const recipients = [...(users ?? [])];
   if (user?.id && !recipients.some((candidate) => candidate?.id === user.id)) {
@@ -103,36 +108,6 @@ export function showBlindRollWithGhostDice({ roll, user, users, dice3d, speaker 
   const gmUserIds = uniqueUserIds(recipients, true);
   const playerUserIds = uniqueUserIds(recipients, false);
   if (!gmUserIds.length && !playerUserIds.length) return false;
-
-  // Dice So Nice 6.4.4+ has animateRoll: it broadcasts the roll to all clients
-  // and applies the same blind/ghost rules used by normal chat rolls.
-  if (typeof dice3d.animateRoll === "function") {
-    try {
-      const animation = dice3d.animateRoll(roll, {
-        speaker,
-        whisper: gmUserIds,
-        blind: true,
-      });
-      Promise.resolve(animation).catch((error) => {
-        console.warn("[paranormal-tweaks] Dice So Nice hidden animation failed.", error);
-        if (typeof dice3d.showForRoll === "function") {
-          showBlindRollWithGhostDice({
-            roll,
-            user,
-            users: recipients,
-            dice3d: { showForRoll: dice3d.showForRoll.bind(dice3d) },
-            speaker,
-          });
-        }
-      });
-      return true;
-    } catch (error) {
-      console.warn("[paranormal-tweaks] Dice So Nice animateRoll failed; trying showForRoll.", error);
-    }
-  }
-
-  // Compatibility for Dice So Nice 5.x–6.4.3, before animateRoll existed.
-  if (typeof dice3d.showForRoll !== "function") return false;
 
   const calls = [];
   if (gmUserIds.length) calls.push([gmUserIds, { ghost: false, secret: false }]);
