@@ -538,13 +538,13 @@
           <div class="pt-state-status-mapping__search-field">
             <i class="fa-solid fa-magnifying-glass"></i>
             <input
-              id="pt-condition-search-{{id}}"
+              id="pt-state-search-{{id}}"
               type="search"
               data-status-search
               role="combobox"
               aria-autocomplete="list"
               aria-expanded="false"
-              aria-controls="pt-status-options-{{id}}"
+              aria-controls="pt-state-status-options-{{id}}"
               aria-label="Buscar Status Effect para {{label}}"
               autocomplete="off"
               placeholder="Buscar Status Effect..."
@@ -561,7 +561,7 @@
             </button>
           </div>
           <div
-            id="pt-status-options-{{id}}"
+            id="pt-state-status-options-{{id}}"
             class="pt-state-status-mapping__options"
             data-status-options
             role="listbox"
@@ -570,7 +570,7 @@
             {{#each statusOptions}}
               <button
                 type="button"
-                id="pt-status-{{../id}}-{{id}}"
+                id="pt-state-status-{{../id}}-{{id}}"
                 class="pt-state-status-mapping__option"
                 role="option"
                 data-status-option
