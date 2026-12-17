@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 const SYSTEM_ID = "ordem-paranormal-2e";
 const HIDEOUT_LABEL = "Teste de esconderijo";
 
-test("Foundry hook skips only the duplicate animation on a hideout Vigília card", async () => {
+test("Foundry hooks preserve hideout and Blind Roll features while registering DT Controlada pelo Mestre", async () => {
   const onceHooks = new Map();
   const eventHooks = new Map();
+  const registeredSettings = new Map();
 
   globalThis.Hooks = {
     once(name, callback) {
@@ -15,11 +16,20 @@ test("Foundry hook skips only the duplicate animation on a hideout Vigília card
       onceHooks.set(name, callbacks);
     },
     on(name, callback) {
-      eventHooks.set(name, callback);
+      const callbacks = eventHooks.get(name) ?? [];
+      callbacks.push(callback);
+      eventHooks.set(name, callbacks);
     },
+    callAll() {},
   };
 
   class MockApplicationV2 {}
+  const mockRollClass = {
+    paraComponentes(_components, options) {
+      return { options: { ...options } };
+    },
+  };
+
   globalThis.foundry = {
     applications: {
       api: {
@@ -32,21 +42,26 @@ test("Foundry hook skips only the duplicate animation on a hideout Vigília card
   globalThis.ui = { notifications: { info() {} } };
   globalThis.game = {
     system: { id: SYSTEM_ID },
-    modules: { get: (id) => (id === "dice-so-nice" ? { active: true } : undefined) },
+    modules: { get: (id) => (id === "dice-so-nice" ? { active: true, version: "6.4.5" } : undefined) },
     settings: {
-      register() {},
+      register: (moduleId, key, config) => registeredSettings.set(moduleId + "." + key, config),
       registerMenu() {},
-      get: () => ({}),
+      get: () => true,
       async set() {},
     },
-    op2: { vigilia: { testeDeEsconderijo() {} } },
+    op2: {
+      OP2Roll: mockRollClass,
+      vigilia: { testeDeEsconderijo() {} },
+    },
     i18n: {
       lang: "pt-BR",
       translations: { OP2: { Condicao: { caido: "Caído" } } },
       localize: (key) => (key === "OP2.Furtividade.Teste" ? HIDEOUT_LABEL : key),
     },
     user: { id: "user-1", isGM: true },
+    users: [{ id: "user-1", isGM: true }],
     actors: [],
+    dice3d: { showForRoll() {} },
   };
 
   try {
@@ -54,12 +69,14 @@ test("Foundry hook skips only the duplicate animation on a hideout Vigília card
     for (const callback of onceHooks.get("init") ?? []) callback();
     for (const callback of onceHooks.get("ready") ?? []) callback();
 
-    const beforeCreate = eventHooks.get("preCreateChatMessage");
-    assert.equal(typeof beforeCreate, "function");
-    assert.equal(typeof eventHooks.get("updateActor"), "function");
-    assert.equal(typeof eventHooks.get("createActiveEffect"), "function");
-    assert.equal(typeof eventHooks.get("updateActiveEffect"), "function");
-    assert.equal(typeof eventHooks.get("deleteActiveEffect"), "function");
+    assert.equal(registeredSettings.has("paranormal-tweaks.masterControlledDt"), true);
+
+    const beforeCreateHooks = eventHooks.get("preCreateChatMessage") ?? [];
+    assert.equal(beforeCreateHooks.length, 3);
+    assert.equal(typeof eventHooks.get("updateActor")?.[0], "function");
+    assert.equal(typeof eventHooks.get("createActiveEffect")?.[0], "function");
+    assert.equal(typeof eventHooks.get("updateActiveEffect")?.[0], "function");
+    assert.equal(typeof eventHooks.get("deleteActiveEffect")?.[0], "function");
 
     const makeMessage = (type, label) => ({
       flags: { [SYSTEM_ID]: { tipo: type } },
@@ -70,20 +87,26 @@ test("Foundry hook skips only the duplicate animation on a hideout Vigília card
     });
 
     const target = makeMessage("vigilia", HIDEOUT_LABEL);
-    beforeCreate(target, { flags: target.flags, rolls: target.rolls }, {}, "user-1");
+    for (const callback of beforeCreateHooks) {
+      callback(target, { flags: target.flags, rolls: target.rolls }, {}, "user-1");
+    }
     assert.equal(target.flags["dice-so-nice"]?.skip, true);
 
     const unrelatedVigiliaRoll = makeMessage("vigilia", "Esconder-se");
-    beforeCreate(
-      unrelatedVigiliaRoll,
-      { flags: unrelatedVigiliaRoll.flags, rolls: unrelatedVigiliaRoll.rolls },
-      {},
-      "user-1",
-    );
+    for (const callback of beforeCreateHooks) {
+      callback(
+        unrelatedVigiliaRoll,
+        { flags: unrelatedVigiliaRoll.flags, rolls: unrelatedVigiliaRoll.rolls },
+        {},
+        "user-1",
+      );
+    }
     assert.equal(unrelatedVigiliaRoll.flags["dice-so-nice"], undefined);
 
     const unrelatedCard = makeMessage("teste", HIDEOUT_LABEL);
-    beforeCreate(unrelatedCard, { flags: unrelatedCard.flags, rolls: unrelatedCard.rolls }, {}, "user-1");
+    for (const callback of beforeCreateHooks) {
+      callback(unrelatedCard, { flags: unrelatedCard.flags, rolls: unrelatedCard.rolls }, {}, "user-1");
+    }
     assert.equal(unrelatedCard.flags["dice-so-nice"], undefined);
   } finally {
     delete globalThis.Hooks;
