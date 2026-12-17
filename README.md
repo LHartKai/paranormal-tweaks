@@ -29,8 +29,12 @@ data, settings, or upstream system files.
 The Ordem Paranormal 2 system registers `dtPadrao` with a range starting at 2. This tweak
 adjusts the registered Foundry setting configuration to allow 0 in its slider/input, while
 preserving the system's existing default (7), maximum (20), step (1), and saved world value.
-It uses the public `game.settings.settings` registry after system initialization and does not
-rewrite the system setting, its roll logic, or any upstream file.
+When the world default is 0, ordinary test cards are treated as having a hidden DT: the card
+keeps its normal layout, dice, total, RA/RB and styling, but no longer displays the ordinary
+success/failure verdict or its result tint. The GM adjudicates the result. Critical and
+critical-failure notices remain visible because they are independent of DT. A test with a
+positive DT chosen in its dialog retains the normal verdict. This uses Foundry's chat-message
+hook and does not rewrite the upstream roll implementation or any system file.
 
 ### Token Action HUD Core integration
 

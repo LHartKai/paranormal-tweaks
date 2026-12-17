@@ -50,6 +50,12 @@ test("normalizes OP2 labels, inputs, responsive field grids and fieldset legends
   assert.match(OP2_FORM_LAYOUT_CSS, /\.op2-campo--inline/);
   assert.match(OP2_FORM_LAYOUT_CSS, /grid-template-columns: repeat\(auto-fit/);
   assert.match(OP2_FORM_LAYOUT_CSS, /fieldset\.op2-efeito > legend/);
+  assert.ok(OP2_FORM_LAYOUT_CSS.includes(".application[class*='op2-ficha--'] .op2-item-ficha"));
+  assert.ok(OP2_FORM_LAYOUT_CSS.includes(".application.op2-ficha--evento .op2-evento-editor__corpo"));
+  assert.ok(OP2_FORM_LAYOUT_CSS.includes("width: 4.5rem !important"));
+  const richTextRule = OP2_FORM_LAYOUT_CSS.split(".application.op2 .op2-campo > prose-mirror")[1]?.split("}")[0];
+  assert.ok(richTextRule);
+  assert.doesNotMatch(richTextRule, /min-height: 1.9rem/);
   assert.match(OP2_FORM_LAYOUT_CSS, /position: static !important/);
 });
 
