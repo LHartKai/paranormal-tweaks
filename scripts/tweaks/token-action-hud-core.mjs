@@ -20,11 +20,12 @@ function localized(localize, key, fallback) {
   return value && value !== key ? value : fallback;
 }
 
-function action({ id, name, kind, img, ...system }) {
+function action({ id, name, kind, img, isItem = false, ...system }) {
   return {
     id,
     name,
     ...(img ? { img } : {}),
+    ...(isItem ? { isItem: true } : {}),
     system: { kind, ...system },
   };
 }
@@ -102,7 +103,7 @@ export function buildHudActionGroups(actor, {
       const genericLabel = localized(localize, "OP2.Pericia.aptidao", "Aptidão");
       const fallback = aptitude.rotulo?.trim()
         || localized(localize, `OP2.Aptidao.${key}`, fallbackLabel(key));
-      const name = aptitude.rotulo?.trim() ? `${genericLabel} (${fallback})` : `${genericLabel} (${fallback})`;
+      const name = `${genericLabel} (${fallback})`;
       return action({
         id: `aptitude:${key}`,
         name,
@@ -122,6 +123,7 @@ export function buildHudActionGroups(actor, {
       kind: "item-sheet",
       itemId: item.id,
       itemType: item.type,
+      isItem: true,
       img: item.img,
     }));
 
