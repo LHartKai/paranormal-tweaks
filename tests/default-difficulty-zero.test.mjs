@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { allowZeroDefaultDifficulty } from "../scripts/tweaks/default-difficulty-zero.mjs";
+import { allowZeroDefaultDifficulty, setDefaultDifficultyZeroEnabled } from "../scripts/tweaks/default-difficulty-zero.mjs";
 
 const SETTING_ID = "ordem-paranormal-2e.dtPadrao";
 
@@ -91,4 +91,23 @@ test("registers the range adjustment for the active OP2 system on ready", async 
     if (previousGame === undefined) delete globalThis.game;
     else globalThis.game = previousGame;
   }
+});
+
+
+test("disabling DT 0 restores the original minimum and can be re-enabled", () => {
+  const setting = {
+    namespace: "ordem-paranormal-2e",
+    key: "dtPadrao",
+    default: 7,
+    range: { min: 2, max: 20, step: 1 },
+  };
+  const registry = new Map([[SETTING_ID, setting]]);
+
+  assert.equal(setDefaultDifficultyZeroEnabled(registry, true), true);
+  assert.equal(setting.range.min, 0);
+  assert.equal(setDefaultDifficultyZeroEnabled(registry, false), true);
+  assert.equal(setting.range.min, 2);
+  assert.equal(setDefaultDifficultyZeroEnabled(registry, true), true);
+  assert.equal(setting.range.min, 0);
+  assert.equal(setting.default, 7);
 });
