@@ -117,7 +117,7 @@ class OP2SystemManagerFactory {
             return;
           }
 
-          case "use-hability-or-item":
+          case "use-ability-or-item":
             if (typeof game.op2?.usarHabilidadeOuItem === "function") {
               await game.op2.usarHabilidadeOuItem(actor);
             }
@@ -215,10 +215,9 @@ class OP2SystemManagerFactory {
  * is present. We never patch Core or the upstream Ordem Paranormal system.
  */
 export function registerTokenActionHud() {
-  Hooks.once("init", () => {
-    if (game.system?.id !== SYSTEM_ID) return;
+  if (game.system?.id !== SYSTEM_ID) return;
 
-    Hooks.once("tokenActionHudCoreApiReady", (coreModule) => {
+  Hooks.once("tokenActionHudCoreApiReady", (coreModule) => {
       const coreApi = coreModule?.api;
       if (!coreApi?.SystemManager || !coreApi?.ActionHandler || !coreApi?.RollHandler) {
         console.warn(`[${MODULE_ID}] Token Action HUD Core API not found; the OP2 HUD adapter was not registered.`);
@@ -236,7 +235,6 @@ export function registerTokenActionHud() {
       };
 
       Hooks.call("tokenActionHudSystemReady", module);
-      console.info(`[${MODULE_ID}] Token Action HUD adapter for Ordem Paranormal 2 registered.`);
-    });
+    console.info(`[${MODULE_ID}] Token Action HUD adapter for Ordem Paranormal 2 registered.`);
   });
 }
