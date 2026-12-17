@@ -138,12 +138,12 @@ test("supports Map and array status registries for other supported Foundry versi
 
 
 test("Pavor uses one mapped status and displays its die as a Status Icon Counter stack", () => {
-  assert.deepEqual(pavorCounterPresentation("d4"), { value: 1, visible: false });
+  assert.deepEqual(pavorCounterPresentation("d4"), { value: 1, visible: true });
   assert.deepEqual(pavorCounterPresentation("d6"), { value: 2, visible: true });
   assert.deepEqual(pavorCounterPresentation("d8"), { value: 3, visible: true });
   assert.deepEqual(pavorCounterPresentation("d10"), { value: 4, visible: true });
   assert.deepEqual(pavorCounterPresentation("d12"), { value: 5, visible: true });
-  assert.deepEqual(pavorCounterPresentation("d20"), { value: 6, visible: true });
+  assert.equal(pavorCounterPresentation("d20"), null);
   assert.equal(pavorCounterPresentation(""), null);
   assert.equal(pavorCounterPresentation("d100"), null);
 });
@@ -167,7 +167,7 @@ test("state marker keys contain one Pavor entry regardless of its die size", () 
   );
 });
 
-test("Assign Status Effects applies linked Pavor, injury and trauma markers to OP2 state", () => {
+test("Assign Status Effects starts mapped Pavor at d4 and applies linked injuries and traumas", () => {
   const current = {
     pavor: "",
     lesoes: ["semMao"],
@@ -186,7 +186,7 @@ test("Assign Status Effects applies linked Pavor, injury and trauma markers to O
   );
 
   assert.deepEqual(changes, {
-    pavor: "d6",
+    pavor: "d4",
     lesoes: ["semMao", "laceracao"],
     traumas: ["estresse"],
   });
@@ -241,7 +241,7 @@ test("initial reconciliation imports active mapped state effects without clearin
 });
 
 
-test("writes the Pavor die to one Status Icon Counter and hides the d4 base icon number", async () => {
+test("writes the full Pavor progression to one visible Status Icon Counter", async () => {
   const values = [];
   const updates = [];
   const effect = {
@@ -252,7 +252,7 @@ test("writes the Pavor die to one Status Icon Counter and hides the d4 base icon
   assert.equal(await setPavorStatusCounter(effect, "d4"), true);
   assert.deepEqual(values, [1]);
   assert.deepEqual(updates, [{
-    "flags.statuscounter.visible": false,
+    "flags.statuscounter.visible": true,
     "flags.paranormal-tweaks.pavorCounter": true,
   }]);
 

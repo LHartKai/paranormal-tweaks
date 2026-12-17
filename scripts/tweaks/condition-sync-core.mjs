@@ -18,17 +18,15 @@ export function toStringSet(value) {
  */
 /**
  * Status Icon Counters stores the visible stack amount on the single Pavor effect.
- * d4 is the base icon (no number); higher dice display the corresponding stack:
- * d6=2, d8=3, d10=4, d12=5 and d20=6.
+ * The full progression is displayed: d4=1, d6=2, d8=3, d10=4 and d12=5.
  */
 export function pavorCounterPresentation(die) {
   const values = {
-    d4: { value: 1, visible: false },
+    d4: { value: 1, visible: true },
     d6: { value: 2, visible: true },
     d8: { value: 3, visible: true },
     d10: { value: 4, visible: true },
     d12: { value: 5, visible: true },
-    d20: { value: 6, visible: true },
   };
   const key = String(die ?? "").trim().toLowerCase();
   return values[key] ? { ...values[key] } : null;
@@ -45,9 +43,9 @@ export function statusMappingKeysForState({ pavor, lesoes = [], traumas = [] } =
 /**
  * Build only the actor-state fields changed by a new set of mapped state keys.
  * Pavor is a die step rather than a boolean, so an externally applied Pavor
- * effect starts at d6, matching OP2's native "Receber Pavor" action.
+ * effect starts at d4, the first step of the Pavor counter progression.
  */
-function stateMarkerPatch(currentState, nextKeys, initialPavorDie = "d6") {
+function stateMarkerPatch(currentState, nextKeys, initialPavorDie = "d4") {
   const updates = {};
   const hasPavor = pavorCounterPresentation(currentState?.pavor) !== null;
   const wantsPavor = nextKeys.has("pavor");
@@ -85,7 +83,7 @@ export function stateMarkersAfterNativeStatusChange(
   mappings,
   affectedStatusIds,
   activeStatusIds,
-  initialPavorDie = "d6",
+  initialPavorDie = "d4",
 ) {
   const currentKeys = statusMappingKeysForState(currentState);
   const nextKeys = conditionsAfterNativeStatusChange(
@@ -106,7 +104,7 @@ export function mergeInitialStateMarkers(
   mappings,
   activeStatusIds,
   validStatusIds = null,
-  initialPavorDie = "d6",
+  initialPavorDie = "d4",
 ) {
   const currentKeys = statusMappingKeysForState(currentState);
   const merged = mergeInitialConditionStates(currentKeys, mappings, activeStatusIds, validStatusIds);
