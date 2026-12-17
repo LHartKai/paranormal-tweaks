@@ -1,5 +1,5 @@
 import { buildHudActionGroups, isSupportedHudActor } from "./token-action-hud-core.mjs";
-import { isFeatureEnabled } from "./module-settings.mjs";
+import { FEATURE_CHANGED_HOOK, isFeatureEnabled } from "./module-settings.mjs";
 
 const MODULE_ID = "paranormal-tweaks";
 const SYSTEM_ID = "ordem-paranormal-2e";
@@ -637,6 +637,13 @@ function OP2SystemManagerFactory(coreApi) {
 }
 
 function registerResourceUseButton() {
+  Hooks.on(FEATURE_CHANGED_HOOK, (feature, enabled) => {
+    if (feature !== "tokenActionHud") return;
+    for (const button of globalThis.document?.querySelectorAll?.("[data-pt-use-resource]") ?? []) {
+      button.hidden = enabled !== true;
+    }
+  });
+
   Hooks.on("renderChatMessage", (message, html) => {
     const flags = message.flags?.[MODULE_ID];
     if (!flags?.tokenActionHudResource) return;
@@ -644,10 +651,7 @@ function registerResourceUseButton() {
     const root = html?.[0] ?? html;
     const button = root?.querySelector?.("[data-pt-use-resource]");
     if (!button) return;
-    if (!isFeatureEnabled("tokenActionHud")) {
-      button.remove();
-      return;
-    }
+    button.hidden = !isFeatureEnabled("tokenActionHud");
 
     // The action belongs to the player who declared the item; other viewers
     // still see the description card but not a button they cannot use.
