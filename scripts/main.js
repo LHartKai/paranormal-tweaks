@@ -4,6 +4,7 @@ import { registerDefaultDifficultyZero } from "./tweaks/default-difficulty-zero.
 import { registerHiddenDefaultDtCards } from "./tweaks/hidden-default-dt.mjs";
 import { registerTokenActionHud } from "./tweaks/token-action-hud.mjs";
 import { registerParanormalTweaksSettings } from "./tweaks/module-settings.mjs";
+import { registerBlindFallTableRolls } from "./tweaks/fall-table-rolls.mjs";
 import {
   isHideoutVigiliaCard,
   withDiceSoNiceSkip,
@@ -20,6 +21,7 @@ Hooks.once("init", registerOp2FormLayoutFix);
 Hooks.once("init", registerDefaultDifficultyZero);
 Hooks.once("init", registerHiddenDefaultDtCards);
 Hooks.once("init", registerTokenActionHud);
+Hooks.once("init", registerBlindFallTableRolls);
 
 function isTargetSystem() {
   return game.system?.id === SYSTEM_ID;
