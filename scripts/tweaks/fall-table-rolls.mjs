@@ -4,6 +4,9 @@
  * rolls (attacks, stealth and opposed tests) must keep their current visibility.
  */
 
+import { isFeatureEnabled } from "./module-settings.mjs";
+
+const SYSTEM_ID = "ordem-paranormal-2e";
 const FALL_TABLE_KEYS = Object.freeze({
   lesao: [
     "morteSubita", "morteLenta", "laceracao", "semOlho", "semMao", "semPe",
@@ -65,4 +68,38 @@ export function blindToGmMessageData(gmUserIds) {
     whisper: [...new Set((gmUserIds ?? []).filter((id) => typeof id === "string" && id.length > 0))],
     blind: true,
   };
+}
+
+
+/** Register the optional blind-roll behavior for OP2 Vigília injury/trauma table results. */
+export function registerBlindFallTableRolls() {
+  Hooks.once("ready", () => {
+    if (game.system?.id !== SYSTEM_ID) return;
+
+    Hooks.on("preCreateChatMessage", (message, data, _options, userId) => {
+      if (userId && userId !== game.user.id) return;
+      if (!isFeatureEnabled("blindFallTableRolls")) return;
+
+      const flags = data?.flags ?? message.flags ?? {};
+      const rolls = [
+        ...(Array.isArray(data?.rolls) ? data.rolls : []),
+        ...(Array.isArray(message.rolls) ? message.rolls : []),
+      ];
+      const content = data?.content ?? message.content;
+      const labels = fallTableTitleLabels((key) => game.i18n.localize(key));
+
+      if (!isFallTableResultMessage({
+        flags,
+        content,
+        rolls,
+        systemId: SYSTEM_ID,
+        titleLabels: labels,
+      })) return;
+
+      const gmUserIds = (game.users ?? []).filter((user) => user.isGM).map((user) => user.id);
+      // Foundry blind-roll visibility: only GMs receive the whispered message,
+      // and the blind flag hides it from players even if a GM later forwards it.
+      message.updateSource(blindToGmMessageData(gmUserIds));
+    });
+  });
 }
