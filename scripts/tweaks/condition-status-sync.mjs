@@ -5,6 +5,8 @@ import {
   nativeStatusChangesFromConditions,
   registeredStatusEffectEntries,
   statusIdsForEffect,
+  statusMappingKeysForState,
+  pavorCounterPresentation,
   toStringSet,
 } from "./condition-sync-core.mjs";
 
@@ -147,12 +149,28 @@ function hasMappedStateFieldChanged(changed) {
 
 function mappedStateKeysForActor(actor) {
   if (actor?.type !== "personagem") return new Set();
-  const state = actor.system?.estado ?? {};
-  const keys = new Set();
-  if (state.pavor) keys.add("pavor");
-  for (const key of state.lesoes ?? []) keys.add("lesao:" + key);
-  for (const key of state.traumas ?? []) keys.add("trauma:" + key);
-  return keys;
+  return statusMappingKeysForState(actor.system?.estado ?? {});
+}
+
+/**
+ * Keep one Pavor status effect and use Status Icon Counters to display its
+ * intensity. d4 is the plain icon, d6 displays 2, d8 displays 3, etc.
+ */
+async function syncPavorStatusCounter(actor, statusId) {
+  if (!statusId || game.modules?.get?.("statuscounter")?.active !== true) return;
+
+  const effect = [...(actor.effects ?? [])].find((candidate) =>
+    candidate && candidate.disabled !== true && candidate.isSuppressed !== true
+      && candidate.active !== false && statusIdsForEffect(candidate).has(statusId)
+  );
+  if (!effect) return;
+
+  const counter = effect.statusCounter;
+  if (typeof counter?.setValue !== "function") return;
+
+  const presentation = pavorCounterPresentation(actor.system?.estado?.pavor);
+  if (presentation) await counter.setValue(presentation.value);
+  await effect.update({ "flags.statuscounter.visible": presentation?.visible === true });
 }
 
 function currentActorStatusIds(actor, { excludeEffectId = null } = {}) {
@@ -190,6 +208,12 @@ async function applyOP2ConditionsToNative(actor, mappings = getMappings(), state
   );
   for (const { statusId, active } of changes) {
     await actor.toggleStatusEffect(statusId, { active });
+  }
+
+  // The selected Pavor effect is the same single status for every die size.
+  // Its stack amount follows the actor's current Pavor die, not duplicate effects.
+  if (actor.type === "personagem" && stateMappings.pavor) {
+    await syncPavorStatusCounter(actor, stateMappings.pavor);
   }
 }
 
