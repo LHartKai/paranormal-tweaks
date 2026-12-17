@@ -187,9 +187,9 @@ export function uniqueFallTableRolls(rolls) {
 /**
  * Mark only the three result-table card families as Blind Rolls.
  *
- * The Roll remains on the ChatMessage so Dice So Nice handles one animation
- * through its normal chat integration. Its native hidden-roll preference is
- * responsible for showing Ghost Dice to players and real faces to GMs.
+ * Dice So Nice receives one explicit API animation for the original Roll.
+ * The GM-only chat message retains the Roll for its result card but skips
+ * automatic animation, avoiding a second play.
  */
 export function registerBlindFallTableRolls() {
   Hooks.once("ready", () => {
