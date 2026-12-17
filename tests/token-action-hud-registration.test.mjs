@@ -102,7 +102,12 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
     assert.equal(actionHandler.built.some((entry) => entry.group.id === "abilities-use"), false);
     assert.equal(actionHandler.built.some((entry) => entry.group.id === "inventory-use"), false);
     assert.equal(actionHandler.built.some((entry) => entry.group.id === "investigation-use"), false);
-    assert.equal(actionHandler.built.some((entry) => entry.group.id === "investigation-actions"), false);
+    const investigationActions = actionHandler.built.find((entry) => entry.group.id === "investigation-actions");
+    assert.ok(investigationActions);
+    assert.deepEqual(
+      investigationActions.actions.map((action) => action.system.kind),
+      ["investigation-help", "investigation-recap", "investigation-share"],
+    );
     assert.ok(manager.getRollHandler("core") instanceof BaseRollHandler);
     assert.equal(persistentHooks.get("renderChatMessage")?.length, 1);
   } finally {
