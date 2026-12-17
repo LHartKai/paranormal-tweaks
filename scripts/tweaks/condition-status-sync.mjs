@@ -255,6 +255,7 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
       title: "Vincular condições do OP2 aos Status Effects do Foundry",
       icon: "fa-solid fa-link",
       resizable: true,
+      contentClasses: ["pt-condition-status-mapping-window"],
     },
     position: { width: 880, height: 780 },
     actions: {
@@ -265,7 +266,7 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
   static PARTS = {
     body: {
       template: `modules/${MODULE_ID}/templates/condition-status-mapping.hbs`,
-      scrollable: [""],
+      scrollable: [".pt-condition-status-mapping__list"],
     },
   };
 
