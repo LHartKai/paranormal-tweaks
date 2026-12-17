@@ -1,3 +1,4 @@
+import { registerConditionStatusSync } from "./tweaks/condition-status-sync.mjs";
 import {
   isHideoutVigiliaCard,
   withDiceSoNiceSkip,
@@ -7,6 +8,8 @@ const MODULE_ID = "paranormal-tweaks";
 const SYSTEM_ID = "ordem-paranormal-2e";
 const DICE_SO_NICE_ID = "dice-so-nice";
 const HIDEOUT_LABEL_KEY = "OP2.Furtividade.Teste";
+
+Hooks.once("init", registerConditionStatusSync);
 
 function isTargetSystem() {
   return game.system?.id === SYSTEM_ID;
