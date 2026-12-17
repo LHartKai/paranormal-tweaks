@@ -13,6 +13,7 @@ const skillDefinitions = {
 function actor(overrides = {}) {
   return {
     type: "personagem",
+    uuid: "Actor.personagem",
     system: {
       atributos: { fisico: {}, mente: {}, emocao: {} },
       pericias: {
@@ -26,6 +27,26 @@ function actor(overrides = {}) {
         exatas: { rotulo: "Exatas" },
         artes: { rotulo: "" },
       },
+      estado: {
+        pavor: "",
+        condicoes: new Set(),
+        perseguicao: {
+          avanco: 0,
+          folego: 0,
+          derrubado: false,
+          obstaculo: false,
+        },
+        furtividade: {
+          esconderijo: [],
+          testou: false,
+        },
+        runaUsada: false,
+      },
+      relacoes: [
+        { com: "Pessoa A", grau: 2, invocada: false },
+        { com: "Pessoa B", grau: 1, invocada: true },
+        { com: "Pessoa C", grau: 0, invocada: false },
+      ],
     },
     items: [
       { id: "eq-1", type: "equipamento", name: "Lanterna", img: "lanterna.webp" },
@@ -44,7 +65,7 @@ test("only OP2 personagem and npc actors are supported", () => {
   assert.equal(isSupportedHudActor(null), false);
 });
 
-test("character skills respect the current mode and keep aptidoes separate", () => {
+test("Geral combines attributes, mode-appropriate skills and aptidoes in Perícias", () => {
   const groups = buildHudActionGroups(actor(), {
     mode: "moderno",
     skillDefinitions,
@@ -54,22 +75,201 @@ test("character skills respect the current mode and keep aptidoes separate", () 
     }[key] ?? fallback),
   });
 
-  assert.deepEqual(groups.attributes.map((entry) => entry.name), ["Físico", "Mente", "Emocao"]);
-  assert.deepEqual(groups.skills.map((entry) => entry.system.rollKey), ["atletismo", "maquinas", "ocultismo"]);
-  assert.deepEqual(groups.aptitudes.map((entry) => entry.system.rollKey), ["aptidao.exatas", "aptidao.artes"]);
-  assert.equal(groups.aptitudes[0].name, "Aptidão (Exatas)");
+  assert.deepEqual(groups.general.attributes.map((entry) => entry.name), ["Físico", "Mente", "Emocao"]);
+  assert.deepEqual(
+    groups.general.skills.map((entry) => entry.system.rollKey),
+    ["atletismo", "maquinas", "ocultismo", "aptidao.exatas", "aptidao.artes"],
+  );
+  assert.deepEqual(groups.general.skills.slice(-2).map((entry) => entry.name), [
+    "Aptidão (Exatas)",
+    "Aptidão (Artes)",
+  ]);
+  assert.equal("aptitudes" in groups, false);
 });
 
-test("Vigília skill labels use the mode-specific label", () => {
+test("Vigília skill labels use the mode-specific label and aptitude entries stay in Perícias", () => {
   const groups = buildHudActionGroups(actor(), {
     mode: "vigilia",
     skillDefinitions,
     localize: (key, fallback) => key === "OP2.Pericia.bruxaria" ? "Bruxaria" : fallback,
   });
-  assert.deepEqual(groups.skills.map((entry) => entry.name), ["Atletismo", "Animais", "Bruxaria"]);
+  assert.deepEqual(
+    groups.general.skills.map((entry) => entry.name),
+    ["Atletismo", "Animais", "Bruxaria", "Aptidão (Exatas)", "Aptidão (Artes)"],
+  );
 });
 
-test("NPC custom skills and attacks are represented without assuming a character sheet schema", () => {
+test("Habilidades and Inventário split abilities, equipment and tools and retain the generic chooser", () => {
+  const groups = buildHudActionGroups(actor());
+  assert.deepEqual(groups.abilities.items.map((entry) => entry.system.itemId), ["hab-1"]);
+  assert.deepEqual(groups.inventory.equipment.map((entry) => entry.system.itemId), ["eq-1"]);
+  assert.deepEqual(groups.inventory.tools.map((entry) => entry.system.itemId), ["ferr-1"]);
+  assert.equal(groups.abilities.items[0].system.kind, "chat-item");
+  assert.equal(groups.inventory.equipment[0].system.kind, "chat-item");
+  assert.equal(groups.inventory.tools[0].system.kind, "chat-item");
+  assert.equal(groups.abilities.useResource[0].system.kind, "use-ability-or-item");
+  assert.equal(groups.inventory.useResource[0].system.kind, "use-ability-or-item");
+  assert.notEqual(groups.abilities.useResource[0].id, groups.inventory.useResource[0].id);
+});
+
+test("Investigação exposes its four requested actions", () => {
+  const groups = buildHudActionGroups(actor());
+  assert.deepEqual(
+    [
+      groups.investigation.help[0].system.kind,
+      groups.investigation.recap[0].system.kind,
+      groups.investigation.share[0].system.kind,
+      groups.investigation.useResource[0].system.kind,
+    ],
+    ["investigation-help", "investigation-recap", "investigation-share", "use-ability-or-item"],
+  );
+});
+
+test("Geral exposes tests, access challenges and the pavor condition action", () => {
+  const groups = buildHudActionGroups(actor());
+  assert.deepEqual(groups.general.tests.map((entry) => entry.system.fallType), ["injury", "trauma"]);
+  assert.deepEqual(groups.general.accessChallenges.map((entry) => entry.system.kind), [
+    "access-reach",
+    "access-reach",
+    "access-sustain",
+    "open-access-challenges",
+  ]);
+  assert.deepEqual(groups.general.accessChallenges.map((entry) => entry.system.reachMode), [
+    "arriscado",
+    "seguro",
+    undefined,
+    undefined,
+  ]);
+  assert.deepEqual(groups.general.conditions.map((entry) => entry.system.kind), ["condition-pavor"]);
+});
+
+test("combat actions are separated by phase category and never filtered by the current phase", () => {
+  const attacks = [
+    { id: "rifle", nome: "Rifle", tipo: "distancia" },
+    { id: "fists", nome: "Desarmado", tipo: "corpo" },
+  ];
+  const combatGroups = ["geral", "distancia", "corpo"].map((fase) => {
+    const groups = buildHudActionGroups(actor(), {
+      usesVigiliaCombat: true,
+      attacks,
+      activeScene: { system: { tipo: "combate", fase } },
+    });
+    return {
+      general: groups.combat.general.map((entry) => entry.id),
+      ranged: groups.combat.ranged.map((entry) => entry.id),
+      melee: groups.combat.melee.map((entry) => entry.id),
+    };
+  });
+
+  assert.deepEqual(combatGroups[0], combatGroups[1]);
+  assert.deepEqual(combatGroups[1], combatGroups[2]);
+  assert.deepEqual(combatGroups[0].ranged, ["attack:rifle"]);
+  assert.equal(combatGroups[0].melee.includes("attack:fists"), true);
+  assert.deepEqual(
+    combatGroups[0].melee.filter((id) => id.startsWith("combat:manoeuvre:")),
+    [
+      "combat:manoeuvre:agarrar",
+      "combat:manoeuvre:derrubar",
+      "combat:manoeuvre:desarmar",
+      "combat:manoeuvre:empurrar",
+      "combat:manoeuvre:quebrar",
+    ],
+  );
+  assert.equal(combatGroups[0].general.includes("combat:general:mirar"), true);
+  assert.equal(combatGroups[0].general.includes("combat:opposed:atrapalhar"), true);
+});
+
+test("release action appears in Corpo a Corpo when this actor or another participant is grabbed", () => {
+  const selfGrabbed = actor();
+  selfGrabbed.system.estado.condicoes.add("agarrado");
+  const ownGroups = buildHudActionGroups(selfGrabbed, { usesVigiliaCombat: true });
+  assert.equal(ownGroups.combat.melee.some((entry) => entry.system.kind === "combat-release"), true);
+
+  const other = actor({ uuid: "Actor.aliado" });
+  other.system.estado.condicoes.add("agarrado");
+  const allyGroups = buildHudActionGroups(actor(), {
+    usesVigiliaCombat: true,
+    sceneParticipants: [actor(), other],
+  });
+  assert.equal(allyGroups.combat.melee.some((entry) => entry.system.kind === "combat-release"), true);
+});
+
+test("modern combat keeps its generic attack action in the Geral combat group", () => {
+  const groups = buildHudActionGroups(actor());
+  assert.deepEqual(groups.combat.general.map((entry) => entry.system.kind), ["attack-modern"]);
+  assert.deepEqual(groups.combat.ranged, []);
+  assert.deepEqual(groups.combat.melee, []);
+});
+
+test("Furtividade exposes only the hiding test before the initial roll", () => {
+  const groups = buildHudActionGroups(actor(), {
+    activeScene: {
+      system: {
+        tipo: "furtividade",
+        areaAtual: 0,
+        furtividade: { runa: true, areas: [{ nome: "Área", acoes: [{ nome: "Escalar" }] }] },
+      },
+    },
+  });
+  assert.deepEqual(groups.stealth.map((entry) => entry.system.kind), ["stealth-hideout-test"]);
+});
+
+test("Furtividade exposes the active area's actions and the rest of the available actions after rolling", () => {
+  const character = actor();
+  character.system.estado.furtividade.testou = true;
+  const groups = buildHudActionGroups(character, {
+    activeScene: {
+      system: {
+        tipo: "furtividade",
+        areaAtual: 0,
+        furtividade: {
+          runa: true,
+          areas: [{ nome: "Área", acoes: [{ nome: "Escalar" }, { nome: "Equilibrar-se" }] }],
+        },
+      },
+    },
+  });
+  assert.deepEqual(groups.stealth.map((entry) => entry.system.kind), [
+    "stealth-area",
+    "stealth-area",
+    "stealth-hide",
+    "stealth-distract",
+    "stealth-call-attention",
+    "stealth-showy",
+    "stealth-rune",
+  ]);
+});
+
+test("Perseguição uses the active scene parameters and the participant state", () => {
+  const character = actor();
+  character.system.estado.perseguicao.obstaculo = true;
+  const groups = buildHudActionGroups(character, {
+    activeScene: {
+      system: {
+        tipo: "perseguicao",
+        perseguicao: { recuperar: true, sacrificio: false, obstaculo: true },
+      },
+    },
+  });
+  assert.deepEqual(groups.chase.map((entry) => entry.system.kind), [
+    "chase-advance",
+    "chase-recover",
+    "chase-warn-obstacle",
+  ]);
+
+  character.system.estado.perseguicao.derrubado = true;
+  assert.deepEqual(buildHudActionGroups(character, {
+    activeScene: { system: { tipo: "perseguicao", perseguicao: { recuperar: true, sacrificio: true } } },
+  }).chase, []);
+});
+
+test("only relations that can still be invoked are listed", () => {
+  const groups = buildHudActionGroups(actor());
+  assert.deepEqual(groups.relationships.map((entry) => entry.name), ["Pessoa A"]);
+  assert.equal(groups.relationships[0].system.relationshipIndex, 0);
+});
+
+test("NPCs retain their own skill and attack data without character-only actions", () => {
   const npc = actor({
     type: "npc",
     system: {
@@ -78,19 +278,15 @@ test("NPC custom skills and attacks are represented without assuming a character
     },
     items: [],
   });
-  const attacks = [
-    { id: "npc-0", nome: "Garra", tipo: "corpo" },
-    { id: "npc-1", nome: "Rajada", tipo: "distancia" },
-  ];
-  const groups = buildHudActionGroups(npc, { mode: "vigilia", attacks, usesVigiliaCombat: true });
-  assert.deepEqual(groups.skills.map((entry) => entry.name), ["Intimidação", "Percepção"]);
-  assert.deepEqual(groups.combat.map((entry) => entry.system.attackId), ["npc-0", "npc-1"]);
-});
-
-test("inventory lists only actionable OP2 item types and modern combat has one attack action", () => {
-  const groups = buildHudActionGroups(actor(), { mode: "moderno" });
-  assert.deepEqual(groups.items.map((entry) => entry.system.itemId), ["ferr-1", "hab-1", "eq-1"]);
-  assert.equal(groups.items.every((entry) => entry.isItem === true), true);
-  assert.deepEqual(groups.combat.map((entry) => entry.system.kind), ["attack-modern"]);
-  assert.deepEqual(groups.utilities.map((entry) => entry.system.kind), ["use-ability-or-item"]);
+  const groups = buildHudActionGroups(npc, {
+    mode: "vigilia",
+    attacks: [{ id: "npc-0", nome: "Garra", tipo: "corpo" }, { id: "npc-1", nome: "Rajada", tipo: "distancia" }],
+    usesVigiliaCombat: true,
+  });
+  assert.deepEqual(groups.general.skills.map((entry) => entry.name), ["Intimidação", "Percepção"]);
+  assert.deepEqual(groups.general.tests, []);
+  assert.deepEqual(groups.general.conditions, []);
+  assert.deepEqual(groups.combat.ranged.map((entry) => entry.system.attackId), ["npc-1"]);
+  assert.deepEqual(groups.combat.melee.map((entry) => entry.system.attackId), ["npc-0"]);
+  assert.deepEqual(groups.relationships, []);
 });
