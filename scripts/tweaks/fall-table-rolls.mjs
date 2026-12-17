@@ -1,11 +1,9 @@
 /**
  * Blind result cards for OP2 Vigília injury/trauma tables.
  *
- * The original Roll stays attached to the chat message. Foundry/Dice So Nice
- * animate it once from that message: normal dice for GMs and, when the Dice So
- * Nice "Show Ghost dice for hidden rolls" preference is enabled, faceless dice
- * for players. Do not call showForRoll/animateRoll here; that would duplicate
- * the chat-driven animation.
+ * The original result card stays GM-only. Dice So Nice's API broadcasts the
+ * original Roll to connected clients and applies its native hidden-roll rules;
+ * the chat message is marked with dice-so-nice.skip to prevent a second play.
  */
 
 import { isFeatureEnabled } from "./module-settings.mjs";
@@ -117,6 +115,15 @@ export function showBlindRollWithGhostDice({ roll, user, users, dice3d, speaker 
       });
       Promise.resolve(animation).catch((error) => {
         console.warn("[paranormal-tweaks] Dice So Nice hidden animation failed.", error);
+        if (typeof dice3d.showForRoll === "function") {
+          showBlindRollWithGhostDice({
+            roll,
+            user,
+            users: recipients,
+            dice3d: { showForRoll: dice3d.showForRoll.bind(dice3d) },
+            speaker,
+          });
+        }
       });
       return true;
     } catch (error) {
