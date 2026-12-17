@@ -26,9 +26,9 @@ The world setting **Rolagens de Lesão e Trauma em Blind Roll** applies only to 
 - **Rolar Trauma** (1d20)
 - **Dano Não Letal** (2d20, keeping the highest)
 
-When enabled, the original result card is whispered to GMs and marked as a Blind Roll. Players do not receive the result card. The original `Roll` remains attached to that one chat message, so Dice So Nice performs the only animation: normal dice for GMs and faceless Ghost Dice for players when its native **Show Ghost dice for hidden rolls** setting is enabled.
+When enabled, the original result card is whispered to GMs and marked as a Blind Roll. Players do not receive the result card. Paranormal Tweaks sends the original evaluated `Roll` through Dice So Nice's hidden-roll API: `animateRoll` on versions that provide it, with a compatibility fallback to `showForRoll`. GMs see normal dice; players receive Ghost Dice according to Dice So Nice's native **Show Ghost dice for hidden rolls** preference.
 
-Paranormal Tweaks does not call `showForRoll` or `animateRoll` for these cards and does not set `dice-so-nice.skip`; either would compete with the automatic chat-message animation and could show the same roll twice. The module does not create a second Roll, calculate a substitute result or implement its own dice renderer. Attacks, stealth tests and unrelated Vigília rolls keep their normal visibility and dice behavior.
+The chat message keeps the original Roll for the GM's result card, but Paranormal Tweaks sets `dice-so-nice.skip` on that message because the API broadcast is the sole animation source. This prevents Dice So Nice from animating the same Roll a second time when the chat card is created. The module does not create a second Roll, calculate a substitute result or implement its own dice renderer. Attacks, stealth tests and unrelated Vigília rolls keep their normal visibility and dice behavior.
 
 ### DT Controlada pelo Mestre
 
