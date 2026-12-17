@@ -6,9 +6,6 @@ import {
   fallTableTitleLabels,
   isFallTableResultMessage,
   registerBlindFallTableRolls,
-  showBlindRollWithGhostDice,
-  showBlindRollsWithGhostDice,
-  supportsGhostDiceApi,
   uniqueFallTableRolls,
 } from "../scripts/tweaks/fall-table-rolls.mjs";
 
@@ -61,7 +58,7 @@ test("matches only Vigília table-result cards with a roll and known localized t
   }), false);
 });
 
-test("the localized match set includes both injury and trauma table entries", () => {
+test("the localized match set includes injury and trauma table entries", () => {
   assert.ok(labels.includes("laceração"));
   assert.ok(labels.includes("pânico"));
 });
@@ -73,58 +70,18 @@ test("blind roll message data is whispered only to GMs and marked blind", () => 
   });
 });
 
-test("Ghost Dice API is enabled only with Dice So Nice 5.0+ and showForRoll", () => {
-  assert.equal(supportsGhostDiceApi({ active: true, version: "5.0.0", dice3d: { showForRoll() {} } }), true);
-  assert.equal(supportsGhostDiceApi({ active: true, version: "5.2.1", dice3d: { showForRoll() {} } }), true);
-  assert.equal(supportsGhostDiceApi({ active: true, version: "6.4.5", dice3d: { showForRoll() {} } }), true);
-  assert.equal(supportsGhostDiceApi({ active: true, version: "4.9.9", dice3d: { showForRoll() {} } }), false);
-  assert.equal(supportsGhostDiceApi({ active: false, version: "5.0.0", dice3d: { showForRoll() {} } }), false);
-  assert.equal(supportsGhostDiceApi({ active: true, version: "5.0.0", dice3d: {} }), false);
-  assert.equal(supportsGhostDiceApi({ active: true, version: "", dice3d: { showForRoll() {} } }), false);
-});
-
-test("one evaluated Roll is sent normally to GMs and as Ghost Dice to players", () => {
-  const calls = [];
-  const roll = makeRoll();
-  const user = { id: "player-1", isGM: false };
-  const speaker = { actor: "actor-1" };
-  const dice3d = { showForRoll: (...args) => { calls.push(args); return Promise.resolve(true); } };
-  const users = [
-    { id: "gm-1", isGM: true },
-    { id: "player-1", isGM: false },
-    { id: "player-2", isGM: false },
-    { id: "inactive-player", isGM: false, active: false },
-  ];
-
-  assert.equal(showBlindRollWithGhostDice({ roll, user, users, dice3d, speaker }), true);
-  assert.equal(calls.length, 2);
-  assert.deepEqual(calls[0], [roll, user, true, ["gm-1"], false, null, speaker, { ghost: false, secret: false }]);
-  assert.deepEqual(calls[1], [roll, user, true, ["player-1", "player-2"], false, null, speaker, { ghost: true, secret: false }]);
-});
-
-test("all distinct Rolls are animated once, ignoring duplicate references", () => {
-  const calls = [];
+test("duplicate references are removed without discarding distinct original Rolls", () => {
   const first = makeRoll("1d20");
   const second = makeRoll("2d20kh");
-  const dice3d = { showForRoll: (...args) => { calls.push(args); } };
-
-  assert.equal(uniqueFallTableRolls([first, first, second]).length, 2);
-  assert.equal(showBlindRollsWithGhostDice({
-    rolls: [first, first, second],
-    user: { id: "gm-1", isGM: true },
-    users: [{ id: "gm-1", isGM: true }, { id: "player-1", isGM: false }],
-    dice3d,
-  }), true);
-  assert.equal(calls.length, 4);
-  assert.equal(calls[0][0], first);
-  assert.equal(calls[2][0], second);
+  assert.deepEqual(uniqueFallTableRolls([first, first, second]), [first, second]);
+  assert.deepEqual(uniqueFallTableRolls([null, {}, first]), [first]);
 });
 
-test("the Blind Roll hook keeps the card GM-only and sends only Ghost Dice to players", () => {
+test("the Blind Roll hook updates visibility but leaves the Roll for Dice So Nice chat integration", () => {
   const onceHooks = new Map();
   const eventHooks = new Map();
-  const calls = [];
   const roll = makeRoll("2d20kh");
+  const diceAnimations = [];
 
   globalThis.Hooks = {
     once(name, callback) { onceHooks.set(name, callback); },
@@ -133,8 +90,7 @@ test("the Blind Roll hook keeps the card GM-only and sends only Ghost Dice to pl
   globalThis.game = {
     system: { id: systemId },
     settings: { get: () => true },
-    modules: { get: () => ({ active: true, version: "6.4.5" }) },
-    dice3d: { showForRoll: (...args) => { calls.push(args); } },
+    dice3d: { showForRoll: (...args) => { diceAnimations.push(args); } },
     users: [{ id: "gm-1", isGM: true }, { id: "player-1", isGM: false }],
     user: { id: "player-1", isGM: false },
     i18n: { localize: (key) => ({
@@ -147,19 +103,21 @@ test("the Blind Roll hook keeps the card GM-only and sends only Ghost Dice to pl
     registerBlindFallTableRolls();
     onceHooks.get("ready")();
     const beforeCreate = eventHooks.get("preCreateChatMessage");
+    const originalFlags = { [systemId]: { tipo: "vigilia" }, custom: { keep: true } };
     const message = {
-      flags: { [systemId]: { tipo: "vigilia" } },
+      flags: originalFlags,
       rolls: [roll],
       speaker: { actor: "actor-1" },
       updateSource(changes) {
         this.whisper = changes.whisper;
         this.blind = changes.blind;
         this.flags = { ...this.flags, ...(changes.flags ?? {}) };
+        this.rolls = changes.rolls ?? this.rolls;
       },
     };
 
     beforeCreate(message, {
-      flags: message.flags,
+      flags: originalFlags,
       rolls: [roll],
       content: '<span class="op2-tag op2-tag--pequena">Laceração</span>',
       speaker: message.speaker,
@@ -167,10 +125,47 @@ test("the Blind Roll hook keeps the card GM-only and sends only Ghost Dice to pl
 
     assert.deepEqual(message.whisper, ["gm-1"]);
     assert.equal(message.blind, true);
-    assert.equal(message.flags["dice-so-nice"].skip, true);
-    assert.equal(calls.length, 2);
-    assert.deepEqual(calls[0][7], { ghost: false, secret: false });
-    assert.deepEqual(calls[1][7], { ghost: true, secret: false });
+    assert.deepEqual(message.rolls, [roll]);
+    assert.deepEqual(message.flags, originalFlags);
+    assert.equal(message.flags["dice-so-nice"]?.skip, undefined);
+    assert.equal(diceAnimations.length, 0);
+  } finally {
+    delete globalThis.Hooks;
+    delete globalThis.game;
+  }
+});
+
+test("unrelated Vigília cards are not converted to Blind Rolls", () => {
+  const onceHooks = new Map();
+  const eventHooks = new Map();
+
+  globalThis.Hooks = {
+    once(name, callback) { onceHooks.set(name, callback); },
+    on(name, callback) { eventHooks.set(name, callback); },
+  };
+  globalThis.game = {
+    system: { id: systemId },
+    settings: { get: () => true },
+    users: [{ id: "gm-1", isGM: true }, { id: "player-1", isGM: false }],
+    user: { id: "gm-1", isGM: true },
+    i18n: { localize: (key) => key },
+  };
+
+  try {
+    registerBlindFallTableRolls();
+    onceHooks.get("ready")();
+    const beforeCreate = eventHooks.get("preCreateChatMessage");
+    const message = {
+      flags: { [systemId]: { tipo: "vigilia" } },
+      rolls: [makeRoll()],
+      updateSource() { throw new Error("unrelated card should not be changed"); },
+    };
+
+    beforeCreate(message, {
+      flags: message.flags,
+      rolls: message.rolls,
+      content: '<span class="op2-tag op2-tag--pequena">Ataque</span>',
+    }, {}, "gm-1");
   } finally {
     delete globalThis.Hooks;
     delete globalThis.game;
