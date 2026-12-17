@@ -246,27 +246,136 @@
     text-transform: uppercase;
   }
 
-  .pt-condition-status-mapping__select-wrap {
+  .pt-condition-status-mapping__combobox {
     position: relative;
   }
 
-  .pt-condition-status-mapping__select-wrap select {
-    width: 100%;
-    min-width: 0;
-    height: 2.35rem;
-    margin: 0;
-    padding: 0.35rem 2rem 0.35rem 0.6rem;
+  .pt-condition-status-mapping__search-field {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.4rem;
+    padding: 0.25rem 0.55rem;
     border: 1px solid var(--color-border-light-2, rgba(128, 128, 128, 0.5));
     border-radius: 6px;
     background: var(--color-cool-5, transparent);
-    color: var(--color-text-primary, inherit);
-    font-size: 0.82rem;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
   }
 
-  .pt-condition-status-mapping__select-wrap select:focus {
+  .pt-condition-status-mapping__search-field:focus-within {
     border-color: var(--pt-map-accent);
     outline: 1px solid var(--pt-map-accent);
     outline-offset: 1px;
+  }
+
+  .pt-condition-status-mapping__search-field > i {
+    flex: 0 0 auto;
+    color: var(--color-text-secondary, inherit);
+    font-size: 0.8rem;
+  }
+
+  .pt-condition-status-mapping__search-field input {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0.2rem 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--color-text-primary, inherit);
+    box-shadow: none;
+    font-size: 0.82rem;
+  }
+
+  .pt-condition-status-mapping__search-field input:focus {
+    border: 0;
+    outline: 0;
+    box-shadow: none;
+  }
+
+  .pt-condition-status-mapping__search-field input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .pt-condition-status-mapping__clear {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 1.55rem;
+    height: 1.55rem;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--color-text-secondary, inherit);
+    cursor: pointer;
+  }
+
+  .pt-condition-status-mapping__clear:hover {
+    background: var(--color-cool-4, rgba(128, 128, 128, 0.15));
+    color: var(--color-text-primary, inherit);
+  }
+
+  .pt-condition-status-mapping__options {
+    position: absolute;
+    top: calc(100% + 0.3rem);
+    left: 0;
+    right: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    max-height: 15rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 0.25rem;
+    border: 1px solid var(--color-border-light-2, rgba(128, 128, 128, 0.55));
+    border-radius: 7px;
+    background: var(--color-cool-5, #17151d);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+  }
+
+  .pt-condition-status-mapping__options[hidden] {
+    display: none !important;
+  }
+
+  .pt-condition-status-mapping__option {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 2rem;
+    padding: 0.4rem 0.55rem;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--color-text-primary, inherit);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .pt-condition-status-mapping__option:hover,
+  .pt-condition-status-mapping__option.is-active {
+    background: color-mix(in srgb, var(--pt-map-accent) 22%, transparent);
+  }
+
+  .pt-condition-status-mapping__option[hidden] {
+    display: none !important;
+  }
+
+  .pt-condition-status-mapping__option:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .pt-condition-status-mapping__no-options {
+    padding: 0.65rem;
+    color: var(--color-text-secondary, inherit);
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  .pt-condition-status-mapping__no-options[hidden] {
+    display: none !important;
   }
 
   .pt-condition-status-mapping__empty {
@@ -412,17 +521,64 @@
           </span>
         </div>
 
-        <label class="pt-condition-status-mapping__select-label" for="pt-condition-{{id}}">
+        <label class="pt-condition-status-mapping__select-label" for="pt-condition-search-{{id}}">
           Status Effect do Foundry
         </label>
-        <div class="pt-condition-status-mapping__select-wrap">
-          <select id="pt-condition-{{id}}" data-condition-id="{{id}}">
-            {{#each options}}
-              <option value="{{id}}" {{#if selected}}selected{{/if}} {{#if unavailable}}disabled{{/if}}>
-                {{label}}
-              </option>
+        <div
+          class="pt-condition-status-mapping__combobox"
+          data-status-combobox
+          data-selected-label="{{selectedLabel}}"
+        >
+          <input type="hidden" data-condition-id="{{id}}" value="{{selectedId}}">
+          <div class="pt-condition-status-mapping__search-field">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input
+              id="pt-condition-search-{{id}}"
+              type="search"
+              data-status-search
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded="false"
+              aria-controls="pt-status-options-{{id}}"
+              aria-label="Buscar Status Effect para {{label}}"
+              autocomplete="off"
+              placeholder="Buscar Status Effect..."
+              value="{{selectedLabel}}"
+            >
+            <button
+              type="button"
+              class="pt-condition-status-mapping__clear"
+              data-status-clear
+              aria-label="Limpar vínculo de {{label}}"
+              title="Limpar vínculo"
+            >
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <div
+            id="pt-status-options-{{id}}"
+            class="pt-condition-status-mapping__options"
+            data-status-options
+            role="listbox"
+            hidden
+          >
+            {{#each statusOptions}}
+              <button
+                type="button"
+                id="pt-status-{{../id}}-{{id}}"
+                class="pt-condition-status-mapping__option"
+                role="option"
+                data-status-option
+                data-status-id="{{id}}"
+                data-search="{{searchText}}"
+                aria-selected="{{#if selected}}true{{else}}false{{/if}}"
+                {{#if unavailable}}disabled{{/if}}
+              >{{label}}</button>
             {{/each}}
-          </select>
+            <div class="pt-condition-status-mapping__no-options" data-status-empty hidden>
+              Nenhum Status Effect encontrado.
+            </div>
+          </div>
         </div>
       </article>
     {{/each}}
