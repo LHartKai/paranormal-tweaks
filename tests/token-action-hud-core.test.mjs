@@ -91,5 +91,5 @@ test("inventory lists only actionable OP2 item types and modern combat has one a
   const groups = buildHudActionGroups(actor(), { mode: "moderno" });
   assert.deepEqual(groups.items.map((entry) => entry.system.itemId), ["hab-1", "eq-1", "ferr-1"]);
   assert.deepEqual(groups.combat.map((entry) => entry.system.kind), ["attack-modern"]);
-  assert.deepEqual(groups.utilities.map((entry) => entry.system.kind), ["use-hability-or-item"]);
+  assert.deepEqual(groups.utilities.map((entry) => entry.system.kind), ["use-ability-or-item"]);
 });
