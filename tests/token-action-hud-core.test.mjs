@@ -110,7 +110,7 @@ test("Vigília skill labels use the mode-specific label and aptitude entries sta
   );
 });
 
-test("Habilidades and Inventário split abilities, equipment and tools and retain the generic chooser", () => {
+test("Habilidades and Inventário split abilities, equipment and tools without generic use groups", () => {
   const groups = buildHudActionGroups(actor());
   assert.deepEqual(groups.abilities.items.map((entry) => entry.system.itemId), ["hab-1"]);
   assert.deepEqual(groups.inventory.equipment.map((entry) => entry.system.itemId), ["eq-1"]);
@@ -118,34 +118,30 @@ test("Habilidades and Inventário split abilities, equipment and tools and retai
   assert.equal(groups.abilities.items[0].system.kind, "chat-item");
   assert.equal(groups.inventory.equipment[0].system.kind, "chat-item");
   assert.equal(groups.inventory.tools[0].system.kind, "chat-item");
-  assert.equal(groups.abilities.useResource[0].system.kind, "use-ability-or-item");
-  assert.equal(groups.inventory.useResource[0].system.kind, "use-ability-or-item");
-  assert.notEqual(groups.abilities.useResource[0].id, groups.inventory.useResource[0].id);
+  assert.equal("useResource" in groups.abilities, false);
+  assert.equal("useResource" in groups.inventory, false);
 });
 
-test("Investigação exposes its four requested actions", () => {
+test("Investigação groups Ajudar, Recapitular and Compartilhar together", () => {
   const groups = buildHudActionGroups(actor());
   assert.deepEqual(
-    [
-      groups.investigation.help[0].system.kind,
-      groups.investigation.recap[0].system.kind,
-      groups.investigation.share[0].system.kind,
-      groups.investigation.useResource[0].system.kind,
-    ],
-    ["investigation-help", "investigation-recap", "investigation-share", "use-ability-or-item"],
+    groups.investigation.actions.map((entry) => entry.system.kind),
+    ["investigation-help", "investigation-recap", "investigation-share"],
   );
+  assert.equal("useResource" in groups.investigation, false);
 });
 
-test("Geral exposes tests, access challenges and the pavor condition action", () => {
+test("Geral exposes tests and pavor, while access challenges have their own section", () => {
   const groups = buildHudActionGroups(actor());
   assert.deepEqual(groups.general.tests.map((entry) => entry.system.fallType), ["injury", "trauma"]);
-  assert.deepEqual(groups.general.accessChallenges.map((entry) => entry.system.kind), [
+  assert.equal("accessChallenges" in groups.general, false);
+  assert.deepEqual(groups.accessChallenges.map((entry) => entry.system.kind), [
     "access-reach",
     "access-reach",
     "access-sustain",
     "open-access-challenges",
   ]);
-  assert.deepEqual(groups.general.accessChallenges.map((entry) => entry.system.reachMode), [
+  assert.deepEqual(groups.accessChallenges.map((entry) => entry.system.reachMode), [
     "arriscado",
     "seguro",
     undefined,
