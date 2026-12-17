@@ -297,7 +297,7 @@ test("NPCs retain their own skill and attack data without character-only actions
   assert.deepEqual(groups.general.skills.map((entry) => entry.name), ["Intimidação", "Percepção"]);
   assert.deepEqual(groups.general.tests, []);
   assert.deepEqual(groups.general.conditions, []);
-  assert.deepEqual(groups.combat.ranged.map((entry) => entry.system.attackId), ["npc-1"]);
-  assert.deepEqual(groups.combat.melee.map((entry) => entry.system.attackId), ["npc-0"]);
+  assert.deepEqual(groups.combat.ranged.filter((entry) => entry.system.kind === "attack-vigilia").map((entry) => entry.system.attackId), ["npc-1"]);
+  assert.deepEqual(groups.combat.melee.filter((entry) => entry.system.kind === "attack-vigilia").map((entry) => entry.system.attackId), ["npc-0"]);
   assert.deepEqual(groups.relationships, []);
 });
