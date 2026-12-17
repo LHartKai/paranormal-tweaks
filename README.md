@@ -44,6 +44,18 @@ The per-information comparison mechanics of **Examinar** remain intact; the feat
 The feature does not alter Foundry's selected roll mode or message visibility. Public, Private, Blind and Self rolls continue to follow the mode selected by the user. It does not rewrite `rollMode`, whisper recipients or the Blind flag.
 
 
+
+### Token Action HUD Core integration
+
+The optional **Token Action HUD Core 2.1+** adapter registers the Ordem Paranormal 2 action groups for supported player characters and NPCs. It uses the system's exposed `game.op2` APIs instead of reimplementing the system's tests, attacks or scene actions.
+
+The HUD organizes available actions into **Geral**, **Habilidades**, **Inventário**, **Investigação**, **Combate**, **Furtividade**, **Perseguição**, **Desafios de Acesso** and **Relações**. The actions adapt to the current OP2 mode and active action scene, including the modern and beta Vigília combat flows.
+
+Test rolls respect the system's quick-roll/dialog preference. Descriptions for abilities, equipment and tools are sent as chat cards using Foundry's current roll visibility mode; the card's **Usar** action is available to its author and delegates item use to the system's combat action.
+
+The world setting **Integração com Token Action HUD** enables or disables the adapter without disabling the rest of Paranormal Tweaks. Token Action HUD Core is optional; the rest of the module works normally when it is not installed.
+
+
 ### Hideout rolls: prevent duplicate Dice So Nice animations
 
 In the system's current hideout flow:
