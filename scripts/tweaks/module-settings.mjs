@@ -30,7 +30,7 @@ export function registerParanormalTweaksSettings() {
 
   game.settings.register(MODULE_ID, FEATURE_SETTINGS.blindFallTableRolls, {
     name: "Rolagens de Lesão e Trauma em Blind Roll",
-    hint: "Envia os resultados de Rolar Lesão, Rolar Trauma e Dano Não Letal somente ao mestre. Com Dice So Nice 5.0 ou superior, o mestre vê os dados normais e os jogadores veem Ghost Dice sem números.",
+    hint: "Envia os resultados de Rolar Lesão, Rolar Trauma e Dano Não Letal somente ao mestre. O Dice So Nice pode mostrar Ghost Dice aos jogadores pela opção nativa Show Ghost dice for hidden rolls.",
     scope: "world",
     config: true,
     type: Boolean,
