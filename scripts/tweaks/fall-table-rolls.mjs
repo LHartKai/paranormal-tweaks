@@ -1,17 +1,16 @@
 /**
  * Blind result cards for OP2 Vigília injury/trauma tables.
  *
- * Chat results remain GM-only. Dice So Nice receives the original Roll through
- * its public showForRoll API: normal dice for GMs and faceless Ghost Dice for
- * players. The chat message is skipped by Dice So Nice afterwards to prevent
- * a second animation of the same roll.
+ * The original Roll stays attached to the chat message. Foundry/Dice So Nice
+ * animate it once from that message: normal dice for GMs and, when the Dice So
+ * Nice "Show Ghost dice for hidden rolls" preference is enabled, faceless dice
+ * for players. Do not call showForRoll/animateRoll here; that would duplicate
+ * the chat-driven animation.
  */
 
 import { isFeatureEnabled } from "./module-settings.mjs";
-import { withDiceSoNiceSkip } from "./hideout-dice.mjs";
 
 const SYSTEM_ID = "ordem-paranormal-2e";
-const DICE_SO_NICE_ID = "dice-so-nice";
 const FALL_TABLE_KEYS = Object.freeze({
   lesao: [
     "morteSubita", "morteLenta", "laceracao", "semOlho", "semMao", "semPe",
@@ -74,25 +73,6 @@ export function blindToGmMessageData(gmUserIds) {
   };
 }
 
-/** Ghost Dice became available through showForRoll in Dice So Nice 5.0+. */
-export function supportsGhostDiceApi({ active, version, dice3d } = {}) {
-  if (active !== true || typeof dice3d?.showForRoll !== "function") return false;
-  const match = /^(\d+)\.(\d+)/.exec(String(version ?? ""));
-  if (!match) return false;
-  const major = Number(match[1]);
-  const minor = Number(match[2]);
-  return major > 5 || (major === 5 && minor >= 0);
-}
-
-function uniqueUserIds(users, isGM) {
-  return [...new Set((users ?? [])
-    .filter((user) => user?.isGM === isGM
-      && user?.active !== false
-      && typeof user.id === "string"
-      && user.id.length > 0)
-    .map((user) => user.id))];
-}
-
 /** Keep only actual Roll instances and remove duplicate references. */
 export function uniqueFallTableRolls(rolls) {
   if (!Array.isArray(rolls)) return [];
@@ -104,63 +84,12 @@ export function uniqueFallTableRolls(rolls) {
 }
 
 /**
- * Ask Dice So Nice to show the same evaluated Roll to separate audiences:
- * real faces for GMs and faceless Ghost Dice for players.
+ * Mark only the three result-table card families as Blind Rolls.
+ *
+ * The Roll remains on the ChatMessage so Dice So Nice handles one animation
+ * through its normal chat integration. Its native hidden-roll preference is
+ * responsible for showing Ghost Dice to players and real faces to GMs.
  */
-export function showBlindRollWithGhostDice({ roll, user, users, dice3d, speaker } = {}) {
-  if (!roll || typeof dice3d?.showForRoll !== "function") return false;
-
-  const recipients = [...(users ?? [])];
-  if (user?.id && !recipients.some((candidate) => candidate?.id === user.id)) {
-    recipients.push(user);
-  }
-
-  const gmUserIds = uniqueUserIds(recipients, true);
-  const playerUserIds = uniqueUserIds(recipients, false);
-  const calls = [];
-
-  if (gmUserIds.length) calls.push([gmUserIds, { ghost: false, secret: false }]);
-  if (playerUserIds.length) calls.push([playerUserIds, { ghost: true, secret: false }]);
-  if (!calls.length) return false;
-
-  let invoked = false;
-  for (const [recipientIds, options] of calls) {
-    try {
-      const animation = dice3d.showForRoll(
-        roll,
-        user,
-        true,
-        recipientIds,
-        false,
-        null,
-        speaker,
-        options,
-      );
-      invoked = true;
-      Promise.resolve(animation).catch((error) => {
-        console.warn("[paranormal-tweaks] Dice So Nice Ghost Dice animation failed.", error);
-      });
-    } catch (error) {
-      console.warn("[paranormal-tweaks] Dice So Nice Ghost Dice animation failed.", error);
-    }
-  }
-
-  return invoked;
-}
-
-/** Show every distinct embedded Roll in a matching table-result card. */
-export function showBlindRollsWithGhostDice({ rolls, user, users, dice3d, speaker } = {}) {
-  const uniqueRolls = uniqueFallTableRolls(rolls);
-  if (!uniqueRolls.length) return false;
-
-  let invoked = false;
-  for (const roll of uniqueRolls) {
-    if (showBlindRollWithGhostDice({ roll, user, users, dice3d, speaker })) invoked = true;
-  }
-  return invoked;
-}
-
-/** Apply the existing Blind Roll rule and its Dice So Nice Ghost Dice companion. */
 export function registerBlindFallTableRolls() {
   Hooks.once("ready", () => {
     if (game.system?.id !== SYSTEM_ID) return;
@@ -188,30 +117,14 @@ export function registerBlindFallTableRolls() {
         titleLabels: labels,
       })) return;
 
-      const users = [...(game.users ?? [])];
-      const gmUserIds = users.filter((user) => user.isGM).map((user) => user.id);
-      const messageData = blindToGmMessageData(gmUserIds);
-      const dice3dModule = game.modules?.get?.(DICE_SO_NICE_ID);
+      const gmUserIds = [...(game.users ?? [])]
+        .filter((user) => user?.isGM === true && typeof user.id === "string")
+        .map((user) => user.id);
 
-      const canShowGhostDice = supportsGhostDiceApi({
-        active: dice3dModule?.active === true,
-        version: dice3dModule?.version,
-        dice3d: game.dice3d,
-      });
-
-      const ghostAnimationStarted = canShowGhostDice && showBlindRollsWithGhostDice({
-        rolls,
-        user: game.user,
-        users,
-        dice3d: game.dice3d,
-        speaker: data?.speaker ?? message.speaker,
-      });
-
-      if (ghostAnimationStarted) messageData.flags = withDiceSoNiceSkip(flags);
-
-      // The real card remains blind and GM-only. The direct Dice So Nice calls
-      // above are the only animations players receive, and their dice are ghosts.
-      message.updateSource(messageData);
+      // Do not call game.dice3d.showForRoll here and do not set
+      // dice-so-nice.skip: this chat message is now the one and only animation
+      // source for the original Roll.
+      message.updateSource(blindToGmMessageData(gmUserIds));
     });
   });
 }
