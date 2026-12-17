@@ -28,8 +28,10 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
     system: { id: "ordem-paranormal-2e" },
     modules: new Map([["paranormal-tweaks", { id: "paranormal-tweaks" }]]),
     i18n: { localize: (_key) => _key },
-    settings: { get: () => "moderno" },
+    settings: { get: (_system, key) => key === "modo" ? "moderno" : false },
+    op2: { rolarTeste() {}, usarHabilidadeOuItem() {}, atacar() {} },
   };
+  globalThis.CONFIG = { OP2: { PERICIAS: { atletismo: { atributo: "fisico" } } } };
 
   try {
     const { registerTokenActionHud } = await import(
