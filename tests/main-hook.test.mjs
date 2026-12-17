@@ -57,7 +57,8 @@ test("Foundry hook skips only the duplicate animation on a hideout Vigília card
     for (const callback of onceHooks.get("ready") ?? []) callback();
 
     const beforeCreate = eventHooks.get("preCreateChatMessage") ?? [];
-    assert.equal(beforeCreate.length, 1);
+    assert.equal(beforeCreate.length, 2);
+    // The second listener handles blind injury/trauma table cards; the hideout fix remains independent.
     assert.ok(eventHooks.get("updateActor")?.length);
     assert.ok(eventHooks.get("createActiveEffect")?.length);
     assert.ok(eventHooks.get("updateActiveEffect")?.length);
