@@ -2,7 +2,9 @@ import {
   activeStatusIdsForEffects,
   conditionsAfterNativeStatusChange,
   mergeInitialConditionStates,
+  mergeInitialStateMarkers,
   nativeStatusChangesFromConditions,
+  stateMarkersAfterNativeStatusChange,
   registeredStatusEffectEntries,
   statusIdsForEffect,
   statusMappingKeysForState,
@@ -222,12 +224,18 @@ async function applyOP2ConditionsToNative(actor, mappings = getMappings(), state
   }
 }
 
-async function applyNativeStatusesToOP2(actor, affectedStatusIds, mappings = getMappings()) {
+async function applyNativeStatusesToOP2(
+  actor,
+  affectedStatusIds,
+  mappings = getMappings(),
+  stateMappings = getStateMappings(),
+) {
   if (!isSupportedActor(actor)) return;
   const affected = toStringSet(affectedStatusIds);
   if (!affected.size) return;
 
   const activeIds = currentActorStatusIds(actor);
+  const changes = {};
   const currentConditions = toStringSet(actor.system.estado.condicoes);
   const nextConditions = conditionsAfterNativeStatusChange(
     currentConditions,
@@ -235,10 +243,26 @@ async function applyNativeStatusesToOP2(actor, affectedStatusIds, mappings = get
     affected,
     activeIds,
   );
-  if (nextConditions.size === currentConditions.size
-    && [...nextConditions].every((condition) => currentConditions.has(condition))) return;
+  if (nextConditions.size !== currentConditions.size
+    || [...nextConditions].some((condition) => !currentConditions.has(condition))) {
+    changes["system.estado.condicoes"] = [...nextConditions];
+  }
 
-  await actor.update({ "system.estado.condicoes": [...nextConditions] });
+  // The state mapper is independent from conditionStatusMapping, but it must
+  // synchronize in both directions just like the ordinary condition mapper.
+  if (actor.type === "personagem") {
+    const stateChanges = stateMarkersAfterNativeStatusChange(
+      actor.system.estado,
+      stateMappings,
+      affected,
+      activeIds,
+    );
+    for (const [field, value] of Object.entries(stateChanges)) {
+      changes["system.estado." + field] = value;
+    }
+  }
+
+  if (Object.keys(changes).length) await actor.update(changes);
 }
 
 async function reconcileActor(actor, mappings = getMappings(), stateMappings = getStateMappings()) {
@@ -247,14 +271,28 @@ async function reconcileActor(actor, mappings = getMappings(), stateMappings = g
   const activeIds = currentActorStatusIds(actor);
   const conditions = toStringSet(actor.system.estado.condicoes);
 
-  // Preserve the existing one-time merge for OP2 conditions.
+  // Preserve the existing one-time merge for OP2 conditions and state markers.
   const merged = mergeInitialConditionStates(conditions, mappings, activeIds, validStatusIds);
   const mergedConditions = merged.conditions;
+  const initialChanges = {};
   if (mergedConditions.size !== conditions.size
     || [...mergedConditions].some((condition) => !conditions.has(condition))) {
-    await actor.update({ "system.estado.condicoes": [...mergedConditions] });
+    initialChanges["system.estado.condicoes"] = [...mergedConditions];
   }
 
+  if (actor.type === "personagem") {
+    const stateChanges = mergeInitialStateMarkers(
+      actor.system.estado,
+      stateMappings,
+      activeIds,
+      validStatusIds,
+    );
+    for (const [field, value] of Object.entries(stateChanges)) {
+      initialChanges["system.estado." + field] = value;
+    }
+  }
+
+  if (Object.keys(initialChanges).length) await actor.update(initialChanges);
   await applyOP2ConditionsToNative(actor, mappings, stateMappings);
 }
 

@@ -42,6 +42,77 @@ export function statusMappingKeysForState({ pavor, lesoes = [], traumas = [] } =
   return keys;
 }
 
+/**
+ * Build only the actor-state fields changed by a new set of mapped state keys.
+ * Pavor is a die step rather than a boolean, so an externally applied Pavor
+ * effect starts at d6, matching OP2's native "Receber Pavor" action.
+ */
+function stateMarkerPatch(currentState, nextKeys, initialPavorDie = "d6") {
+  const updates = {};
+  const hasPavor = pavorCounterPresentation(currentState?.pavor) !== null;
+  const wantsPavor = nextKeys.has("pavor");
+  if (wantsPavor && !hasPavor) updates.pavor = initialPavorDie;
+  else if (!wantsPavor && hasPavor) updates.pavor = "";
+
+  for (const [field, prefix] of [["lesoes", "lesao:"], ["traumas", "trauma:"]]) {
+    const currentValues = Array.isArray(currentState?.[field])
+      ? currentState[field].map(String)
+      : [...toStringSet(currentState?.[field])];
+    const nextValues = currentValues.filter((value) => nextKeys.has(prefix + value));
+
+    for (const key of nextKeys) {
+      if (!key.startsWith(prefix)) continue;
+      const value = key.slice(prefix.length);
+      if (value && !nextValues.includes(value)) nextValues.push(value);
+    }
+
+    if (currentValues.length !== nextValues.length
+      || currentValues.some((value, index) => value !== nextValues[index])) {
+      updates[field] = nextValues;
+    }
+  }
+
+  return updates;
+}
+
+/**
+ * Apply native Status Effect activations/deactivations to mapped OP2 state markers.
+ * Unmapped markers are retained. Multiple markers sharing one status follow the
+ * same shared-status behavior as ordinary OP2 conditions.
+ */
+export function stateMarkersAfterNativeStatusChange(
+  currentState,
+  mappings,
+  affectedStatusIds,
+  activeStatusIds,
+  initialPavorDie = "d6",
+) {
+  const currentKeys = statusMappingKeysForState(currentState);
+  const nextKeys = conditionsAfterNativeStatusChange(
+    currentKeys,
+    mappings,
+    affectedStatusIds,
+    activeStatusIds,
+  );
+  return stateMarkerPatch(currentState, nextKeys, initialPavorDie);
+}
+
+/**
+ * Initial installation or mapping change: merge active native state markers into
+ * the OP2 actor without clearing markers that were already present in the ficha.
+ */
+export function mergeInitialStateMarkers(
+  currentState,
+  mappings,
+  activeStatusIds,
+  validStatusIds = null,
+  initialPavorDie = "d6",
+) {
+  const currentKeys = statusMappingKeysForState(currentState);
+  const merged = mergeInitialConditionStates(currentKeys, mappings, activeStatusIds, validStatusIds);
+  return stateMarkerPatch(currentState, merged.conditions, initialPavorDie);
+}
+
 /** Apply a Pavor die size to the selected ActiveEffect through Status Icon Counters. */
 export async function setPavorStatusCounter(effect, die, moduleId = "paranormal-tweaks") {
   const counter = effect?.statusCounter;

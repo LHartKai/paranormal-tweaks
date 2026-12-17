@@ -7,7 +7,9 @@ import {
   desiredNativeStatusStates,
   isEffectCurrentlyActive,
   mergeInitialConditionStates,
+  mergeInitialStateMarkers,
   nativeStatusChangesFromConditions,
+  stateMarkersAfterNativeStatusChange,
   registeredStatusEffectEntries,
   statusIdsForEffect,
   statusMappingKeysForState,
@@ -163,6 +165,79 @@ test("state marker keys contain one Pavor entry regardless of its die size", () 
     [...statusMappingKeysForState({ pavor: "" })],
     [],
   );
+});
+
+test("Assign Status Effects applies linked Pavor, injury and trauma markers to OP2 state", () => {
+  const current = {
+    pavor: "",
+    lesoes: ["semMao"],
+    traumas: [],
+  };
+  const mappings = {
+    pavor: "frightened",
+    "lesao:laceracao": "scarred",
+    "trauma:estresse": "shaken",
+  };
+  const changes = stateMarkersAfterNativeStatusChange(
+    current,
+    mappings,
+    ["frightened", "scarred", "shaken"],
+    ["frightened", "scarred", "shaken"],
+  );
+
+  assert.deepEqual(changes, {
+    pavor: "d6",
+    lesoes: ["semMao", "laceracao"],
+    traumas: ["estresse"],
+  });
+});
+
+test("removing a mapped native status removes only its linked OP2 state marker", () => {
+  const current = {
+    pavor: "d10",
+    lesoes: ["laceracao", "semMao"],
+    traumas: ["estresse", "macula"],
+  };
+  const mappings = {
+    pavor: "frightened",
+    "lesao:laceracao": "scarred",
+    "trauma:estresse": "shaken",
+  };
+  const changes = stateMarkersAfterNativeStatusChange(
+    current,
+    mappings,
+    ["frightened", "scarred", "shaken"],
+    [],
+  );
+
+  assert.deepEqual(changes, {
+    pavor: "",
+    lesoes: ["semMao"],
+    traumas: ["macula"],
+  });
+});
+
+test("initial reconciliation imports active mapped state effects without clearing existing OP2 markers", () => {
+  const current = {
+    pavor: "d8",
+    lesoes: ["semMao"],
+    traumas: [],
+  };
+  const mappings = {
+    pavor: "frightened",
+    "lesao:laceracao": "scarred",
+    "trauma:estresse": "shaken",
+  };
+  const changes = mergeInitialStateMarkers(
+    current,
+    mappings,
+    ["scarred", "shaken"],
+    new Set(["frightened", "scarred", "shaken"]),
+  );
+  assert.deepEqual(changes, {
+    lesoes: ["semMao", "laceracao"],
+    traumas: ["estresse"],
+  });
 });
 
 

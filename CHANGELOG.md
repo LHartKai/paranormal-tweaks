@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Synchronize native Assign Status Effects changes back to linked OP2 Pavor, permanent injuries and traumas; newly assigned Pavor starts at d6.
+
 - Force Ghost Dice for players on Blind Roll injury, trauma and nonlethal table actions, independent of the global Ghost Dice preference; GMs continue to see normal dice and result cards remain GM-only.
 
 - Package ZIP contents at the archive root so Foundry installs files into the correct module directory.

@@ -1,0 +1,167 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const SYSTEM_ID = "ordem-paranormal-2e";
+const MODULE_ID = "paranormal-tweaks";
+
+test("Assign Status Effects applies and removes linked Pavor, injury and trauma on the OP2 actor", async () => {
+  const onceHooks = new Map();
+  const eventHooks = new Map();
+  const registeredSettings = new Map();
+  const settings = {
+    conditionStatusMapping: { caido: "prone" },
+    stateStatusMapping: {
+      pavor: "frightened",
+      "lesao:laceracao": "scarred",
+      "trauma:estresse": "shaken",
+    },
+  };
+
+  globalThis.Hooks = {
+    once(name, callback) {
+      const callbacks = onceHooks.get(name) ?? [];
+      callbacks.push(callback);
+      onceHooks.set(name, callbacks);
+    },
+    on(name, callback) {
+      const callbacks = eventHooks.get(name) ?? [];
+      callbacks.push(callback);
+      eventHooks.set(name, callbacks);
+    },
+  };
+  globalThis.foundry = {
+    applications: {
+      api: {
+        ApplicationV2: class {},
+        HandlebarsApplicationMixin: (Base) => class extends Base {},
+      },
+    },
+  };
+  globalThis.CONFIG = {
+    statusEffects: {
+      prone: {},
+      frightened: {},
+      scarred: {},
+      shaken: {},
+    },
+  };
+  globalThis.ui = { notifications: { info() {} } };
+
+  const actor = {
+    uuid: "Actor.test",
+    documentName: "Actor",
+    type: "personagem",
+    system: {
+      estado: {
+        condicoes: [],
+        pavor: "",
+        lesoes: ["semMao"],
+        traumas: [],
+      },
+    },
+    effects: [],
+    async update(changes) {
+      for (const [path, value] of Object.entries(changes)) {
+        const parts = path.split(".");
+        let target = this;
+        for (const part of parts.slice(0, -1)) target = target[part] ??= {};
+        target[parts.at(-1)] = Array.isArray(value) ? [...value] : value;
+      }
+      for (const callback of eventHooks.get("updateActor") ?? []) {
+        callback(this, changes, {}, "player-1");
+      }
+    },
+    async toggleStatusEffect(statusId, { active }) {
+      this.toggledStatuses ??= [];
+      this.toggledStatuses.push({ statusId, active });
+    },
+  };
+
+  globalThis.game = {
+    system: { id: SYSTEM_ID },
+    user: { id: "player-1", isGM: false },
+    users: [{ id: "player-1", isGM: false }],
+    actors: [actor],
+    modules: { get: () => ({ active: false }) },
+    settings: {
+      register(_moduleId, key, config) {
+        registeredSettings.set(_moduleId + "." + key, config);
+        if (!(key in settings)) settings[key] = config.default;
+      },
+      registerMenu() {},
+      get(_moduleId, key) { return settings[key]; },
+      async set(_moduleId, key, value) { settings[key] = value; },
+    },
+    i18n: {
+      lang: "pt-BR",
+      translations: { OP2: { Condicao: { caido: "Caído" } } },
+      localize: (key) => key,
+    },
+  };
+
+  const flushActorQueue = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+
+  try {
+    const { registerConditionStatusSync } = await import(
+      "../scripts/tweaks/condition-status-sync.mjs?assign-status-test"
+    );
+    registerConditionStatusSync();
+    for (const callback of onceHooks.get("ready") ?? []) callback();
+
+    const createEffect = (id, statusId) => {
+      const effect = {
+        id,
+        uuid: "Actor.test.ActiveEffect." + id,
+        parent: actor,
+        statuses: new Set([statusId]),
+        disabled: false,
+      };
+      actor.effects.push(effect);
+      for (const callback of eventHooks.get("createActiveEffect") ?? []) {
+        callback(effect, {}, "player-1");
+      }
+      return effect;
+    };
+
+    const pavor = createEffect("pavor", "frightened");
+    const injury = createEffect("injury", "scarred");
+    const trauma = createEffect("trauma", "shaken");
+    await flushActorQueue();
+
+    assert.equal(actor.system.estado.pavor, "d6");
+    assert.deepEqual(actor.system.estado.lesoes, ["semMao", "laceracao"]);
+    assert.deepEqual(actor.system.estado.traumas, ["estresse"]);
+    assert.deepEqual(actor.system.estado.condicoes, []);
+
+    pavor.disabled = true;
+    for (const callback of eventHooks.get("updateActiveEffect") ?? []) {
+      callback(pavor, { disabled: true }, {}, "player-1");
+    }
+    await flushActorQueue();
+
+    assert.equal(actor.system.estado.pavor, "");
+    assert.deepEqual(actor.system.estado.lesoes, ["semMao", "laceracao"]);
+    assert.deepEqual(actor.system.estado.traumas, ["estresse"]);
+
+    injury.disabled = true;
+    trauma.disabled = true;
+    for (const callback of eventHooks.get("updateActiveEffect") ?? []) {
+      callback(injury, { disabled: true }, {}, "player-1");
+      callback(trauma, { disabled: true }, {}, "player-1");
+    }
+    await flushActorQueue();
+
+    assert.deepEqual(actor.system.estado.lesoes, ["semMao"]);
+    assert.deepEqual(actor.system.estado.traumas, []);
+    assert.deepEqual(actor.toggledStatuses ?? [], []);
+  } finally {
+    delete globalThis.Hooks;
+    delete globalThis.foundry;
+    delete globalThis.CONFIG;
+    delete globalThis.ui;
+    delete globalThis.game;
+  }
+});
