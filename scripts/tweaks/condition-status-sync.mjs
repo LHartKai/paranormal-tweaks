@@ -13,6 +13,12 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const MODULE_ID = "paranormal-tweaks";
 const SYSTEM_ID = "ordem-paranormal-2e";
 const SETTING_KEY = "conditionStatusMapping";
+const STATE_SETTING_KEY = "stateStatusMapping";
+const STATE_INJURY_KEYS = [
+  "laceracao", "semOlho", "semMao", "semPe", "tendao",
+  "musculo", "orgaoInterno", "orgaoSensorial", "cicatriz",
+];
+const STATE_TRAUMA_KEYS = ["estresse", "cognitiva", "macula", "chaga", "retracao"];
 const FALLBACK_CONDITIONS = [
   "caido", "agarrado", "atordoado", "inconsciente", "moribundo",
   "coberturaLeve", "coberturaTotal", "ocultacaoLeve", "ocultacaoTotal",
@@ -43,6 +49,41 @@ function getMappings() {
   } catch {
     return {};
   }
+}
+
+function getStateMappings() {
+  try {
+    const value = game.settings.get(MODULE_ID, STATE_SETTING_KEY);
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    return Object.fromEntries(
+      Object.entries(value).filter(([stateId, statusId]) =>
+        typeof stateId === "string" && typeof statusId === "string" && statusId.length > 0),
+    );
+  } catch {
+    return {};
+  }
+}
+
+function localizedStateName(key, fallback) {
+  const value = game.i18n.localize(key);
+  return value && value !== key ? value : fallback;
+}
+
+function stateMappingDefinitions() {
+  return [
+    {
+      id: "pavor",
+      label: localizedStateName("OP2.Pavor.Titulo", "Pavor"),
+    },
+    ...STATE_INJURY_KEYS.map((key) => ({
+      id: "lesao:" + key,
+      label: localizedStateName("OP2.Lesao." + key + ".nome", key) + " (Lesão)",
+    })),
+    ...STATE_TRAUMA_KEYS.map((key) => ({
+      id: "trauma:" + key,
+      label: localizedStateName("OP2.TraumaBeta." + key + ".nome", key) + " (Trauma)",
+    })),
+  ];
 }
 
 function getRegisteredStatusEffects() {
@@ -95,6 +136,25 @@ function hasConditionFieldChanged(changed) {
   return Object.keys(changed).some((key) => key.startsWith("system.estado.condicoes."));
 }
 
+function hasMappedStateFieldChanged(changed) {
+  if (!changed || typeof changed !== "object") return false;
+  const fields = ["pavor", "lesoes", "traumas"];
+  if (changed.system?.estado && fields.some((field) =>
+    Object.prototype.hasOwnProperty.call(changed.system.estado, field))) return true;
+  return Object.keys(changed).some((key) => fields.some((field) =>
+    key === "system.estado." + field || key.startsWith("system.estado." + field + ".")));
+}
+
+function mappedStateKeysForActor(actor) {
+  if (actor?.type !== "personagem") return new Set();
+  const state = actor.system?.estado ?? {};
+  const keys = new Set();
+  if (state.pavor) keys.add("pavor");
+  for (const key of state.lesoes ?? []) keys.add("lesao:" + key);
+  for (const key of state.traumas ?? []) keys.add("trauma:" + key);
+  return keys;
+}
+
 function currentActorStatusIds(actor, { excludeEffectId = null } = {}) {
   return activeStatusIdsForEffects(actor?.effects ?? [], { excludeEffectId });
 }
@@ -112,11 +172,19 @@ function queueActor(actor, operation) {
   return current;
 }
 
-async function applyOP2ConditionsToNative(actor, mappings = getMappings()) {
+async function applyOP2ConditionsToNative(actor, mappings = getMappings(), stateMappings = getStateMappings()) {
   if (!isSupportedActor(actor)) return;
+
+  // Both independent mapping lists contribute to the desired native Status Effects.
+  // This prevents one list from disabling an effect still required by the other.
+  const combinedMappings = { ...mappings, ...stateMappings };
+  const activeState = new Set([
+    ...toStringSet(actor.system.estado.condicoes),
+    ...mappedStateKeysForActor(actor),
+  ]);
   const changes = nativeStatusChangesFromConditions(
-    actor.system.estado.condicoes,
-    mappings,
+    activeState,
+    combinedMappings,
     currentActorStatusIds(actor),
     getRegisteredStatusIds(),
   );
@@ -228,23 +296,31 @@ function onDeleteActiveEffect(effect, _options, userId) {
 }
 
 function onUpdateActor(actor, changed, _options, userId) {
-  if (!userInitiatedHere(userId) || !isSupportedActor(actor) || !hasConditionFieldChanged(changed)) return;
+  if (!userInitiatedHere(userId) || !isSupportedActor(actor)) return;
+  if (!hasConditionFieldChanged(changed) && !hasMappedStateFieldChanged(changed)) return;
   void queueActor(actor, () => applyOP2ConditionsToNative(actor))
-    .catch((error) => console.error(`[${MODULE_ID}] Could not sync OP2 conditions to Foundry.`, error));
+    .catch((error) => console.error(`[${MODULE_ID}] Could not sync OP2 conditions and state markers to Foundry.`, error));
 }
 
 function onUpdateToken(token, changed, _options, userId) {
   if (!userInitiatedHere(userId)) return;
-  const deltaChanged = changed?.delta?.system?.estado
-    && Object.prototype.hasOwnProperty.call(changed.delta.system.estado, "condicoes");
-  const dottedChanged = Object.keys(changed ?? {}).some((key) =>
+  const delta = changed?.delta ?? {};
+  const nestedCondition = delta.system?.estado
+    && Object.prototype.hasOwnProperty.call(delta.system.estado, "condicoes");
+  const dottedCondition = Object.keys(changed ?? {}).some((key) =>
     key.startsWith("delta.system.estado.condicoes"));
-  if (!deltaChanged && !dottedChanged) return;
+  const nestedMappedState = delta.system?.estado
+    && ["pavor", "lesoes", "traumas"].some((field) =>
+      Object.prototype.hasOwnProperty.call(delta.system.estado, field));
+  const dottedMappedState = Object.keys(changed ?? {}).some((key) =>
+    ["pavor", "lesoes", "traumas"].some((field) =>
+      key === "delta.system.estado." + field || key.startsWith("delta.system.estado." + field + ".")));
+  if (!nestedCondition && !dottedCondition && !nestedMappedState && !dottedMappedState) return;
 
   const actor = token?.actor;
   if (!isSupportedActor(actor)) return;
   void queueActor(actor, () => applyOP2ConditionsToNative(actor))
-    .catch((error) => console.error(`[${MODULE_ID}] Could not sync token OP2 conditions to Foundry.`, error));
+    .catch((error) => console.error(`[${MODULE_ID}] Could not sync token OP2 conditions and state markers to Foundry.`, error));
 }
 
 class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2) {
