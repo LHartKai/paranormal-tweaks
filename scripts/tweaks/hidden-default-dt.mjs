@@ -18,7 +18,7 @@ const EMPTY_ATTRIBUTE = "data-pt-op2-dt-empty";
 const RESULT_ATTRIBUTE = "data-pt-op2-dt-result";
 const OP2_ROOT_SELECTOR = ".op2, [class*='op2-']";
 
-const DT_FRAGMENT_PATTERN = /(?:\s*[·•–—-]\s*)?(?:\(\s*)?\b(?:D\.?\s*T\.?|D\.?\s*C\.?)\s*(?::|=)?\s*\d+(?:[.,]\d+)?\s*\)?/gi;
+const DT_FRAGMENT_PATTERN = /(?:\s*[·•–—-]\s*)?\s*(?:\(\s*)?\b(?:D\.?\s*T\.?|D\.?\s*C\.?)\s*(?::|=)?\s*\d+(?:[.,]\d+)?\s*\)?/gi;
 const TOOLTIP_ATTRIBUTES = ["data-tooltip", "data-tippy-content", "title", "aria-label", "placeholder"];
 const originalAttributes = new WeakMap();
 
