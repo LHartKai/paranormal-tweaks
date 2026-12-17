@@ -6,7 +6,6 @@ import {
   registeredStatusEffectEntries,
   statusIdsForEffect,
   statusMappingKeysForState,
-  pavorCounterPresentation,
   setPavorStatusCounter,
   toStringSet,
 } from "./condition-sync-core.mjs";
