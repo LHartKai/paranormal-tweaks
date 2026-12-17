@@ -11,6 +11,7 @@ It runs alongside it and uses Foundry hooks and narrowly-scoped compatibility ad
 - Foundry VTT 13+ (verified target: 14)
 - [Ordem Paranormal 2e](https://github.com/SergioSJS/ordem-paranormal-2e-fvtt) 0.11.2+
 - Dice So Nice is optional; only the compatibility tweak that needs it activates when it is enabled.
+- Token Action HUD Core 2.1+ is optional; the OP2 companion adapter activates only when Core is installed and enabled.
 
 ## Included tweaks
 
@@ -34,6 +35,17 @@ The module listens to Foundry's `preCreateChatMessage` hook. It adds the officia
 
 The hook changes the pending message with Foundry's `updateSource` API. It does not replace
 `ChatMessage.create`, patch `Roll`, change the system's functions, or suppress unrelated rolls.
+
+### Token Action HUD Core integration
+
+When Token Action HUD Core 2.1+ is active, Paranormal Tweaks registers a system adapter for
+`ordem-paranormal-2e`. It exposes character/NPC attributes and mode-appropriate skills,
+aptidões, item sheets, the system's generic "use skill or item" flow, and combat actions.
+Test rolls are delegated to `game.op2.rolarTeste`; combat actions use the system's public
+`game.op2` API. The adapter does not reproduce dice formulas or patch Token Action HUD Core.
+
+The companion is optional. Without Token Action HUD Core, the rest of Paranormal Tweaks
+continues to work normally.
 
 ## Development
 
