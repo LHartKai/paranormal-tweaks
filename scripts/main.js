@@ -3,6 +3,7 @@ import { registerOp2FormLayoutFix } from "./tweaks/op2-form-layout.mjs";
 import { registerDefaultDifficultyZero } from "./tweaks/default-difficulty-zero.mjs";
 import { registerHiddenDefaultDtCards } from "./tweaks/hidden-default-dt.mjs";
 import { registerTokenActionHud } from "./tweaks/token-action-hud.mjs";
+import { registerParanormalTweaksSettings } from "./tweaks/module-settings.mjs";
 import {
   isHideoutVigiliaCard,
   withDiceSoNiceSkip,
@@ -13,6 +14,7 @@ const SYSTEM_ID = "ordem-paranormal-2e";
 const DICE_SO_NICE_ID = "dice-so-nice";
 const HIDEOUT_LABEL_KEY = "OP2.Furtividade.Teste";
 
+Hooks.once("init", registerParanormalTweaksSettings);
 Hooks.once("init", registerConditionStatusSync);
 Hooks.once("init", registerOp2FormLayoutFix);
 Hooks.once("init", registerDefaultDifficultyZero);
