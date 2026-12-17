@@ -15,7 +15,9 @@ test("Foundry hook skips only the duplicate animation on a hideout Vigília card
       onceHooks.set(name, callbacks);
     },
     on(name, callback) {
-      eventHooks.set(name, callback);
+      const callbacks = eventHooks.get(name) ?? [];
+      callbacks.push(callback);
+      eventHooks.set(name, callbacks);
     },
   };
 
@@ -54,12 +56,15 @@ test("Foundry hook skips only the duplicate animation on a hideout Vigília card
     for (const callback of onceHooks.get("init") ?? []) callback();
     for (const callback of onceHooks.get("ready") ?? []) callback();
 
-    const beforeCreate = eventHooks.get("preCreateChatMessage");
-    assert.equal(typeof beforeCreate, "function");
-    assert.equal(typeof eventHooks.get("updateActor"), "function");
-    assert.equal(typeof eventHooks.get("createActiveEffect"), "function");
-    assert.equal(typeof eventHooks.get("updateActiveEffect"), "function");
-    assert.equal(typeof eventHooks.get("deleteActiveEffect"), "function");
+    const beforeCreate = eventHooks.get("preCreateChatMessage") ?? [];
+    assert.equal(beforeCreate.length, 2);
+    assert.ok(eventHooks.get("updateActor")?.length);
+    assert.ok(eventHooks.get("createActiveEffect")?.length);
+    assert.ok(eventHooks.get("updateActiveEffect")?.length);
+    assert.ok(eventHooks.get("deleteActiveEffect")?.length);
+    const runBeforeCreate = (message, data, options, userId) => {
+      for (const callback of beforeCreate) callback(message, data, options, userId);
+    };
 
     const makeMessage = (type, label) => ({
       flags: { [SYSTEM_ID]: { tipo: type } },
@@ -70,7 +75,7 @@ test("Foundry hook skips only the duplicate animation on a hideout Vigília card
     });
 
     const target = makeMessage("vigilia", HIDEOUT_LABEL);
-    beforeCreate(target, { flags: target.flags, rolls: target.rolls }, {}, "user-1");
+    runBeforeCreate(target, { flags: target.flags, rolls: target.rolls }, {}, "user-1");
     assert.equal(target.flags["dice-so-nice"]?.skip, true);
 
     const unrelatedVigiliaRoll = makeMessage("vigilia", "Esconder-se");
@@ -83,7 +88,7 @@ test("Foundry hook skips only the duplicate animation on a hideout Vigília card
     assert.equal(unrelatedVigiliaRoll.flags["dice-so-nice"], undefined);
 
     const unrelatedCard = makeMessage("teste", HIDEOUT_LABEL);
-    beforeCreate(unrelatedCard, { flags: unrelatedCard.flags, rolls: unrelatedCard.rolls }, {}, "user-1");
+    runBeforeCreate(unrelatedCard, { flags: unrelatedCard.flags, rolls: unrelatedCard.rolls }, {}, "user-1");
     assert.equal(unrelatedCard.flags["dice-so-nice"], undefined);
   } finally {
     delete globalThis.Hooks;

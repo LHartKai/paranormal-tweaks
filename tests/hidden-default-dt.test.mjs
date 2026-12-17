@@ -44,6 +44,12 @@ test("removes only the normal success/failure verdict and neutralizes result tin
   assert.match(hidden, /op2-tag--pequena/);
 });
 
+test("hides ordinary failure as well as ordinary success", () => {
+  const hidden = hideDefaultDtVerdict(card("falha"));
+  assert.doesNotMatch(hidden, /op2-card__desfecho--falha"/);
+  assert.match(hidden, /op2-card--indefinido/);
+});
+
 test("preserves critical verdicts and all unrelated card content", () => {
   const critical = card("critico");
   assert.equal(hideDefaultDtVerdict(critical), critical);
