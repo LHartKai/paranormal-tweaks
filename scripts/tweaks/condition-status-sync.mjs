@@ -329,6 +329,7 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
       const list = combobox.querySelector("[data-status-options]");
       if (!input || !list) return;
       combobox.dataset.open = String(open);
+      combobox.closest("[data-condition-row]")?.classList.toggle("is-picker-open", open);
       input.setAttribute("aria-expanded", String(open));
       list.hidden = !open;
       if (!open) input.removeAttribute("aria-activedescendant");
@@ -339,8 +340,15 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
       const list = combobox.querySelector("[data-status-options]");
       if (!input || !list) return [];
 
+      const mapping = combobox.querySelector("input[type='hidden'][data-condition-id]");
+      const selectedLabel = combobox.dataset.selectedLabel ?? "";
       const source = searchOverride === null ? input.value : searchOverride;
-      const query = source.trim().toLocaleLowerCase(game.i18n.lang ?? "pt-BR");
+      const preserveCurrentSelection = searchOverride === null
+        && mapping?.value
+        && input.value === selectedLabel;
+      const query = preserveCurrentSelection
+        ? ""
+        : source.trim().toLocaleLowerCase(game.i18n.lang ?? "pt-BR");
       const options = [...list.querySelectorAll("[data-status-option]")];
       const visible = [];
 
@@ -422,6 +430,9 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
         if (!combobox) return;
         setComboboxOpen(combobox, true);
         filterCombobox(combobox, "");
+        if (target.value && combobox.querySelector("input[type='hidden'][data-condition-id]")?.value) {
+          target.select();
+        }
       });
 
       root.addEventListener("focusout", (event) => {
