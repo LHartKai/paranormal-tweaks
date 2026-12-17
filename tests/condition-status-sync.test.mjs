@@ -165,3 +165,141 @@ test("Assign Status Effects starts Pavor at d4 and applies/removes linked injury
     delete globalThis.game;
   }
 });
+
+
+test("syncs the existing Pavor die when its mapped Status Effect is applied", async () => {
+  const onceHooks = new Map();
+  const eventHooks = new Map();
+  const registeredSettings = new Map();
+  const settings = {
+    conditionStatusMapping: {},
+    stateStatusMapping: { pavor: "frightened" },
+  };
+  const counterValues = [];
+  const effectUpdates = [];
+
+  globalThis.Hooks = {
+    once(name, callback) {
+      const callbacks = onceHooks.get(name) ?? [];
+      callbacks.push(callback);
+      onceHooks.set(name, callbacks);
+    },
+    on(name, callback) {
+      const callbacks = eventHooks.get(name) ?? [];
+      callbacks.push(callback);
+      eventHooks.set(name, callbacks);
+    },
+  };
+  globalThis.foundry = {
+    applications: {
+      api: {
+        ApplicationV2: class {},
+        HandlebarsApplicationMixin: (Base) => class extends Base {},
+      },
+    },
+  };
+  globalThis.CONFIG = { statusEffects: { frightened: {} } };
+  globalThis.ui = { notifications: { info() {} } };
+
+  const actor = {
+    uuid: "Actor.existing-pavor",
+    documentName: "Actor",
+    type: "personagem",
+    system: { estado: { condicoes: [], pavor: "d10", lesoes: [], traumas: [] } },
+    effects: [],
+    async update(changes) {
+      for (const [path, value] of Object.entries(changes)) {
+        const parts = path.split(".");
+        let target = this;
+        for (const part of parts.slice(0, -1)) target = target[part] ??= {};
+        target[parts.at(-1)] = Array.isArray(value) ? [...value] : value;
+      }
+      for (const callback of eventHooks.get("updateActor") ?? []) {
+        callback(this, changes, {}, "player-1");
+      }
+    },
+  };
+
+  globalThis.game = {
+    system: { id: SYSTEM_ID },
+    user: { id: "player-1", isGM: false },
+    users: [{ id: "player-1", isGM: false }],
+    actors: [actor],
+    modules: {
+      get(id) { return id === "statuscounter" ? { active: true } : { active: false }; },
+    },
+    settings: {
+      register(_moduleId, key, config) {
+        registeredSettings.set(_moduleId + "." + key, config);
+        if (!(key in settings)) settings[key] = config.default;
+      },
+      registerMenu() {},
+      get(_moduleId, key) { return settings[key]; },
+      async set(_moduleId, key, value) { settings[key] = value; },
+    },
+    i18n: {
+      lang: "pt-BR",
+      translations: { OP2: { Condicao: {} } },
+      localize: (key) => key,
+    },
+  };
+
+  const flushActorQueue = async () => {
+    for (let index = 0; index < 5; index += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+  };
+
+  try {
+    const { registerConditionStatusSync } = await import(
+      "../scripts/tweaks/condition-status-sync.mjs?existing-pavor-counter-test"
+    );
+    registerConditionStatusSync();
+    for (const callback of onceHooks.get("ready") ?? []) callback();
+
+    const effect = {
+      id: "existing-pavor",
+      uuid: "Actor.existing-pavor.ActiveEffect.existing-pavor",
+      parent: actor,
+      statuses: new Set(["frightened"]),
+      disabled: false,
+      flags: {},
+      statusCounter: {
+        displayValue: 0,
+        async setValue(value) {
+          counterValues.push(value);
+          this.displayValue = value;
+        },
+      },
+      getFlag(scope, key) { return this.flags?.[scope]?.[key]; },
+      async update(data) {
+        effectUpdates.push(data);
+        for (const [path, value] of Object.entries(data)) {
+          const parts = path.split(".");
+          let target = this;
+          for (const part of parts.slice(0, -1)) target = target[part] ??= {};
+          target[parts.at(-1)] = value;
+        }
+        for (const callback of eventHooks.get("updateActiveEffect") ?? []) {
+          callback(this, data, {}, "player-1");
+        }
+      },
+    };
+    actor.effects.push(effect);
+    for (const callback of eventHooks.get("createActiveEffect") ?? []) {
+      callback(effect, {}, "player-1");
+    }
+    await flushActorQueue();
+
+    assert.equal(actor.system.estado.pavor, "d10");
+    assert.deepEqual(counterValues, [4]);
+    assert.deepEqual(effectUpdates, [{ "flags.paranormal-tweaks.pavorCounter": true }]);
+    assert.equal(effect.flags.statuscounter, undefined);
+  } finally {
+    delete globalThis.Hooks;
+    delete globalThis.foundry;
+    delete globalThis.CONFIG;
+    delete globalThis.ui;
+    delete globalThis.game;
+  }
+});
