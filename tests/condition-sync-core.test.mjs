@@ -12,6 +12,7 @@ import {
   statusIdsForEffect,
   statusMappingKeysForState,
   pavorCounterPresentation,
+  setPavorStatusCounter,
 } from "../scripts/tweaks/condition-sync-core.mjs";
 
 const mappings = {
@@ -162,4 +163,35 @@ test("state marker keys contain one Pavor entry regardless of its die size", () 
     [...statusMappingKeysForState({ pavor: "" })],
     [],
   );
+});
+
+
+test("writes the Pavor die to one Status Icon Counter and hides the d4 base icon number", async () => {
+  const values = [];
+  const updates = [];
+  const effect = {
+    statusCounter: { setValue: async (value) => values.push(value) },
+    update: async (data) => updates.push(data),
+  };
+
+  assert.equal(await setPavorStatusCounter(effect, "d4"), true);
+  assert.deepEqual(values, [1]);
+  assert.deepEqual(updates, [{
+    "flags.statuscounter.visible": false,
+    "flags.paranormal-tweaks.pavorCounter": true,
+  }]);
+
+  values.length = 0;
+  updates.length = 0;
+  assert.equal(await setPavorStatusCounter(effect, "d8"), true);
+  assert.deepEqual(values, [3]);
+  assert.deepEqual(updates, [{
+    "flags.statuscounter.visible": true,
+    "flags.paranormal-tweaks.pavorCounter": true,
+  }]);
+});
+
+test("does not mutate a status effect when Status Icon Counters is not providing its API", async () => {
+  const effect = { update: async () => { throw new Error("should not update"); } };
+  assert.equal(await setPavorStatusCounter(effect, "d6"), false);
 });
