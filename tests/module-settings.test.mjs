@@ -7,7 +7,7 @@ import {
   registerParanormalTweaksSettings,
 } from "../scripts/tweaks/module-settings.mjs";
 
-test("registers the DT 0 and Token Action HUD switches as enabled world settings", () => {
+test("registers DT, HUD and blind fall-table switches as enabled world settings", () => {
   const registered = new Map();
   const previousGame = globalThis.game;
   const previousHooks = globalThis.Hooks;
@@ -27,6 +27,7 @@ test("registers the DT 0 and Token Action HUD switches as enabled world settings
     registerParanormalTweaksSettings();
     const dt = registered.get("paranormal-tweaks." + FEATURE_SETTINGS.dtZero);
     const hud = registered.get("paranormal-tweaks." + FEATURE_SETTINGS.tokenActionHud);
+    const blind = registered.get("paranormal-tweaks." + FEATURE_SETTINGS.blindFallTableRolls);
     assert.equal(dt.type, Boolean);
     assert.equal(dt.scope, "world");
     assert.equal(dt.config, true);
@@ -35,6 +36,10 @@ test("registers the DT 0 and Token Action HUD switches as enabled world settings
     assert.equal(hud.scope, "world");
     assert.equal(hud.config, true);
     assert.equal(hud.default, true);
+    assert.equal(blind.type, Boolean);
+    assert.equal(blind.scope, "world");
+    assert.equal(blind.config, true);
+    assert.equal(blind.default, true);
 
     dt.onChange(false);
     hud.onChange(false);
