@@ -267,7 +267,7 @@ function refreshResourceBarDrag(enabled) {
   }
 
   if (!enabled) return;
-  for (const application of Object.values(ui?.windows ?? {})) {
+  for (const application of Object.values(globalThis.ui?.windows ?? {})) {
     const element = application?.element?.[0] ?? application?.element;
     if (application?.actor && element?.querySelector) enableResourceBarDrag(application, element);
   }

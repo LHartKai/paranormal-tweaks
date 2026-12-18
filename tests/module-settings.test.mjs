@@ -1,87 +1,158 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  FEATURE_CATEGORIES,
   FEATURE_CHANGED_HOOK,
   FEATURE_SETTINGS,
+  featureSettingsContext,
   isFeatureEnabled,
   registerParanormalTweaksSettings,
 } from "../scripts/tweaks/module-settings.mjs";
 
-test("registers the Blind Roll, Token Action HUD and Master Controlled DT settings as world options", () => {
+const MODULE_ID = "paranormal-tweaks";
+
+function installFoundryMocks({ settingsValues = {} } = {}) {
   const registered = new Map();
-  const previousGame = globalThis.game;
-  const previousHooks = globalThis.Hooks;
+  const menus = new Map();
   const calls = [];
+  const previous = {
+    game: globalThis.game,
+    Hooks: globalThis.Hooks,
+    foundry: globalThis.foundry,
+  };
 
   globalThis.game = {
     system: { id: "ordem-paranormal-2e" },
     settings: {
       register: (moduleId, key, config) => registered.set(moduleId + "." + key, config),
+      registerMenu: (moduleId, key, config) => menus.set(moduleId + "." + key, config),
+      get: (_moduleId, key) => settingsValues[key],
+      async set() {},
     },
   };
   globalThis.Hooks = { callAll: (...args) => calls.push(args) };
-
-  try {
-    registerParanormalTweaksSettings();
-    const blind = registered.get("paranormal-tweaks." + FEATURE_SETTINGS.blindFallTableRolls);
-    const hud = registered.get("paranormal-tweaks." + FEATURE_SETTINGS.tokenActionHud);
-    const master = registered.get("paranormal-tweaks." + FEATURE_SETTINGS.masterControlledDt);
-
-    assert.equal(blind.type, Boolean);
-    assert.equal(blind.scope, "world");
-    assert.equal(blind.config, true);
-    assert.equal(blind.default, true);
-
-    assert.equal(hud.type, Boolean);
-    assert.equal(hud.scope, "world");
-    assert.equal(hud.config, true);
-    assert.equal(hud.default, true);
-
-    assert.equal(master.type, Boolean);
-    assert.equal(master.scope, "world");
-    assert.equal(master.config, true);
-    assert.equal(master.default, false);
-
-    hud.onChange(false);
-    master.onChange(true);
-    assert.deepEqual(calls, [
-      [FEATURE_CHANGED_HOOK, "tokenActionHud", false],
-      [FEATURE_CHANGED_HOOK, "masterControlledDt", true],
-    ]);
-  } finally {
-    if (previousGame === undefined) delete globalThis.game;
-    else globalThis.game = previousGame;
-    if (previousHooks === undefined) delete globalThis.Hooks;
-    else globalThis.Hooks = previousHooks;
-  }
-});
-
-test("Master Controlled DT defaults off; Blind Roll keeps its legacy enabled default", () => {
-  const previousGame = globalThis.game;
-  globalThis.game = { settings: { get: () => undefined } };
-  try {
-    assert.equal(isFeatureEnabled("masterControlledDt"), false);
-    assert.equal(isFeatureEnabled("blindFallTableRolls"), true);
-    assert.equal(isFeatureEnabled("tokenActionHud"), true);
-  } finally {
-    if (previousGame === undefined) delete globalThis.game;
-    else globalThis.game = previousGame;
-  }
-});
-
-test("explicit setting values are respected independently", () => {
-  const previousGame = globalThis.game;
-  globalThis.game = {
-    settings: {
-      get: (_module, key) => key === "masterControlledDt" ? true : key === "enableTokenActionHud" ? false : false,
+  globalThis.foundry = {
+    applications: {
+      api: {
+        ApplicationV2: class {},
+        HandlebarsApplicationMixin: (Base) => class extends Base {},
+      },
     },
   };
+
+  return {
+    registered,
+    menus,
+    calls,
+    restore() {
+      for (const [key, value] of Object.entries(previous)) {
+        if (value === undefined) delete globalThis[key];
+        else globalThis[key] = value;
+      }
+    },
+  };
+}
+
+test("the settings screen groups every module feature into the three requested tabs", () => {
+  const ids = FEATURE_CATEGORIES.flatMap((category) => category.features.map((feature) => feature.id));
+  assert.deepEqual(FEATURE_CATEGORIES.map((category) => category.label), [
+    "Efeitos Visuais",
+    "Efeitos Sonoros",
+    "Tweaks",
+  ]);
+  assert.deepEqual(new Set(ids), new Set(Object.keys(FEATURE_SETTINGS)));
+  assert.equal(ids.length, Object.keys(FEATURE_SETTINGS).length);
+});
+
+test("registers every feature as an individual world setting hidden from the default settings list", () => {
+  const mock = installFoundryMocks();
   try {
-    assert.equal(isFeatureEnabled("masterControlledDt"), true);
-    assert.equal(isFeatureEnabled("blindFallTableRolls"), false);
-    assert.equal(isFeatureEnabled("tokenActionHud"), false);
+    registerParanormalTweaksSettings();
+
+    for (const category of FEATURE_CATEGORIES) {
+      for (const feature of category.features) {
+        const key = FEATURE_SETTINGS[feature.id];
+        const setting = mock.registered.get(MODULE_ID + "." + key);
+        assert.ok(setting, "missing setting for " + feature.id);
+        assert.equal(setting.type, Boolean);
+        assert.equal(setting.scope, "world");
+        assert.equal(setting.config, false);
+        assert.equal(setting.default, feature.default);
+      }
+    }
+
+    const menu = mock.menus.get(MODULE_ID + ".featureSettings");
+    assert.ok(menu);
+    assert.equal(menu.restricted, true);
+    assert.equal(menu.label, "Configurar funcionalidades");
+    assert.equal(typeof menu.type, "function");
   } finally {
-    if (previousGame === undefined) delete globalThis.game;
-    else globalThis.game = previousGame;
+    mock.restore();
+  }
+});
+
+test("feature setting changes notify only the matching feature and its new state", () => {
+  const mock = installFoundryMocks();
+  try {
+    registerParanormalTweaksSettings();
+
+    for (const featureId of Object.keys(FEATURE_SETTINGS)) {
+      mock.registered.get(MODULE_ID + "." + FEATURE_SETTINGS[featureId]).onChange(false);
+    }
+
+    assert.equal(mock.calls.length, Object.keys(FEATURE_SETTINGS).length);
+    assert.deepEqual(
+      mock.calls.map((args) => args.slice(0, 3)),
+      Object.keys(FEATURE_SETTINGS).map((featureId) => [
+        FEATURE_CHANGED_HOOK,
+        featureId,
+        false,
+      ]),
+    );
+  } finally {
+    mock.restore();
+  }
+});
+
+test("feature lookup preserves existing defaults and respects each explicit world value", () => {
+  const mock = installFoundryMocks({
+    settingsValues: {
+      blindFallTableRolls: false,
+      hideoutDiceFix: true,
+      deferredCriticalSounds: false,
+      conditionStatusSync: false,
+      op2FormLayout: true,
+      resourceBarDrag: false,
+      enableTokenActionHud: false,
+      masterControlledDt: true,
+    },
+  });
+  try {
+    assert.equal(isFeatureEnabled("blindFallTableRolls"), false);
+    assert.equal(isFeatureEnabled("hideoutDiceFix"), true);
+    assert.equal(isFeatureEnabled("deferredCriticalSounds"), false);
+    assert.equal(isFeatureEnabled("conditionStatusSync"), false);
+    assert.equal(isFeatureEnabled("op2FormLayout"), true);
+    assert.equal(isFeatureEnabled("resourceBarDrag"), false);
+    assert.equal(isFeatureEnabled("tokenActionHud"), false);
+    assert.equal(isFeatureEnabled("masterControlledDt"), true);
+    assert.equal(isFeatureEnabled("unknownFeature"), true);
+  } finally {
+    mock.restore();
+  }
+});
+
+test("the settings context exposes the selected tab and current toggle states", () => {
+  const mock = installFoundryMocks({ settingsValues: { deferredCriticalSounds: false } });
+  try {
+    const context = featureSettingsContext("audio");
+    assert.equal(context.categories.find((category) => category.id === "audio").active, true);
+    assert.equal(context.categories.find((category) => category.id === "visual").active, false);
+    assert.equal(
+      context.categories.find((category) => category.id === "audio").features[0].enabled,
+      false,
+    );
+  } finally {
+    mock.restore();
   }
 });
