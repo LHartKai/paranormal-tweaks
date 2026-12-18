@@ -96,18 +96,15 @@ test("feature setting changes notify only the matching feature and its new state
   try {
     registerParanormalTweaksSettings();
 
-    for (const featureId of Object.keys(FEATURE_SETTINGS)) {
+    const featureIds = FEATURE_CATEGORIES.flatMap((category) => category.features.map((feature) => feature.id));
+    for (const featureId of featureIds) {
       mock.registered.get(MODULE_ID + "." + FEATURE_SETTINGS[featureId]).onChange(false);
     }
 
-    assert.equal(mock.calls.length, Object.keys(FEATURE_SETTINGS).length);
+    assert.equal(mock.calls.length, featureIds.length);
     assert.deepEqual(
       mock.calls.map((args) => args.slice(0, 3)),
-      Object.keys(FEATURE_SETTINGS).map((featureId) => [
-        FEATURE_CHANGED_HOOK,
-        featureId,
-        false,
-      ]),
+      featureIds.map((featureId) => [FEATURE_CHANGED_HOOK, featureId, false]),
     );
   } finally {
     mock.restore();
