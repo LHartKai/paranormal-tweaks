@@ -28,6 +28,23 @@ export function pavorCounterPresentation(die) {
     : null;
 }
 
+/** Convert a Status Icon Counters stack value back to the matching OP2 Pavor die. */
+export function pavorDieFromCounterValue(value) {
+  const values = { 1: "d4", 2: "d6", 3: "d8", 4: "d10", 5: "d12" };
+  const count = Number(value);
+  return Number.isInteger(count) && Object.prototype.hasOwnProperty.call(values, count)
+    ? values[count]
+    : null;
+}
+
+/** Read the counter value from the updateActiveEffect change object. */
+export function statusCounterValueFromChange(changed) {
+  const dotted = changed?.["flags.statuscounter.value"];
+  const nested = changed?.flags?.statuscounter?.value;
+  const value = dotted !== undefined ? dotted : nested;
+  return value === undefined || value === null || value === "" ? null : Number(value);
+}
+
 export function statusMappingKeysForState({ pavor, lesoes = [], traumas = [] } = {}) {
   const keys = new Set();
   if (pavorCounterPresentation(pavor)) keys.add("pavor");

@@ -1,5 +1,6 @@
 import {
   activeStatusIdsForEffects,
+  isEffectCurrentlyActive,
   conditionsAfterNativeStatusChange,
   mergeInitialConditionStates,
   mergeInitialStateMarkers,
@@ -8,6 +9,8 @@ import {
   registeredStatusEffectEntries,
   statusIdsForEffect,
   statusMappingKeysForState,
+  pavorDieFromCounterValue,
+  statusCounterValueFromChange,
   setPavorStatusCounter,
   toStringSet,
 } from "./condition-sync-core.mjs";
@@ -350,8 +353,23 @@ function onUpdateActiveEffect(effect, changed, _options, userId) {
   rememberEffect(effect);
   if (!affected.size) return;
 
-  void queueActor(actor, () => applyNativeStatusesToOP2(actor, affected))
-    .catch((error) => console.error(`[${MODULE_ID}] Could not sync an updated Active Effect to OP2.`, error));
+  // Status Icon Counters reports manual increments/decrements through
+  // flags.statuscounter.value on updateActiveEffect. Convert that stack back
+  // into the OP2 die before the normal ficha-to-counter reconciliation runs.
+  const counterValue = statusCounterValueFromChange(changed);
+  const pavorStatusId = getStateMappings().pavor;
+  const isMappedPavor = actor.type === "personagem"
+    && Boolean(pavorStatusId)
+    && statusIdsForEffect(effect).has(pavorStatusId)
+    && isEffectCurrentlyActive(effect);
+  const manualPavorDie = isMappedPavor ? pavorDieFromCounterValue(counterValue) : null;
+
+  void queueActor(actor, async () => {
+    if (manualPavorDie && actor.system?.estado?.pavor !== manualPavorDie) {
+      await actor.update({ "system.estado.pavor": manualPavorDie });
+    }
+    await applyNativeStatusesToOP2(actor, affected);
+  }).catch((error) => console.error(`[${MODULE_ID}] Could not sync an updated Active Effect to OP2.`, error));
 }
 
 function onDeleteActiveEffect(effect, _options, userId) {

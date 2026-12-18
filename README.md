@@ -60,7 +60,7 @@ Pavor uses one mapped Status Effect for every die size. When [Status Icon Counte
 | d10 | 4 |
 | d12 | 5 |
 
-The module updates only the numeric stack value; whether that number is visible is entirely controlled by Status Icon Counters and its settings. If Status Icon Counters is not active, the chosen Pavor icon still follows the character's Pavor state, but the numeric stack is not displayed. The status mapping for Pavor is a single entry, not one entry per die size.
+The module synchronizes the numeric stack in both directions: changes to the Pavor die update the counter, and manual counter increments/decrements update the ficha's Pavor die. Counter visibility is entirely controlled by Status Icon Counters and its settings. If Status Icon Counters is not active, the chosen Pavor icon still follows the character's Pavor state, but the numeric stack is not displayed. The status mapping for Pavor is a single entry, not one entry per die size.
 
 ### Token Action HUD Core integration
 

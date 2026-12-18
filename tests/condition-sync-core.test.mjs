@@ -14,6 +14,8 @@ import {
   statusIdsForEffect,
   statusMappingKeysForState,
   pavorCounterPresentation,
+  pavorDieFromCounterValue,
+  statusCounterValueFromChange,
   setPavorStatusCounter,
 } from "../scripts/tweaks/condition-sync-core.mjs";
 
@@ -146,6 +148,24 @@ test("Pavor uses one mapped status and displays its die as a Status Icon Counter
   assert.equal(pavorCounterPresentation("d20"), null);
   assert.equal(pavorCounterPresentation(""), null);
   assert.equal(pavorCounterPresentation("d100"), null);
+});
+
+test("converts Status Icon Counters values back to native Pavor dice", () => {
+  assert.equal(pavorDieFromCounterValue(1), "d4");
+  assert.equal(pavorDieFromCounterValue("2"), "d6");
+  assert.equal(pavorDieFromCounterValue(3), "d8");
+  assert.equal(pavorDieFromCounterValue(4), "d10");
+  assert.equal(pavorDieFromCounterValue(5), "d12");
+  assert.equal(pavorDieFromCounterValue(0), null);
+  assert.equal(pavorDieFromCounterValue(6), null);
+  assert.equal(pavorDieFromCounterValue("invalid"), null);
+});
+
+test("reads dotted and nested Status Icon Counters value updates", () => {
+  assert.equal(statusCounterValueFromChange({ "flags.statuscounter.value": 1 }), 1);
+  assert.equal(statusCounterValueFromChange({ flags: { statuscounter: { value: 4 } } }), 4);
+  assert.equal(statusCounterValueFromChange({ "flags.statuscounter.config": {} }), null);
+  assert.equal(statusCounterValueFromChange({ "flags.statuscounter.value": null }), null);
 });
 
 test("state marker keys contain one Pavor entry regardless of its die size", () => {

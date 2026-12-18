@@ -295,6 +295,26 @@ test("syncs the existing Pavor die when its mapped Status Effect is applied", as
     assert.deepEqual(counterValues, [4]);
     assert.deepEqual(effectUpdates, [{ "flags.paranormal-tweaks.pavorCounter": true }]);
     assert.equal(effect.flags.statuscounter, undefined);
+
+    // Manual decrement in Status Icon Counters: stack 4 -> 1 means d10 -> d4.
+    effect.statusCounter.displayValue = 1;
+    effect.flags.statuscounter = { value: 1 };
+    for (const callback of eventHooks.get("updateActiveEffect") ?? []) {
+      callback(effect, { "flags.statuscounter.value": 1 }, {}, "player-1");
+    }
+    await flushActorQueue();
+    assert.equal(actor.system.estado.pavor, "d4");
+    assert.equal(effect.statusCounter.displayValue, 1);
+
+    // Manual increment: stack 1 -> 3 means d4 -> d8.
+    effect.statusCounter.displayValue = 3;
+    effect.flags.statuscounter.value = 3;
+    for (const callback of eventHooks.get("updateActiveEffect") ?? []) {
+      callback(effect, { "flags.statuscounter.value": 3 }, {}, "player-1");
+    }
+    await flushActorQueue();
+    assert.equal(actor.system.estado.pavor, "d8");
+    assert.equal(effect.statusCounter.displayValue, 3);
   } finally {
     delete globalThis.Hooks;
     delete globalThis.foundry;
