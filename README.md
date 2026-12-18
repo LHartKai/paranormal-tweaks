@@ -27,7 +27,9 @@ Each switch controls only its named feature. Existing setting keys for Blind Rol
 
 ### Original creature names in action scenes
 
-The **Preservar nomes originais nas Cenas de Ação** switch prevents the OP2 system from appending sequential numbers (1, 2, 3...) to duplicate creatures created for an action scene. It restores the source actor name on both canvas tokens and no-canvas actor copies, and only touches documents carrying the action-scene flags. This leaves visual identification to Nik's Token Tags without changing ordinary actor or token names.
+The **Preservar nomes originais nas Cenas de Ação** switch prevents the OP2 system from appending sequential numbers (1, 2, 3...) to duplicate creatures created for an action scene. It restores the source actor name on both canvas tokens and no-canvas actor copies, and only touches documents carrying the action-scene flags. Ordinary actor and token names are unchanged.
+
+Nik's Token Tags currently assigns its letter overlays to native Foundry Combatants. OP2 action scenes keep their participants in a custom scene actor and create tokens directly, without adding native Combatants. This switch therefore removes the OP2 numeric suffixes, but does not by itself make Nik's Token Tags assign letter overlays inside action scenes; that requires support for this custom participant flow in Nik's module.
 
 ### Critical and disaster sound timing
 
