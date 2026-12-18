@@ -358,13 +358,27 @@ function onUpdateActiveEffect(effect, changed, _options, userId) {
   // into the OP2 die before the normal ficha-to-counter reconciliation runs.
   const counterValue = statusCounterValueFromChange(changed);
   const pavorStatusId = getStateMappings().pavor;
-  const isMappedPavor = actor.type === "personagem"
+  const isMappedPavorEffect = actor.type === "personagem"
     && Boolean(pavorStatusId)
-    && statusIdsForEffect(effect).has(pavorStatusId)
-    && isEffectCurrentlyActive(effect);
+    && statusIdsForEffect(effect).has(pavorStatusId);
+  const isMappedPavor = isMappedPavorEffect && isEffectCurrentlyActive(effect);
   const manualPavorDie = isMappedPavor ? pavorDieFromCounterValue(counterValue) : null;
+  // Status Icon Counters can report the zero value before it finishes disabling
+  // or deleting the ActiveEffect. Do not run the normal native->OP2 reconciliation
+  // for that intermediate state: while the effect still looks active it would
+  // immediately recreate Pavor at d6 and write the old counter back.
+  const manualPavorRemoval = isMappedPavorEffect
+    && counterValue !== null
+    && Number.isFinite(counterValue)
+    && counterValue <= 0;
 
   void queueActor(actor, async () => {
+    if (manualPavorRemoval) {
+      if (actor.system?.estado?.pavor) {
+        await actor.update({ "system.estado.pavor": "" });
+      }
+      return;
+    }
     if (manualPavorDie && actor.system?.estado?.pavor !== manualPavorDie) {
       await actor.update({ "system.estado.pavor": manualPavorDie });
     }

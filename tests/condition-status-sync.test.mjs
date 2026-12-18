@@ -323,3 +323,157 @@ test("syncs the existing Pavor die when its mapped Status Effect is applied", as
     delete globalThis.game;
   }
 });
+
+
+test("removing Pavor through a zero counter value cannot be reconciled back to d6", async () => {
+  const onceHooks = new Map();
+  const eventHooks = new Map();
+  const settings = {
+    conditionStatusMapping: {},
+    stateStatusMapping: { pavor: "frightened" },
+  };
+  const toggledStatuses = [];
+
+  globalThis.Hooks = {
+    once(name, callback) {
+      const callbacks = onceHooks.get(name) ?? [];
+      callbacks.push(callback);
+      onceHooks.set(name, callbacks);
+    },
+    on(name, callback) {
+      const callbacks = eventHooks.get(name) ?? [];
+      callbacks.push(callback);
+      eventHooks.set(name, callbacks);
+    },
+  };
+  globalThis.foundry = {
+    applications: {
+      api: {
+        ApplicationV2: class {},
+        HandlebarsApplicationMixin: (Base) => class extends Base {},
+      },
+    },
+  };
+  globalThis.CONFIG = { statusEffects: { frightened: {} } };
+  globalThis.ui = { notifications: { info() {} } };
+
+  const actor = {
+    uuid: "Actor.pavor-zero-counter",
+    documentName: "Actor",
+    type: "personagem",
+    system: { estado: { condicoes: [], pavor: "d10", lesoes: [], traumas: [] } },
+    effects: [],
+    async update(changes) {
+      for (const [path, value] of Object.entries(changes)) {
+        const parts = path.split(".");
+        let target = this;
+        for (const part of parts.slice(0, -1)) target = target[part] ??= {};
+        target[parts.at(-1)] = Array.isArray(value) ? [...value] : value;
+      }
+      for (const callback of eventHooks.get("updateActor") ?? []) {
+        callback(this, changes, {}, "player-1");
+      }
+    },
+    async toggleStatusEffect(statusId, { active }) {
+      toggledStatuses.push({ statusId, active });
+      const effect = this.effects.find((candidate) => candidate.statuses.has(statusId));
+      if (!effect) return;
+      effect.disabled = !active;
+      for (const callback of eventHooks.get("updateActiveEffect") ?? []) {
+        callback(effect, { disabled: !active }, {}, "player-1");
+      }
+    },
+  };
+
+  const effect = {
+    id: "pavor-zero-counter",
+    uuid: "Actor.pavor-zero-counter.ActiveEffect.pavor-zero-counter",
+    parent: actor,
+    statuses: new Set(["frightened"]),
+    disabled: false,
+    flags: {
+      "statuscounter": { value: 4 },
+      "paranormal-tweaks": { pavorCounter: true },
+    },
+    statusCounter: {
+      displayValue: 4,
+      async setValue(value) {
+        this.displayValue = value;
+        effect.flags.statuscounter.value = value;
+      },
+    },
+    getFlag(scope, key) { return this.flags?.[scope]?.[key]; },
+    async update(changes) {
+      for (const [path, value] of Object.entries(changes)) {
+        const parts = path.split(".");
+        let target = this;
+        for (const part of parts.slice(0, -1)) target = target[part] ??= {};
+        if (parts.at(-1).startsWith("-=")) {
+          delete target[parts.at(-1).slice(2)];
+        } else {
+          target[parts.at(-1)] = value;
+        }
+      }
+      for (const callback of eventHooks.get("updateActiveEffect") ?? []) {
+        callback(this, changes, {}, "player-1");
+      }
+    },
+  };
+  actor.effects.push(effect);
+
+  globalThis.game = {
+    system: { id: SYSTEM_ID },
+    user: { id: "player-1", isGM: false },
+    users: [{ id: "player-1", isGM: false }],
+    actors: [actor],
+    modules: {
+      get(id) { return id === "statuscounter" ? { active: true } : { active: false }; },
+    },
+    settings: {
+      register(_moduleId, key, config) {
+        if (!(key in settings)) settings[key] = config.default;
+      },
+      registerMenu() {},
+      get(_moduleId, key) { return settings[key]; },
+      async set(_moduleId, key, value) { settings[key] = value; },
+    },
+    i18n: {
+      lang: "pt-BR",
+      translations: { OP2: { Condicao: {} } },
+      localize: (key) => key,
+    },
+  };
+
+  const flushActorQueue = async () => {
+    for (let index = 0; index < 8; index += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+  };
+
+  try {
+    const { registerConditionStatusSync } = await import(
+      "../scripts/tweaks/condition-status-sync.mjs?zero-counter-removal-test"
+    );
+    registerConditionStatusSync();
+    for (const callback of onceHooks.get("ready") ?? []) callback();
+
+    // Status Icon Counters emits the zero-value update while the effect can still
+    // appear active. The sync must clear the OP2 die rather than restore it as d6.
+    effect.flags.statuscounter.value = 0;
+    effect.statusCounter.displayValue = 0;
+    for (const callback of eventHooks.get("updateActiveEffect") ?? []) {
+      callback(effect, { "flags.statuscounter.value": 0 }, {}, "player-1");
+    }
+    await flushActorQueue();
+
+    assert.equal(actor.system.estado.pavor, "");
+    assert.equal(effect.disabled, true);
+    assert.deepEqual(toggledStatuses, [{ statusId: "frightened", active: false }]);
+  } finally {
+    delete globalThis.Hooks;
+    delete globalThis.foundry;
+    delete globalThis.CONFIG;
+    delete globalThis.ui;
+    delete globalThis.game;
+  }
+});
