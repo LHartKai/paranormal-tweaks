@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix Pavor removal when Status Icon Counters reports a zero stack before its mapped ActiveEffect is disabled/deleted; treat zero as an explicit Pavor clear instead of allowing stale active-status reconciliation to restore d6.
+
 - Defer the OP2 critical-success bell and critical-failure dissonant sound until Dice So Nice finishes the corresponding roll animation. Keep Pavor, damage, and scene sounds on their original timing, and preserve the system's visual effects and sound settings.
 
 - Add continuous drag interaction to the existing PV/PD tally bars while preserving their current individual-click behavior. Dragging across pips previews the value and saves once on release; dragging left of the first pip sets the resource to zero. Works on editable OP2 character and NPC sheets.
