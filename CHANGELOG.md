@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Defer the OP2 critical-success bell and critical-failure dissonant sound until Dice So Nice finishes the corresponding roll animation. Keep Pavor, damage, and scene sounds on their original timing, and preserve the system's visual effects and sound settings.
+
 - Add continuous drag interaction to the existing PV/PD tally bars while preserving their current individual-click behavior. Dragging across pips previews the value and saves once on release; dragging left of the first pip sets the resource to zero. Works on editable OP2 character and NPC sheets.
 
 - Synchronize native Assign Status Effects changes back to linked OP2 Pavor, permanent injuries and traumas; newly assigned Pavor starts at d6 (counter value 2), while d4 remains supported as counter value 1. Keep counter visibility under Status Icon Counters control, sync an existing Pavor die when its mapped effect is added, and accept manual counter changes in both directions.

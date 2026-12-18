@@ -15,6 +15,10 @@ It runs alongside it and uses Foundry hooks and narrowly-scoped compatibility ad
 
 ## Included tweaks
 
+### Critical and disaster sound timing
+
+When Dice So Nice is active, the OP2 critical-success bell and critical-failure/disaster dissonant sound wait until the corresponding 3D roll animation has completed. The system's visual effects still appear at their normal time. Other sounds—including Pavor, damage and scene sounds—keep their existing timing. Playback reuses the system's own exported sound function, so the OP2 client settings for sound effects and volume remain authoritative. Without Dice So Nice, the system's original immediate sound behavior is preserved.
+
 ### PV/PD resource bar dragging
 
 On editable Ordem Paranormal 2 character and NPC sheets, PV and PD keep their existing tally buttons: clicking a pip still sets the value (and clicking the currently selected pip still decreases it by one). A pointer drag across the same pips now previews the new value continuously and writes it once when released. Dragging to the left of the first pip sets the resource to zero. The feature uses the `renderActorSheetV2` hook and updates only `system.recursos.<pv|pd>.value`; it does not alter maximum values or system sheet templates.
