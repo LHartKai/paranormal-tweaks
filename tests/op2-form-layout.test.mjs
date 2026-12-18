@@ -4,23 +4,30 @@ import {
   OP2_FORM_LAYOUT_CSS,
   OP2_FORM_LAYOUT_STYLE_ID,
   installOp2FormLayoutStyles,
+  setOp2FormLayoutEnabled,
   registerOp2FormLayoutFix,
 } from "../scripts/tweaks/op2-form-layout.mjs";
 
 function createDocumentMock() {
   const elements = new Map();
   const appended = [];
+  const head = {
+    append(element) {
+      appended.push(element);
+      elements.set(element.id, element);
+    },
+    removeChild(element) {
+      elements.delete(element.id);
+      const index = appended.indexOf(element);
+      if (index >= 0) appended.splice(index, 1);
+    },
+  };
   return {
     elements,
     appended,
-    head: {
-      append(element) {
-        appended.push(element);
-        elements.set(element.id, element);
-      },
-    },
+    head,
     createElement(tagName) {
-      return { tagName, id: "", textContent: "" };
+      return { tagName, id: "", textContent: "", parentNode: head };
     },
     getElementById(id) {
       return elements.get(id) ?? null;
@@ -37,6 +44,16 @@ test("installs the OP2 form layout stylesheet once", () => {
   assert.equal(documentRef.appended[0].textContent, OP2_FORM_LAYOUT_CSS);
   assert.equal(installOp2FormLayoutStyles(documentRef), false);
   assert.equal(documentRef.appended.length, 1);
+});
+
+test("turns the OP2 form layout stylesheet off and on without reloading", () => {
+  const documentRef = createDocumentMock();
+  assert.equal(setOp2FormLayoutEnabled(true, documentRef), true);
+  assert.ok(documentRef.getElementById(OP2_FORM_LAYOUT_STYLE_ID));
+  assert.equal(setOp2FormLayoutEnabled(false, documentRef), true);
+  assert.equal(documentRef.getElementById(OP2_FORM_LAYOUT_STYLE_ID), null);
+  assert.equal(setOp2FormLayoutEnabled(false, documentRef), false);
+  assert.equal(setOp2FormLayoutEnabled(true, documentRef), true);
 });
 
 test("does not attempt style injection without a usable document head", () => {
@@ -63,21 +80,33 @@ test("registers the stylesheet on ready only for Ordem Paranormal 2", () => {
   const previousHooks = globalThis.Hooks;
   const previousGame = globalThis.game;
   const previousDocument = globalThis.document;
+  const previousSettings = globalThis.game?.settings;
   const callbacks = [];
+  const eventHooks = [];
   const documentRef = createDocumentMock();
 
   globalThis.Hooks = {
     once(name, callback) {
       if (name === "ready") callbacks.push(callback);
     },
+    on(name, callback) {
+      if (name === "paranormalTweaksFeatureSettingChanged") eventHooks.push(callback);
+    },
   };
-  globalThis.game = { system: { id: "ordem-paranormal-2e" } };
+  globalThis.game = {
+    system: { id: "ordem-paranormal-2e" },
+    settings: { get: () => true },
+  };
   globalThis.document = documentRef;
 
   try {
     registerOp2FormLayoutFix();
     assert.equal(callbacks.length, 1);
     callbacks[0]();
+    assert.equal(documentRef.appended.length, 1);
+    eventHooks[0]("op2FormLayout", false);
+    assert.equal(documentRef.appended.length, 0);
+    eventHooks[0]("op2FormLayout", true);
     assert.equal(documentRef.appended.length, 1);
   } finally {
     if (previousHooks === undefined) delete globalThis.Hooks;
@@ -101,7 +130,7 @@ test("does not install the stylesheet on another game system", () => {
       if (name === "ready") callbacks.push(callback);
     },
   };
-  globalThis.game = { system: { id: "dnd5e" } };
+  globalThis.game = { system: { id: "dnd5e" }, settings: { get: () => true } };
   globalThis.document = documentRef;
 
   try {

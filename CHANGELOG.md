@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a dedicated feature-settings window with tabs for Visual Effects, Sound Effects and Tweaks. Every Paranormal Tweaks feature can now be enabled or disabled independently, with runtime handling for layout, resource bars, status synchronization, audio and dice behavior.
+
 - Fix Pavor removal when Status Icon Counters reports a zero stack before its mapped ActiveEffect is disabled/deleted; treat zero as an explicit Pavor clear instead of allowing stale active-status reconciliation to restore d6.
 
 - Defer the OP2 critical-success bell and critical-failure dissonant sound until Dice So Nice finishes the corresponding roll animation. Keep Pavor, damage, and scene sounds on their original timing, and preserve the system's visual effects and sound settings.

@@ -4,10 +4,11 @@ import assert from "node:assert/strict";
 const SYSTEM_ID = "ordem-paranormal-2e";
 const HIDEOUT_LABEL = "Teste de esconderijo";
 
-test("Foundry hooks preserve hideout and Blind Roll features while registering DT Controlada pelo Mestre", async () => {
+test("Foundry hooks preserve hideout and Blind Roll features while registering modular controls", async () => {
   const onceHooks = new Map();
   const eventHooks = new Map();
   const registeredSettings = new Map();
+  const settingValues = new Map();
 
   globalThis.Hooks = {
     once(name, callback) {
@@ -39,15 +40,20 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering D
     },
   };
   globalThis.CONFIG = { statusEffects: {} };
-  globalThis.ui = { notifications: { info() {} } };
+  globalThis.ui = { notifications: { info() {}, error() {} } };
   globalThis.game = {
     system: { id: SYSTEM_ID },
     modules: { get: (id) => (id === "dice-so-nice" ? { active: true, version: "6.4.5" } : undefined) },
     settings: {
-      register: (moduleId, key, config) => registeredSettings.set(moduleId + "." + key, config),
+      register: (moduleId, key, config) => {
+        registeredSettings.set(moduleId + "." + key, config);
+        settingValues.set(key, config.default);
+      },
       registerMenu() {},
-      get: () => true,
-      async set() {},
+      get: (_moduleId, key) => settingValues.get(key),
+      async set(_moduleId, key, value) {
+        settingValues.set(key, value);
+      },
     },
     op2: {
       OP2Roll: mockRollClass,
@@ -71,6 +77,8 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering D
 
     assert.equal(registeredSettings.has("paranormal-tweaks.masterControlledDt"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.enableTokenActionHud"), true);
+    assert.equal(registeredSettings.has("paranormal-tweaks.hideoutDiceFix"), true);
+    assert.equal(registeredSettings.has("paranormal-tweaks.conditionStatusSync"), true);
     assert.equal(typeof onceHooks.get("tokenActionHudCoreApiReady")?.[0], "function");
 
     const beforeCreateHooks = eventHooks.get("preCreateChatMessage") ?? [];
@@ -93,6 +101,13 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering D
       callback(target, { flags: target.flags, rolls: target.rolls }, {}, "user-1");
     }
     assert.equal(target.flags["dice-so-nice"]?.skip, true);
+
+    settingValues.set("hideoutDiceFix", false);
+    const disabledFixTarget = makeMessage("vigilia", HIDEOUT_LABEL);
+    for (const callback of beforeCreateHooks) {
+      callback(disabledFixTarget, { flags: disabledFixTarget.flags, rolls: disabledFixTarget.rolls }, {}, "user-1");
+    }
+    assert.equal(disabledFixTarget.flags["dice-so-nice"], undefined);
 
     const unrelatedVigiliaRoll = makeMessage("vigilia", "Esconder-se");
     for (const callback of beforeCreateHooks) {

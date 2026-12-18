@@ -7,9 +7,13 @@ export const RESOURCE_BAR_SELECTOR = ".op2-tracos";
 export const RESOURCE_PIP_SELECTOR = ".op2-traco";
 export const RESOURCE_DRAG_THRESHOLD = 5;
 export const RESOURCE_DRAG_HIT_RADIUS = 18;
+import { FEATURE_CHANGED_HOOK, isFeatureEnabled } from "./module-settings.mjs";
+
 const SYSTEM_ID = "ordem-paranormal-2e";
 
 const activeStates = new WeakMap();
+const activeElements = new Set();
+const savedBarStyles = new WeakMap();
 
 function expandedContains(rect, x, y, padding) {
   return x >= rect.left - padding
@@ -92,6 +96,14 @@ function stopTracking(state) {
 function attachDragListeners(state, drag) {
   drag.onMove = (event) => {
     if (event.pointerId !== drag.pointerId) return;
+    if (!isFeatureEnabled("resourceBarDrag")) {
+      const cancelled = stopTracking(state);
+      if (cancelled) {
+        cancelled.bar.classList.remove("op2-tracos--arrastando");
+        if (cancelled.dragging) clearPreview(cancelled);
+      }
+      return;
+    }
 
     if (!drag.dragging) {
       const distance = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
@@ -118,6 +130,10 @@ function attachDragListeners(state, drag) {
     const finished = stopTracking(state);
     if (!finished) return;
     finished.bar.classList.remove("op2-tracos--arrastando");
+    if (!isFeatureEnabled("resourceBarDrag")) {
+      if (finished.dragging) clearPreview(finished);
+      return;
+    }
 
     if (!finished.dragging) return;
 
@@ -153,15 +169,17 @@ function attachDragListeners(state, drag) {
  * Attach to a rendered ActorSheetV2 element. Called by the renderActorSheetV2 hook.
  */
 export function enableResourceBarDrag(sheet, element) {
+  if (!isFeatureEnabled("resourceBarDrag")) return false;
   if (game.system?.id !== SYSTEM_ID || !sheet?.actor || sheet.isEditable !== true) return false;
   if (!element?.querySelector?.(`${RESOURCE_BAR_SELECTOR} ${RESOURCE_PIP_SELECTOR}[data-recurso]`)) return false;
   if (activeStates.has(element)) return false;
 
   const state = { sheet, drag: null, suppressNextClick: false, suppressTimer: null };
   activeStates.set(element, state);
+  activeElements.add(element);
 
   element.addEventListener("pointerdown", (event) => {
-    if (!event.isPrimary || event.button !== 0 || state.drag) return;
+    if (!isFeatureEnabled("resourceBarDrag") || !event.isPrimary || event.button !== 0 || state.drag) return;
     const button = event.target?.closest?.(RESOURCE_PIP_SELECTOR);
     const bar = button?.closest(RESOURCE_BAR_SELECTOR);
     if (!button || !bar || !element.contains(bar) || button.disabled) return;
@@ -202,18 +220,68 @@ export function enableResourceBarDrag(sheet, element) {
     event.stopImmediatePropagation();
   }, true);
 
-  for (const bar of element.querySelectorAll(RESOURCE_BAR_SELECTOR)) {
-    bar.style.touchAction = "none";
-    bar.style.cursor = "ew-resize";
-    for (const button of bar.querySelectorAll(RESOURCE_PIP_SELECTOR)) {
-      button.style.cursor = "ew-resize";
+  updateResourceBarDragAppearance(element, true);
+  return true;
+}
+
+function updateResourceBarDragAppearance(element, enabled) {
+  for (const bar of element?.querySelectorAll?.(RESOURCE_BAR_SELECTOR) ?? []) {
+    let saved = savedBarStyles.get(bar);
+    const buttons = [...bar.querySelectorAll(RESOURCE_PIP_SELECTOR)];
+    if (enabled) {
+      if (!saved) {
+        saved = {
+          touchAction: bar.style.touchAction,
+          cursor: bar.style.cursor,
+          buttons: buttons.map((button) => ({ button, cursor: button.style.cursor })),
+        };
+        savedBarStyles.set(bar, saved);
+      }
+      bar.style.touchAction = "none";
+      bar.style.cursor = "ew-resize";
+      for (const button of buttons) button.style.cursor = "ew-resize";
+    } else if (saved) {
+      bar.style.touchAction = saved.touchAction;
+      bar.style.cursor = saved.cursor;
+      for (const item of saved.buttons) item.button.style.cursor = item.cursor;
+      savedBarStyles.delete(bar);
     }
   }
-  return true;
+}
+
+function refreshResourceBarDrag(enabled) {
+  for (const element of [...activeElements]) {
+    if (!element?.isConnected) {
+      activeElements.delete(element);
+      continue;
+    }
+    const state = activeStates.get(element);
+    if (!enabled && state?.drag) {
+      const cancelled = stopTracking(state);
+      if (cancelled) {
+        cancelled.bar.classList.remove("op2-tracos--arrastando");
+        if (cancelled.dragging) clearPreview(cancelled);
+      }
+    }
+    updateResourceBarDragAppearance(element, enabled);
+  }
+
+  if (!enabled) return;
+  for (const application of Object.values(globalThis.ui?.windows ?? {})) {
+    const element = application?.element?.[0] ?? application?.element;
+    if (application?.actor && element?.querySelector) enableResourceBarDrag(application, element);
+  }
 }
 
 export function registerResourceBarDrag() {
   Hooks.on("renderActorSheetV2", (sheet, element) => {
     enableResourceBarDrag(sheet, element);
+  });
+  Hooks.on(FEATURE_CHANGED_HOOK, (feature, enabled) => {
+    if (feature === "resourceBarDrag") refreshResourceBarDrag(enabled === true);
+  });
+  Hooks.on("closeApplication", (application) => {
+    const element = application?.element?.[0] ?? application?.element;
+    if (element) activeElements.delete(element);
   });
 }

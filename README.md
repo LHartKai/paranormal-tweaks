@@ -15,6 +15,16 @@ It runs alongside it and uses Foundry hooks and narrowly-scoped compatibility ad
 
 ## Included tweaks
 
+## Modular feature settings
+
+The GM can open **Configurar funcionalidades** in the module settings. The window groups independent world-level switches into three tabs:
+
+- **Efeitos Visuais:** Blind Roll with Ghost Dice for injury/trauma/nonlethal rolls; the duplicate-animation fix for hideout tests.
+- **Efeitos Sonoros:** delay the critical-success bell and critical-failure/disaster sound until Dice So Nice completes. This controls timing only; the OP2 sound settings still determine whether sounds play.
+- **Tweaks:** OP2/Foundry Status Effect synchronization, OP2 form layout normalization, PV/PD bar dragging, DT Controlada pelo Mestre, and Token Action HUD integration.
+
+Each switch controls only its named feature. Existing setting keys for Blind Roll, Token Action HUD and DT Controlada pelo Mestre are preserved, so existing worlds retain their saved choices. The Status Effect mapping menus remain available when synchronization is paused; mappings are kept and synchronization resumes when the feature is re-enabled. The OP2 system's own visual/audio settings remain independent of this module's switches.
+
 ### Critical and disaster sound timing
 
 When Dice So Nice is active, the OP2 critical-success bell and critical-failure/disaster dissonant sound wait until the corresponding 3D roll animation has completed. The system's visual effects still appear at their normal time. Other sounds—including Pavor, damage and scene sounds—keep their existing timing. Playback reuses the system's own exported sound function, so the OP2 client settings for sound effects and volume remain authoritative. Without Dice So Nice, the system's original immediate sound behavior is preserved.

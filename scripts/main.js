@@ -6,6 +6,7 @@ import { registerTokenActionHud } from "./tweaks/token-action-hud.mjs";
 import { registerOp2FormLayoutFix } from "./tweaks/op2-form-layout.mjs";
 import { registerResourceBarDrag } from "./tweaks/resource-bar-drag.mjs";
 import { registerDeferredCriticalSounds } from "./tweaks/deferred-critical-sounds.mjs";
+import { isFeatureEnabled } from "./tweaks/module-settings.mjs";
 import {
   isHideoutVigiliaCard,
   withDiceSoNiceSkip,
@@ -55,6 +56,7 @@ Hooks.once("ready", () => {
   }
 
   Hooks.on("preCreateChatMessage", (message, data, _options, userId) => {
+    if (!isFeatureEnabled("hideoutDiceFix")) return;
     // preCreateChatMessage runs only on the client initiating the message.
     // Keep the guard explicit in case another module manually invokes hooks.
     if (userId && userId !== game.user.id) return;
