@@ -4,6 +4,8 @@
  * reused, so its volume and enable/disable settings remain authoritative.
  */
 
+import { isFeatureEnabled } from "./module-settings.mjs";
+
 export const SYSTEM_ID = "ordem-paranormal-2e";
 export const DICE_SO_NICE_ID = "dice-so-nice";
 export const EFFECTS_HANDLER_NAME = "aoChegarMensagem";
@@ -98,7 +100,8 @@ function wrapOp2EffectsHandler(callback, getTocar) {
   return function wrappedOp2EffectsMessage(message, ...args) {
     const plan = deferredCriticalSoundPlan(message);
     const tocar = getTocar();
-    const canDefer = plan.sounds.length > 0
+    const canDefer = isFeatureEnabled("deferredCriticalSounds")
+      && plan.sounds.length > 0
       && typeof tocar === "function"
       && Boolean(message?.isContentVisible)
       && Boolean(message?.id)
