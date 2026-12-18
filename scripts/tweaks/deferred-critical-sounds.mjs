@@ -102,6 +102,8 @@ function wrapOp2EffectsHandler(callback, getTocar) {
       && typeof tocar === "function"
       && Boolean(message?.isContentVisible)
       && Boolean(message?.id)
+      && Array.isArray(message?.rolls)
+      && message.rolls.length > 0
       && game.modules?.get(DICE_SO_NICE_ID)?.active === true
       && Boolean(game.dice3d);
 
