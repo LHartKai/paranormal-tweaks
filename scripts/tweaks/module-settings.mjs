@@ -77,7 +77,7 @@ export const FEATURE_CATEGORIES = Object.freeze([
       {
         id: "actionSceneOriginalNames",
         name: "Preservar nomes originais nas Cenas de Ação",
-        hint: "Impede que o OP2 acrescente números sequenciais (1, 2, 3...) aos nomes de criaturas duplicadas. A identificação visual pode ficar a cargo do Nik's Token Tags.",
+        hint: "Impede que o OP2 acrescente números sequenciais (1, 2, 3...) aos nomes de criaturas duplicadas, preservando o nome do ator original.",
         default: true,
       },
       {
