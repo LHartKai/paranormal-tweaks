@@ -1,0 +1,45 @@
+<section class="pt-feature-settings">
+  <nav class="pt-feature-settings__tabs" role="tablist" aria-label="Categorias de funcionalidades">
+    {{#each categories}}
+      <button
+        type="button"
+        class="pt-feature-settings__tab {{#if active}}is-active{{/if}}"
+        data-feature-tab="{{id}}"
+        role="tab"
+        aria-selected="{{active}}"
+        aria-controls="pt-feature-settings-panel-{{id}}"
+      >{{label}}</button>
+    {{/each}}
+  </nav>
+
+  <div class="pt-feature-settings__panels">
+    {{#each categories}}
+      <section
+        id="pt-feature-settings-panel-{{id}}"
+        class="pt-feature-settings__panel {{#unless active}}is-hidden{{/unless}}"
+        data-feature-panel="{{id}}"
+        role="tabpanel"
+      >
+        <p class="pt-feature-settings__intro">{{description}}</p>
+        <div class="pt-feature-settings__list">
+          {{#each features}}
+            <label class="pt-feature-settings__feature">
+              <span class="pt-feature-settings__copy">
+                <span class="pt-feature-settings__name">{{name}}</span>
+                <span class="pt-feature-settings__hint">{{hint}}</span>
+              </span>
+              <input
+                type="checkbox"
+                data-feature-toggle="{{id}}"
+                aria-label="{{name}}"
+                {{#if enabled}}checked{{/if}}
+              >
+            </label>
+          {{/each}}
+        </div>
+      </section>
+    {{/each}}
+  </div>
+
+  <p class="pt-feature-settings__footer">As alterações são aplicadas individualmente e não desligam o restante do módulo.</p>
+</section>
