@@ -21,9 +21,15 @@ The GM can open **Configurar funcionalidades** in the module settings. The windo
 
 - **Efeitos Visuais:** Blind Roll with Ghost Dice for injury/trauma/nonlethal rolls; the duplicate-animation fix for hideout tests.
 - **Efeitos Sonoros:** delay the critical-success bell and critical-failure/disaster sound until Dice So Nice completes. This controls timing only; the OP2 sound settings still determine whether sounds play.
-- **Tweaks:** OP2/Foundry Status Effect synchronization, OP2 form layout normalization, PV/PD bar dragging, DT Controlada pelo Mestre, and Token Action HUD integration.
+- **Tweaks:** OP2/Foundry Status Effect synchronization, OP2 form layout normalization, PV/PD bar dragging, preservation of original creature names in action scenes, DT Controlada pelo Mestre, and Token Action HUD integration.
 
 Each switch controls only its named feature. Existing setting keys for Blind Roll, Token Action HUD and DT Controlada pelo Mestre are preserved, so existing worlds retain their saved choices. The Status Effect mapping menus remain available when synchronization is paused; mappings are kept and synchronization resumes when the feature is re-enabled. The OP2 system's own visual/audio settings remain independent of this module's switches.
+
+### Original creature names in action scenes
+
+The **Preservar nomes originais nas Cenas de Ação** switch prevents the OP2 system from appending sequential numbers (1, 2, 3...) to duplicate creatures created for an action scene. It restores the source actor name on both canvas tokens and no-canvas actor copies, and only touches documents carrying the action-scene flags. Ordinary actor and token names are unchanged.
+
+Nik's Token Tags currently assigns its letter overlays to native Foundry Combatants. OP2 action scenes keep their participants in a custom scene actor and create tokens directly, without adding native Combatants. This switch therefore removes the OP2 numeric suffixes, but does not by itself make Nik's Token Tags assign letter overlays inside action scenes; that requires support for this custom participant flow in Nik's module.
 
 ### Critical and disaster sound timing
 

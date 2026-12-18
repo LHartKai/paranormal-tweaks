@@ -87,6 +87,8 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(typeof eventHooks.get("createActiveEffect")?.[0], "function");
     assert.equal(typeof eventHooks.get("updateActiveEffect")?.[0], "function");
     assert.equal(typeof eventHooks.get("deleteActiveEffect")?.[0], "function");
+    assert.equal(typeof eventHooks.get("preCreateActor")?.[0], "function");
+    assert.equal(typeof eventHooks.get("preCreateToken")?.[0], "function");
 
     const makeMessage = (type, label) => ({
       flags: { [SYSTEM_ID]: { tipo: type } },
