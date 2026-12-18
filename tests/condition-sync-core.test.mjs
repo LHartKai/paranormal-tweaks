@@ -14,6 +14,8 @@ import {
   statusIdsForEffect,
   statusMappingKeysForState,
   pavorCounterPresentation,
+  pavorDieFromCounterValue,
+  statusCounterValueFromChange,
   setPavorStatusCounter,
 } from "../scripts/tweaks/condition-sync-core.mjs";
 
@@ -138,14 +140,32 @@ test("supports Map and array status registries for other supported Foundry versi
 
 
 test("Pavor uses one mapped status and displays its die as a Status Icon Counter stack", () => {
-  assert.deepEqual(pavorCounterPresentation("d4"), { value: 1, visible: false });
-  assert.deepEqual(pavorCounterPresentation("d6"), { value: 2, visible: true });
-  assert.deepEqual(pavorCounterPresentation("d8"), { value: 3, visible: true });
-  assert.deepEqual(pavorCounterPresentation("d10"), { value: 4, visible: true });
-  assert.deepEqual(pavorCounterPresentation("d12"), { value: 5, visible: true });
+  assert.deepEqual(pavorCounterPresentation("d4"), { value: 1 });
+  assert.deepEqual(pavorCounterPresentation("d6"), { value: 2 });
+  assert.deepEqual(pavorCounterPresentation("d8"), { value: 3 });
+  assert.deepEqual(pavorCounterPresentation("d10"), { value: 4 });
+  assert.deepEqual(pavorCounterPresentation("d12"), { value: 5 });
   assert.equal(pavorCounterPresentation("d20"), null);
   assert.equal(pavorCounterPresentation(""), null);
   assert.equal(pavorCounterPresentation("d100"), null);
+});
+
+test("converts Status Icon Counters values back to native Pavor dice", () => {
+  assert.equal(pavorDieFromCounterValue(1), "d4");
+  assert.equal(pavorDieFromCounterValue("2"), "d6");
+  assert.equal(pavorDieFromCounterValue(3), "d8");
+  assert.equal(pavorDieFromCounterValue(4), "d10");
+  assert.equal(pavorDieFromCounterValue(5), "d12");
+  assert.equal(pavorDieFromCounterValue(0), null);
+  assert.equal(pavorDieFromCounterValue(6), null);
+  assert.equal(pavorDieFromCounterValue("invalid"), null);
+});
+
+test("reads dotted and nested Status Icon Counters value updates", () => {
+  assert.equal(statusCounterValueFromChange({ "flags.statuscounter.value": 1 }), 1);
+  assert.equal(statusCounterValueFromChange({ flags: { statuscounter: { value: 4 } } }), 4);
+  assert.equal(statusCounterValueFromChange({ "flags.statuscounter.config": {} }), null);
+  assert.equal(statusCounterValueFromChange({ "flags.statuscounter.value": null }), null);
 });
 
 test("state marker keys contain one Pavor entry regardless of its die size", () => {
@@ -167,7 +187,7 @@ test("state marker keys contain one Pavor entry regardless of its die size", () 
   );
 });
 
-test("Assign Status Effects starts mapped Pavor at d4 and applies linked injuries and traumas", () => {
+test("Assign Status Effects starts mapped Pavor at d6 and applies linked injuries and traumas", () => {
   const current = {
     pavor: "",
     lesoes: ["semMao"],
@@ -186,7 +206,7 @@ test("Assign Status Effects starts mapped Pavor at d4 and applies linked injurie
   );
 
   assert.deepEqual(changes, {
-    pavor: "d4",
+    pavor: "d6",
     lesoes: ["semMao", "laceracao"],
     traumas: ["estresse"],
   });
@@ -241,32 +261,54 @@ test("initial reconciliation imports active mapped state effects without clearin
 });
 
 
-test("writes the full Pavor progression to one visible Status Icon Counter", async () => {
+test("writes the Pavor stack value without changing Status Icon Counters visibility", async () => {
   const values = [];
   const updates = [];
   const effect = {
-    statusCounter: { setValue: async (value) => values.push(value) },
-    update: async (data) => updates.push(data),
+    flags: {},
+    statusCounter: {
+      displayValue: 0,
+      setValue: async (value) => {
+        values.push(value);
+        effect.statusCounter.displayValue = value;
+      },
+    },
+    update: async (data) => {
+      updates.push(data);
+      for (const [path, value] of Object.entries(data)) {
+        const parts = path.split(".");
+        let target = effect;
+        for (const part of parts.slice(0, -1)) target = target[part] ??= {};
+        target[parts.at(-1)] = value;
+      }
+    },
   };
 
   assert.equal(await setPavorStatusCounter(effect, "d4"), true);
   assert.deepEqual(values, [1]);
-  assert.deepEqual(updates, [{
-    "flags.statuscounter.visible": false,
-    "flags.paranormal-tweaks.pavorCounter": true,
-  }]);
+  assert.deepEqual(updates, [{ "flags.paranormal-tweaks.pavorCounter": true }]);
+  assert.equal(effect.flags.statuscounter, undefined);
 
   values.length = 0;
   updates.length = 0;
   assert.equal(await setPavorStatusCounter(effect, "d8"), true);
   assert.deepEqual(values, [3]);
-  assert.deepEqual(updates, [{
-    "flags.statuscounter.visible": true,
-    "flags.paranormal-tweaks.pavorCounter": true,
-  }]);
+  assert.deepEqual(updates, []);
+  assert.equal(effect.flags.statuscounter, undefined);
 });
 
 test("does not mutate a status effect when Status Icon Counters is not providing its API", async () => {
   const effect = { update: async () => { throw new Error("should not update"); } };
   assert.equal(await setPavorStatusCounter(effect, "d6"), false);
+});
+
+
+test("keeps d4 when an already-active, temporarily reduced Pavor is mapped", () => {
+  const changes = stateMarkersAfterNativeStatusChange(
+    { pavor: "d4", lesoes: [], traumas: [] },
+    { pavor: "frightened" },
+    ["frightened"],
+    ["frightened"],
+  );
+  assert.deepEqual(changes, {});
 });
