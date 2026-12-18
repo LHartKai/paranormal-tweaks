@@ -1,7 +1,7 @@
 {
   "id": "paranormal-tweaks",
   "title": "Paranormal Tweaks",
-  "description": "Ordem Paranormal 2: draggable PV/PD bars; Token Action HUD; DT Controlada pelo Mestre; Blind Roll com Ghost Dice para Lesão, Trauma e Dano Não Letal; correções de layout e compatibilidade.",
+  "description": "Ordem Paranormal 2: delayed critical/disaster sounds; draggable PV/PD bars; Token Action HUD; DT Controlada pelo Mestre; Blind Roll com Ghost Dice; correções de layout e compatibilidade.",
   "version": "0.3.0",
   "authors": [
     {

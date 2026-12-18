@@ -5,6 +5,7 @@ import { registerMasterControlledDt } from "./tweaks/master-controlled-dt.mjs";
 import { registerTokenActionHud } from "./tweaks/token-action-hud.mjs";
 import { registerOp2FormLayoutFix } from "./tweaks/op2-form-layout.mjs";
 import { registerResourceBarDrag } from "./tweaks/resource-bar-drag.mjs";
+import { registerDeferredCriticalSounds } from "./tweaks/deferred-critical-sounds.mjs";
 import {
   isHideoutVigiliaCard,
   withDiceSoNiceSkip,
@@ -18,6 +19,7 @@ const HIDEOUT_LABEL_KEY = "OP2.Furtividade.Teste";
 Hooks.once("init", registerConditionStatusSync);
 Hooks.once("init", registerOp2FormLayoutFix);
 Hooks.once("init", registerResourceBarDrag);
+Hooks.once("init", registerDeferredCriticalSounds);
 Hooks.once("init", registerParanormalTweaksSettings);
 Hooks.once("init", registerBlindFallTableRolls);
 Hooks.once("init", registerMasterControlledDt);
