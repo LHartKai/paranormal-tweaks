@@ -13,6 +13,7 @@ export const FEATURE_SETTINGS = Object.freeze({
   conditionStatusSync: "conditionStatusSync",
   op2FormLayout: "op2FormLayout",
   resourceBarDrag: "resourceBarDrag",
+  actionSceneOriginalNames: "actionSceneOriginalNames",
   tokenActionHud: "enableTokenActionHud",
   masterControlledDt: "masterControlledDt",
 });
@@ -71,6 +72,12 @@ export const FEATURE_CATEGORIES = Object.freeze([
         id: "resourceBarDrag",
         name: "Arrastar barras de PV e PD",
         hint: "Permite ajustar PV e PD arrastando sobre os marcadores, preservando o clique individual.",
+        default: true,
+      },
+      {
+        id: "actionSceneOriginalNames",
+        name: "Preservar nomes originais nas Cenas de Ação",
+        hint: "Impede que o OP2 acrescente números sequenciais (1, 2, 3...) aos nomes de criaturas duplicadas. A identificação visual pode ficar a cargo do Nik's Token Tags.",
         default: true,
       },
       {
