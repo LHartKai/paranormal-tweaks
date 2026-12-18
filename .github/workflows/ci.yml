@@ -33,6 +33,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check scripts/main.js
+          node --check scripts/tweaks/resource-bar-drag.mjs
           node --check scripts/tweaks/hideout-dice.mjs
           node --check scripts/tweaks/module-settings.mjs
           node --check scripts/tweaks/fall-table-rolls.mjs
