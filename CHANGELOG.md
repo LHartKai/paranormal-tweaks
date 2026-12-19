@@ -14,7 +14,7 @@
 
 - Force Ghost Dice for players on Blind Roll injury, trauma and nonlethal table actions using per-client local playback; GMs see only normal dice, and result cards remain GM-only.
 
-- Package ZIP contents at the archive root so Foundry installs files into the correct module directory.
+- Package the ZIP with a top-level `paranormal-tweaks/` directory containing the module files, matching the expected Foundry installation layout.
 
 - Publish the manifest asset with the exact `module.json` filename.
 - Add a stable raw manifest URL for Foundry installation and update checks.
