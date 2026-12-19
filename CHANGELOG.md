@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve original NPC names when the OP2 system creates duplicate creatures for action scenes; leave visual identification to Nik's Token Tags and keep unrelated actor/token names untouched.
+
 - Add a dedicated feature-settings window with tabs for Visual Effects, Sound Effects and Tweaks. Every Paranormal Tweaks feature can now be enabled or disabled independently, with runtime handling for layout, resource bars, status synchronization, audio and dice behavior.
 
 - Fix Pavor removal when Status Icon Counters reports a zero stack before its mapped ActiveEffect is disabled/deleted; treat zero as an explicit Pavor clear instead of allowing stale active-status reconciliation to restore d6.

@@ -120,6 +120,7 @@ test("feature lookup preserves existing defaults and respects each explicit worl
       conditionStatusSync: false,
       op2FormLayout: true,
       resourceBarDrag: false,
+      actionSceneOriginalNames: true,
       enableTokenActionHud: false,
       masterControlledDt: true,
     },
@@ -131,6 +132,7 @@ test("feature lookup preserves existing defaults and respects each explicit worl
     assert.equal(isFeatureEnabled("conditionStatusSync"), false);
     assert.equal(isFeatureEnabled("op2FormLayout"), true);
     assert.equal(isFeatureEnabled("resourceBarDrag"), false);
+    assert.equal(isFeatureEnabled("actionSceneOriginalNames"), true);
     assert.equal(isFeatureEnabled("tokenActionHud"), false);
     assert.equal(isFeatureEnabled("masterControlledDt"), true);
     assert.equal(isFeatureEnabled("unknownFeature"), true);
