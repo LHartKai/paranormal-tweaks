@@ -394,6 +394,14 @@ export function buildHudActionGroups(actor, {
     }
   }
 
+  const utilities = actor.type === "personagem" && Array.isArray(actor.system.estado?.bonus)
+    ? [makeAction({
+      id: "utility:stored-dice",
+      name: localized(localize, "OP2.Dialog.Teste.Guardados", "Dados guardados"),
+      kind: "open-stored-dice",
+    })]
+    : [];
+
   const relationships = actor.type === "personagem"
     ? (actor.system.relacoes ?? [])
       .map((relation, index) => ({ relation, index }))
@@ -407,7 +415,7 @@ export function buildHudActionGroups(actor, {
     : [];
 
   return {
-    general: { attributes, skills, tests, conditions },
+    general: { attributes, skills, tests, conditions, utilities },
     abilities: { items: abilities },
     inventory: { equipment, tools },
     investigation,
