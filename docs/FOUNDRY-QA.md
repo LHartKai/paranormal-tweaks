@@ -25,5 +25,5 @@ Run the matrix separately on Foundry V13 and V14, using the same OP2 system buil
 ## Security notes
 
 - Foundry module sockets broadcast arbitrary client payloads; their listener does not receive a trusted sender identity.
-- Blind Roll relays are therefore signed by the active GM with an ephemeral ECDSA P-256 key. The public verification key is stored in a GM-controlled world setting; the private key remains only in the active GM client's memory.
-- Receivers reject unsigned/modified packets, stale packets and already-consumed nonces. This protects the relay channel against forged client broadcasts; it is not a general anti-cheat boundary against a malicious GM or a user modifying their own browser.
+- Blind Roll relays are therefore signed by the active GM with an ephemeral ECDSA P-256 key. The GM signs only a GM-visible Blind Roll message whose author is a GM or owns the actor in the message speaker. The public verification key is stored in a GM-controlled world setting; the private key remains only in the active GM client's memory.
+- Receivers reject unsigned/modified packets, stale packets and already-consumed nonces. This protects the relay channel against forged client broadcasts; it is not a general anti-cheat boundary against a malicious GM or an actor owner modifying their own browser or submitting their own forged roll.
