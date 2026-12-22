@@ -68,6 +68,8 @@ The per-information comparison mechanics of **Examinar** remain intact; the feat
 
 The feature does not alter Foundry's selected roll mode or message visibility. Public, Private, Blind and Self rolls continue to follow the mode selected by the user. It does not rewrite `rollMode`, whisper recipients or the Blind flag.
 
+**Visibility limitation:** the concealment of action-owned DT values and ordinary verdicts is a client-side presentation adjustment. Those values remain in the ChatMessage data delivered to clients, so this feature is not a security boundary against someone inspecting browser data or the network. Do not use it when the DT must be cryptographically or server-side secret.
+
 
 
 ### Pavor, injuries and traumas mapped to Status Effects
