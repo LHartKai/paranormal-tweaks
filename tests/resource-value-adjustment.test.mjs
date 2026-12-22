@@ -158,3 +158,56 @@ test("installs text input mode on all four resource fields and restores native t
     else globalThis.game = previousGame;
   }
 });
+
+
+test("signed values are intercepted before the sheet submits and become numeric document updates", async () => {
+  const previousGame = globalThis.game;
+  globalThis.game = {
+    system: { id: "ordem-paranormal-2e" },
+    settings: { get: (_module, key) => key === "resourceValueAdjustment" },
+  };
+
+  const inputs = [
+    { name: "system.recursos.pd.value", value: "-5", type: "number", inputMode: "decimal", autocomplete: "", title: "", isConnected: true,
+      closest(selector) { return selector === ".op2-recurso__valor, .op2-recurso__max" ? this : null; } },
+  ];
+  const listeners = new Map();
+  const updates = [];
+  const sheet = {
+    isEditable: true,
+    actor: {
+      system: { recursos: { pd: { value: 12, max: 20 } } },
+      async update(data) {
+        updates.push(data);
+        this.system.recursos.pd.value = data["system.recursos.pd.value"];
+      },
+    },
+  };
+  const element = {
+    querySelectorAll() { return inputs; },
+    contains(input) { return inputs.includes(input); },
+    addEventListener(name, callback, capture) { listeners.set(name, { callback, capture }); },
+    removeEventListener(name) { listeners.delete(name); },
+  };
+
+  try {
+    assert.equal(enableResourceValueAdjustment(sheet, element), true);
+    const event = {
+      target: inputs[0],
+      prevented: false,
+      stopped: false,
+      preventDefault() { this.prevented = true; },
+      stopImmediatePropagation() { this.stopped = true; },
+    };
+    listeners.get("change").callback(event);
+    await new Promise((resolve) => setImmediate(resolve));
+
+    assert.equal(event.prevented, true);
+    assert.equal(event.stopped, true);
+    assert.deepEqual(updates, [{ "system.recursos.pd.value": 7 }]);
+    assert.equal(inputs[0].value, "7");
+  } finally {
+    if (previousGame === undefined) delete globalThis.game;
+    else globalThis.game = previousGame;
+  }
+});
