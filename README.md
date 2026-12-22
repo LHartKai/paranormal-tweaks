@@ -21,7 +21,7 @@ The GM can open **Configurar funcionalidades** in the module settings. The windo
 
 - **Efeitos Visuais:** Blind Roll with Ghost Dice for injury/trauma/nonlethal rolls; the duplicate-animation fix for hideout tests; and Prontidão Visual Clarity for animated, correctly ordered re-rolls and clearly labeled cards.
 - **Efeitos Sonoros:** delay the critical-success bell and critical-failure/disaster sound until Dice So Nice completes. This controls timing only; the OP2 sound settings still determine whether sounds play.
-- **Tweaks:** OP2 form layout normalization, PV/PD bar dragging, preservation of original creature names in action scenes, DT Controlada pelo Mestre, and Token Action HUD integration.
+- **Tweaks:** OP2 form layout normalization, PV/PD bar dragging, **Controle de PV e PD Aprimorados**, preservation of original creature names in action scenes, DT Controlada pelo Mestre, and Token Action HUD integration.
 
 The two GM-only Status Effect mapping windows are configured separately from these switches: **Vincular condições OP2 e Status Effects** and **Vincular Pavor, Lesões e Traumas**. Only entries that have an assigned native Status Effect synchronize; leaving a mapping empty means that entry does not synchronize. There is intentionally no master toggle for this integration. Existing setting keys for Blind Roll, Token Action HUD and DT Controlada pelo Mestre are preserved, so existing worlds retain their saved choices. The OP2 system's own visual/audio settings remain independent of this module's switches.
 
@@ -38,6 +38,10 @@ When Dice So Nice is active, the OP2 critical-success bell and critical-failure/
 ### PV/PD resource bar dragging
 
 On editable Ordem Paranormal 2 character and NPC sheets, PV and PD keep their existing tally buttons: clicking a pip still sets the value (and clicking the currently selected pip still decreases it by one). A pointer drag across the same pips now previews the new value continuously and writes it once when released. Dragging to the left of the first pip sets the resource to zero. The feature uses the `renderActorSheetV2` hook and updates only `system.recursos.<pv|pd>.value`; it does not alter maximum values or system sheet templates.
+
+### Enhanced PV/PD controls
+
+The GM can enable **Controle de PV e PD Aprimorados** under **Configurar funcionalidades → Tweaks**. On editable character and NPC sheets, all four resource inputs accept signed adjustments: enter `+5` to add five or `-5` to subtract five from **PV Atual**, **PV Máximo**, **PD Atual** or **PD Máximo**. An unsigned number (for example, `15`) retains the system's normal behavior and sets the field to that absolute value. Maximum values are never reduced below zero. The setting is independent from PV/PD bar dragging, which continues to work as before.
 
 ### OP2 form layout
 
