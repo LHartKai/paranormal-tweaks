@@ -41,7 +41,7 @@ On editable Ordem Paranormal 2 character and NPC sheets, PV and PD keep their ex
 
 ### OP2 form layout
 
-Normalizes Ordem Paranormal 2 application forms so labels, inputs, help text and fieldset legends do not overlap. Item sheets use responsive field grids, and the event editor keeps its header, numeric controls and rich-text area within the available window width. The tweak injects scoped CSS only for OP2 application windows; it does not modify system templates or document data.
+Normalizes Ordem Paranormal 2 application forms so labels, inputs, help text and fieldset legends do not overlap. Item sheets use responsive field grids, and the event editor keeps its header, numeric controls and rich-text area within the available window width. It also corrects standalone attribute-roll cards: when OP2 leaves an unresolved `OP2.PERICIAS.*`/`OP2.Pericia.*` key in the title, the card and die tooltip use the localized attribute name (**Físico**, **Mente** or **Emoção**). Paired skill + attribute tests and custom roll titles are left unchanged. The tweak injects scoped CSS and applies the narrow card-label adapter only while the existing **Correção de layout dos formulários do OP2** setting is enabled; it does not modify system templates or document data.
 
 ### Blind injury, trauma and nonlethal table rolls
 
