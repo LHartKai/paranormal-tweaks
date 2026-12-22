@@ -14,6 +14,7 @@ export const FEATURE_SETTINGS = Object.freeze({
   conditionStatusSync: "conditionStatusSync",
   op2FormLayout: "op2FormLayout",
   readinessChatLabel: "readinessChatLabel",
+  readinessRerollAnimation: "readinessRerollAnimation",
   resourceBarDrag: "resourceBarDrag",
   resourceValueAdjustment: "resourceValueAdjustment",
   actionSceneOriginalNames: "actionSceneOriginalNames",
@@ -81,6 +82,12 @@ export const FEATURE_CATEGORIES = Object.freeze([
         id: "readinessChatLabel",
         name: "Identificar uso de Prontidão nos cards",
         hint: "Acrescenta “- PRONTIDÃO” ao título do card quando a habilidade realmente rerrola um dado. Não altera a animação do Dice So Nice.",
+        default: true,
+      },
+      {
+        id: "readinessRerollAnimation",
+        name: "Animação de dados nas rerrolagens de Prontidão",
+        hint: "Ativa ou desativa a animação do Dice So Nice nos dados rerrolados por Prontidão. Desativar a animação não impede a rerrolagem nem altera seu resultado.",
         default: true,
       },
       {
