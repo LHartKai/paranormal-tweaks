@@ -19,7 +19,7 @@ It runs alongside it and uses Foundry hooks and narrowly-scoped compatibility ad
 
 The GM can open **Configurar funcionalidades** in the module settings. The window groups independent world-level switches into three tabs:
 
-- **Efeitos Visuais:** Blind Roll with Ghost Dice for injury/trauma/nonlethal rolls; the duplicate-animation fix for hideout tests.
+- **Efeitos Visuais:** Blind Roll with Ghost Dice for injury/trauma/nonlethal rolls; the duplicate-animation fix for hideout tests; and Prontidão Visual Clarity for animated, correctly ordered re-rolls and clearly labeled cards.
 - **Efeitos Sonoros:** delay the critical-success bell and critical-failure/disaster sound until Dice So Nice completes. This controls timing only; the OP2 sound settings still determine whether sounds play.
 - **Tweaks:** OP2 form layout normalization, PV/PD bar dragging, preservation of original creature names in action scenes, DT Controlada pelo Mestre, and Token Action HUD integration.
 
@@ -121,6 +121,12 @@ The module listens to Foundry's `preCreateChatMessage` hook. It adds the officia
 
 The hook changes the pending message with Foundry's `updateSource` API. It does not replace
 `ChatMessage.create`, patch `Roll`, change the system's functions, or suppress unrelated rolls.
+
+### Prontidão Visual Clarity
+
+The world-level **Prontidão Visual Clarity** switch is available under **Configurações do Paranormal Tweaks → Efeitos Visuais**. When a player uses Prontidão in the OP2 post-roll dialog, the module animates the replacement die through Dice So Nice and waits for that animation promise to finish before updating the visible OP2 roll result. The post-roll dialog and the eventual chat card therefore use the same completed result.
+
+After a successful re-roll, the original test title receives the localized **- PRONTIDÃO** suffix (for example, **ANIMAIS - PRONTIDÃO**). The suffix is added only once and does not replace the original test name. When Dice So Nice is not installed or active, the system's native re-roll is preserved and the card is still labeled. Disabling the feature restores the native re-roll and leaves the card title unchanged.
 
 ## Development
 
