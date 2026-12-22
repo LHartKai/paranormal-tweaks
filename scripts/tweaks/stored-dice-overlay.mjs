@@ -42,7 +42,7 @@ export function storedDiceFromActor(actor) {
 
 /** Prefer the first integer found in the OP2 label; otherwise show the die size. */
 export function storedDieDisplayValue({ dado, rotulo }) {
-  const labelNumber = String(rotulo ?? "").match(/\\d+/)?.[0];
+  const labelNumber = String(rotulo ?? "").match(/\d+/)?.[0];
   return labelNumber ?? String(dado ?? "").replace(/^d/i, "");
 }
 
