@@ -75,6 +75,6 @@ test("closing a sheet cancels the active drag and removes all document listeners
     ["pointercancel", true],
   ]);
   assert.deepEqual(classesRemoved, [["op2-tracos--arrastando"]]);
-  assert.deepEqual(restored, [7]);
+  assert.deepEqual(restored, ["7"]);
 });
 
