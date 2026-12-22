@@ -7,6 +7,8 @@ import {
   storedDieDisplayValue,
   storedDiceOverlayPosition,
   isStoredDiceRemovalHotkeyPressed,
+  hasConfiguredStoredDiceRemovalHotkey,
+  canRemoveStoredDie,
   registerStoredDiceRemovalHotkey,
   removeStoredDieFromActor,
 } from "../scripts/tweaks/stored-dice-overlay.mjs";
@@ -226,4 +228,26 @@ test("resolves a clicked bonus entry if its array index shifted before the click
 
   assert.equal(await removeStoredDieFromActor(actor, { dado: "d8", rotulo: "Plano", index: 0 }), true);
   assert.deepEqual(actor.system.estado.bonus, [{ dado: "d4", rotulo: "Outro" }]);
+});
+
+
+test("a configured hotkey requires the user to hold it before a die is clickable", () => {
+  const actor = { type: "personagem", isOwner: true };
+  const keybindings = { get: () => [{ key: "AltLeft", logicalKey: "Alt" }] };
+
+  assert.equal(hasConfiguredStoredDiceRemovalHotkey(keybindings), true);
+  assert.equal(canRemoveStoredDie(actor, { keybindings, hotkeyPressed: false }), false);
+  assert.equal(canRemoveStoredDie(actor, { keybindings, hotkeyPressed: true }), true);
+});
+
+test("an empty or unavailable hotkey configuration makes a direct click remove the die", () => {
+  const actor = { type: "personagem", isOwner: true };
+  assert.equal(hasConfiguredStoredDiceRemovalHotkey({ get: () => [] }), false);
+  assert.equal(canRemoveStoredDie(actor, { keybindings: { get: () => [] } }), true);
+  assert.equal(canRemoveStoredDie(actor, { keybindings: null }), true);
+});
+
+test("a non-owner never gets a clickable stored-die cursor", () => {
+  const actor = { type: "personagem", isOwner: false };
+  assert.equal(canRemoveStoredDie(actor, { keybindings: { get: () => [] } }), false);
 });

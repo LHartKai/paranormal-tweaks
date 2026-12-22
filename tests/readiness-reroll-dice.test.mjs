@@ -1,0 +1,108 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  installReadinessRerollDiceAnimation,
+} from "../scripts/tweaks/readiness-reroll-dice.mjs";
+
+test("Prontidão waits for Dice So Nice before updating the visible OP2 roll result", async () => {
+  const oldGame = globalThis.game;
+  const oldRoll = globalThis.Roll;
+  const sequence = [];
+  let releaseAnimation;
+  class ReplacementRoll {
+    constructor(formula) {
+      this.formula = formula;
+      this.total = 7;
+    }
+    async evaluate() {
+      sequence.push("evaluate");
+      return this;
+    }
+  }
+  class MockOP2Roll {
+    constructor() {
+      this.dice = [{ faces: 8, results: [{ result: 2 }] }];
+      this._total = 2;
+    }
+    get resultado() {
+      return { total: this.dice[0].results[0].result };
+    }
+  }
+  MockOP2Roll.prototype.rerrolarDado = async function originalReroll(index) {
+    const roll = await new ReplacementRoll(`1d${this.dice[index].faces}`).evaluate();
+    this.dice[index].results[0].result = roll.total;
+    this._total = this.resultado.total;
+    return this;
+  };
+
+  globalThis.game = {
+    system: { id: "ordem-paranormal-2e" },
+    user: { id: "player" },
+    dice3d: {
+      showForRoll: async (roll, user, synchronize) => {
+        sequence.push("animation-start");
+        assert.equal(roll.formula, "1d8");
+        assert.equal(user.id, "player");
+        assert.equal(synchronize, true);
+        await new Promise((resolve) => { releaseAnimation = resolve; });
+        sequence.push("animation-end");
+      },
+    },
+  };
+  globalThis.Roll = ReplacementRoll;
+
+  try {
+    assert.equal(installReadinessRerollDiceAnimation(MockOP2Roll), true);
+    const roll = new MockOP2Roll();
+    const pending = roll.rerrolarDado(0);
+
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(roll.dice[0].results[0].result, 2, "the original result must remain until the animation finishes");
+    assert.deepEqual(sequence, ["evaluate", "animation-start"]);
+
+    releaseAnimation();
+    await pending;
+    assert.equal(roll.dice[0].results[0].result, 7);
+    assert.equal(roll._total, 7);
+    assert.deepEqual(sequence, ["evaluate", "animation-start", "animation-end"]);
+  } finally {
+    if (oldGame === undefined) delete globalThis.game;
+    else globalThis.game = oldGame;
+    if (oldRoll === undefined) delete globalThis.Roll;
+    else globalThis.Roll = oldRoll;
+  }
+});
+
+test("Prontidão still updates the result when Dice So Nice is unavailable", async () => {
+  const oldGame = globalThis.game;
+  const oldRoll = globalThis.Roll;
+  class ReplacementRoll {
+    constructor() { this.total = 5; }
+    async evaluate() { return this; }
+  }
+  class MockOP2Roll {
+    constructor() {
+      this.dice = [{ faces: 6, results: [{ result: 1 }] }];
+      this._total = 1;
+    }
+    get resultado() { return { total: this.dice[0].results[0].result }; }
+  }
+  MockOP2Roll.prototype.rerrolarDado = async function originalReroll() {
+    throw new Error("original method should be replaced");
+  };
+
+  globalThis.game = { system: { id: "ordem-paranormal-2e" } };
+  globalThis.Roll = ReplacementRoll;
+  try {
+    assert.equal(installReadinessRerollDiceAnimation(MockOP2Roll), true);
+    const roll = new MockOP2Roll();
+    await roll.rerrolarDado(0);
+    assert.equal(roll.dice[0].results[0].result, 5);
+  } finally {
+    if (oldGame === undefined) delete globalThis.game;
+    else globalThis.game = oldGame;
+    if (oldRoll === undefined) delete globalThis.Roll;
+    else globalThis.Roll = oldRoll;
+  }
+});

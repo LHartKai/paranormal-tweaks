@@ -22,8 +22,43 @@ export function isStoredDiceRemovalHotkeyPressed() {
   return storedDiceRemovalHotkeyPressed;
 }
 
+/** A cleared keybinding means direct clicks are the removal gesture. */
+export function hasConfiguredStoredDiceRemovalHotkey(keybindings = globalThis.game?.keybindings) {
+  if (typeof keybindings?.get !== "function") return false;
+  try {
+    const bindings = keybindings.get(MODULE_ID, STORED_DICE_REMOVAL_ACTION);
+    return Array.isArray(bindings) && bindings.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether this user's pointer click should remove a stored die right now. */
+export function canRemoveStoredDie(actor, {
+  keybindings = globalThis.game?.keybindings,
+  hotkeyPressed = storedDiceRemovalHotkeyPressed,
+} = {}) {
+  if (actor?.type !== "personagem" || actor.isOwner !== true) return false;
+  return !hasConfiguredStoredDiceRemovalHotkey(keybindings) || hotkeyPressed === true;
+}
+
 function setStoredDiceRemovalHotkeyPressed(pressed) {
   storedDiceRemovalHotkeyPressed = pressed === true;
+  refreshStoredDiceRemovalCursors();
+}
+
+function updateStoredDieBadgeCursor(badge, actor) {
+  badge.cursor = canRemoveStoredDie(actor) ? "pointer" : "default";
+}
+
+function refreshStoredDiceRemovalCursors() {
+  for (const token of globalThis.canvas?.tokens?.placeables ?? []) {
+    const overlay = token?.[STORED_DICE_OVERLAY_KEY];
+    if (!overlay) continue;
+    for (const badge of overlay.children ?? []) {
+      updateStoredDieBadgeCursor(badge, token.actor);
+    }
+  }
 }
 
 /**
@@ -274,14 +309,16 @@ function colorNumber(color) {
 function makeStoredDieBadge(die, index, color, size, actor) {
   const badge = new globalThis.PIXI.Container();
   badge.eventMode = actor?.isOwner === true ? "static" : "none";
-  badge.cursor = actor?.isOwner === true ? "pointer" : "default";
   badge.position.set(index * (size + 3), 0);
   badge.name = die.rotulo || die.dado;
-  badge._ptStoredDie = { dado: die.dado, rotulo: die.rotulo, index: die.index };
+  badge._ptStoredDie = { dado: die.dado, rotulo: die.rotulo, index };
+  updateStoredDieBadgeCursor(badge, actor);
+  badge.on("pointerover", () => updateStoredDieBadgeCursor(badge, actor));
+  badge.on("pointerout", () => updateStoredDieBadgeCursor(badge, actor));
 
   if (actor?.isOwner === true) {
     badge.on("pointertap", (event) => {
-      if (!isStoredDiceRemovalHotkeyPressed()) return;
+      if (!canRemoveStoredDie(actor)) return;
       const nativeEvent = event?.nativeEvent ?? event?.originalEvent ?? event?.data?.originalEvent;
       const button = nativeEvent?.button ?? event?.button ?? 0;
       if (button !== 0) return;
@@ -392,6 +429,9 @@ export function refreshStoredDiceOverlayPosition(token) {
   // is owned by Foundry; changing child indices during refresh can trigger a
   // repeated render/sort cycle and interfere with camera initialization.
   overlay.zIndex = 10000;
+  for (const badge of overlay.children ?? []) {
+    updateStoredDieBadgeCursor(badge, token.actor);
+  }
   return true;
 }
 

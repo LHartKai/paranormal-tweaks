@@ -43,6 +43,13 @@ On editable Ordem Paranormal 2 character and NPC sheets, PV and PD keep their ex
 
 On editable Ordem Paranormal 2 character and NPC sheets, the current PV and PD fields also accept signed adjustments. Entering `+5` adds five to the resource's current value; entering `-5` subtracts five. The adjustment is calculated from the latest stored value, then the field returns to displaying the resulting total. Unsigned numbers continue to set an exact value, and maximum PV/PD fields are unchanged. The feature can be disabled independently in **Tweaks**.
 
+### Prontidão: animate re-rolled dice
+
+The module adapts the system's native `OP2Roll.rerrolarDado` method so a Prontidão re-roll is
+shown through Dice So Nice. The replacement result is applied to the visible test only after
+the Dice So Nice animation promise completes. If Dice So Nice is unavailable or reports an
+error, the native result flow continues without blocking the test.
+
 ### Stored bonus dice below tokens
 
 The **Exibir dados guardados abaixo dos Tokens** visual feature reads the character's native
@@ -50,9 +57,10 @@ The **Exibir dados guardados abaixo dos Tokens** visual feature reads the charac
 Die shape and typography follow the system's `.op2-dado` styling; the row stays centered
 below the token as it moves or changes size. The system remains the only source of truth:
 this feature does not add, remove, consume, roll, or persist dice, and it does not change
-the character sheet or test behavior. Owners can remove an individual stored die by holding
-the configurable **Remover dado guardado** key and clicking its overlay badge. The default is
-Left Alt; rebind it in Foundry's **Configure Controls** panel. The feature can be disabled
+the character sheet or test behavior. Owners can remove an individual stored die by clicking its overlay badge while holding the
+configurable **Remover dado guardado** key (Left Alt by default). Rebind it in Foundry's
+**Configure Controls** panel. Clearing that keybinding makes any direct click remove a die;
+the pointer changes to a clickable cursor only when the current gesture can remove it. The feature can be disabled
 independently in the **Efeitos Visuais** tab.
 ### OP2 form layout
 
