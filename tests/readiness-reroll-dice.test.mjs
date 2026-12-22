@@ -143,6 +143,7 @@ test("the Prontidão chat label can be disabled without disabling the re-roll", 
       this.dice = [{ faces: 6, results: [{ result: 2 }] }];
       this.options = { rotulo: "ANIMAIS" };
     }
+    async rerrolarDado() { return this; }
     get resultado() { return { total: this.dice[0].results[0].result }; }
   }
 
