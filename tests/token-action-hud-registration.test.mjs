@@ -23,6 +23,47 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
   };
 
   let hudEnabled = true;
+  let renderedResourceTemplate = false;
+  let createdChatMessage = null;
+  let appliedModeArgumentCount = null;
+  let legacyRollModeReads = 0;
+
+  globalThis.foundry = {
+    applications: {
+      api: {},
+      ux: {
+        TextEditor: {
+          implementation: {
+            async enrichHTML(content) {
+              return "<p>" + content + "</p>";
+            },
+          },
+        },
+      },
+      handlebars: {
+        async renderTemplate(path, data) {
+          assert.equal(path, "systems/ordem-paranormal-2e/templates/chat/recurso.hbs");
+          assert.equal(data.itemNome, "Lanterna");
+          renderedResourceTemplate = true;
+          return '<div class="op2-card__acoes" data-op2-gm></div>';
+        },
+      },
+    },
+  };
+  globalThis.ChatMessage = {
+    applyMode(data) {
+      appliedModeArgumentCount = arguments.length;
+      return data;
+    },
+    getSpeaker() {
+      return {};
+    },
+    async create(data) {
+      createdChatMessage = data;
+      return data;
+    },
+  };
+
   class BaseSystemManager {}
   class BaseActionHandler {
     addActions(actions, group) {
@@ -37,9 +78,11 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
     i18n: { localize: (_key) => _key },
     settings: { get: (namespace, key) => {
       if (namespace === "paranormal-tweaks" && key === "enableTokenActionHud") return hudEnabled;
+      if (namespace === "core" && key === "rollMode") legacyRollModeReads += 1;
       if (key === "modo") return "moderno";
       return false;
     } },
+    user: { id: "user-1", isGM: false },
     op2: { rolarTeste() {}, usarHabilidadeOuItem() {}, atacar() {} },
   };
   globalThis.CONFIG = { OP2: { PERICIAS: { atletismo: { atributo: "fisico" } } } };
@@ -114,7 +157,65 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
       ["investigation-help", "investigation-recap", "investigation-share"],
     );
     assert.ok(manager.getRollHandler("core") instanceof BaseRollHandler);
-    assert.equal(persistentHooks.get("renderChatMessage")?.length, 1);
+    const renderChatMessageHook = persistentHooks.get("renderChatMessageHTML")?.[0];
+    assert.equal(typeof renderChatMessageHook, "function");
+
+    // Foundry v13+ supplies a plain HTMLElement, not a jQuery collection.
+    const attachedListeners = [];
+    const resourceButton = {
+      hidden: true,
+      disabled: false,
+      textContent: "Usar",
+      addEventListener(type, callback) {
+        attachedListeners.push({ type, callback });
+      },
+      remove() {
+        this.removed = true;
+      },
+    };
+    const htmlElement = {
+      querySelector(selector) {
+        assert.equal(selector, "[data-pt-use-resource]");
+        return resourceButton;
+      },
+    };
+    renderChatMessageHook({
+      author: { id: "user-1" },
+      flags: {
+        "paranormal-tweaks": {
+          tokenActionHudResource: true,
+          actorUuid: "Actor.actor-1",
+        },
+      },
+    }, htmlElement);
+    assert.equal(resourceButton.hidden, false);
+    assert.equal(attachedListeners.some((listener) => listener.type === "click"), true);
+
+    // Exercise resource-card creation: the V14+ APIs must be used without
+    // touching the deprecated global renderTemplate or the legacy rollMode key.
+    const resourceItem = {
+      id: "item-1",
+      type: "equipamento",
+      name: "Lanterna",
+      system: { descricao: "Uma lanterna." },
+    };
+    const resourceItems = [resourceItem];
+    resourceItems.get = (id) => resourceItems.find((item) => item.id === id);
+    const resourceActor = {
+      ...actor,
+      id: "actor-1",
+      uuid: "Actor.actor-1",
+      name: "Personagem de teste",
+      items: resourceItems,
+    };
+    const resourceActionHandler = manager.getActionHandler();
+    resourceActionHandler.actor = resourceActor;
+    resourceActionHandler.action = { system: { kind: "chat-item", itemId: "item-1" } };
+    await resourceActionHandler.handleActionClick({}, {});
+    assert.equal(renderedResourceTemplate, true);
+    assert.equal(createdChatMessage.flags["paranormal-tweaks"].tokenActionHudResource, true);
+    assert.equal(appliedModeArgumentCount, 1);
+    assert.equal(legacyRollModeReads, 0);
 
     hudEnabled = false;
     const disabledHandler = manager.getActionHandler();
@@ -125,5 +226,7 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
     delete globalThis.Hooks;
     delete globalThis.game;
     delete globalThis.CONFIG;
+    delete globalThis.foundry;
+    delete globalThis.ChatMessage;
   }
 });
