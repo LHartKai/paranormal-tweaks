@@ -83,14 +83,33 @@ function clearPreview(drag) {
   previewResourceValue(drag, drag.startValue);
 }
 
-function stopTracking(state) {
+function stopTracking(state, documentRef = globalThis.document) {
   if (!state.drag) return null;
   const drag = state.drag;
-  document.removeEventListener("pointermove", drag.onMove, true);
-  document.removeEventListener("pointerup", drag.onUp, true);
-  document.removeEventListener("pointercancel", drag.onCancel, true);
+  documentRef?.removeEventListener?.("pointermove", drag.onMove, true);
+  documentRef?.removeEventListener?.("pointerup", drag.onUp, true);
+  documentRef?.removeEventListener?.("pointercancel", drag.onCancel, true);
   state.drag = null;
   return drag;
+}
+
+/** Cancel a drag and all document-level listeners without committing its preview. */
+export function cancelResourceDragState(state, documentRef = globalThis.document) {
+  if (!state) return false;
+  let cancelled = false;
+  const drag = stopTracking(state, documentRef);
+  if (drag) {
+    drag.bar?.classList?.remove("op2-tracos--arrastando");
+    if (drag.dragging) clearPreview(drag);
+    cancelled = true;
+  }
+  if (state.suppressTimer !== null && state.suppressTimer !== undefined) {
+    globalThis.clearTimeout(state.suppressTimer);
+    state.suppressTimer = null;
+    cancelled = true;
+  }
+  state.suppressNextClick = false;
+  return cancelled;
 }
 
 function attachDragListeners(state, drag) {
@@ -256,13 +275,7 @@ function refreshResourceBarDrag(enabled) {
       continue;
     }
     const state = activeStates.get(element);
-    if (!enabled && state?.drag) {
-      const cancelled = stopTracking(state);
-      if (cancelled) {
-        cancelled.bar.classList.remove("op2-tracos--arrastando");
-        if (cancelled.dragging) clearPreview(cancelled);
-      }
-    }
+    if (!enabled && state) cancelResourceDragState(state);
     updateResourceBarDragAppearance(element, enabled);
   }
 
@@ -282,6 +295,11 @@ export function registerResourceBarDrag() {
   });
   Hooks.on("closeApplication", (application) => {
     const element = application?.element?.[0] ?? application?.element;
-    if (element) activeElements.delete(element);
+    if (!element) return;
+    const state = activeStates.get(element);
+    if (state) cancelResourceDragState(state);
+    updateResourceBarDragAppearance(element, false);
+    activeElements.delete(element);
+    activeStates.delete(element);
   });
 }
