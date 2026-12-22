@@ -386,6 +386,8 @@ export function registerStoredDiceOverlay() {
   });
   Hooks.on("destroyToken", (token) => removeStoredDiceOverlay(token));
   Hooks.on("canvasReady", () => refreshStoredDiceOverlays(null, { repositionOnly: true }));
+  // Vision/fog updates can change Token#isVisible without rebuilding the Token.
+  Hooks.on("visibilityRefresh", () => refreshStoredDiceOverlays(null, { repositionOnly: true }));
   Hooks.on("updateActor", (actor, changes) => {
     if (!isFeatureEnabled(STORED_DICE_FEATURE) || !hasStoredDiceChange(changes)) return;
     refreshStoredDiceOverlays(actor);
