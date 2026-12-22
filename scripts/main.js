@@ -39,8 +39,8 @@ function isDiceSoNiceActive() {
 }
 
 /**
- * This adapter uses only public Foundry hooks and the system's exposed API.
- * It does not wrap ChatMessage.create, Roll.evaluate, or any system function.
+ * The hideout adapter below uses only public Foundry hooks and the system's
+ * exposed API. It does not wrap ChatMessage.create, Roll.evaluate, or system functions.
  */
 Hooks.once("ready", () => {
   if (!isTargetSystem()) return;
