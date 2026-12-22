@@ -7,6 +7,7 @@ import { registerOp2FormLayoutFix } from "./tweaks/op2-form-layout.mjs";
 import { registerResourceBarDrag } from "./tweaks/resource-bar-drag.mjs";
 import { registerActionSceneOriginalNames } from "./tweaks/action-scene-original-names.mjs";
 import { registerDeferredCriticalSounds } from "./tweaks/deferred-critical-sounds.mjs";
+import { registerReadinessVisualClarity } from "./tweaks/readiness-visual-clarity.mjs";
 import { isFeatureEnabled } from "./tweaks/module-settings.mjs";
 import {
   isHideoutVigiliaCard,
@@ -23,6 +24,7 @@ Hooks.once("init", registerOp2FormLayoutFix);
 Hooks.once("init", registerResourceBarDrag);
 Hooks.once("init", registerActionSceneOriginalNames);
 Hooks.once("init", registerDeferredCriticalSounds);
+Hooks.once("init", registerReadinessVisualClarity);
 Hooks.once("init", registerParanormalTweaksSettings);
 Hooks.once("init", registerBlindFallTableRolls);
 Hooks.once("init", registerMasterControlledDt);
