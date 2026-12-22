@@ -130,18 +130,27 @@ test("socket receiver verifies the active GM signature and renders only the addr
   const dice3d = { showForRoll: (...args) => { calls.push(args); return Promise.resolve(true); } };
   const rollClass = { fromData: (data) => makeRoll(data.formula) };
 
+  const gmNonceCache = new Set();
+  const playerNonceCache = new Set();
   assert.equal(await receiveBlindRollAnimation(payload, {
-    localUser: gm, users, dice3d, rollClass, publicKey,
+    localUser: gm, users, dice3d, rollClass, publicKey, nonceCache: gmNonceCache,
   }), true);
   assert.equal(await receiveBlindRollAnimation(payload, {
-    localUser: player, users, dice3d, rollClass, publicKey,
-  }), false, "a signed packet can be consumed only once per client");
-  assert.equal(await receiveBlindRollAnimation(await signedPayload({ author, users }).then((x) => x.payload), {
+    localUser: player, users, dice3d, rollClass, publicKey, nonceCache: playerNonceCache,
+  }), true, "each connected client has its own replay cache");
+  assert.equal(await receiveBlindRollAnimation(payload, {
+    localUser: player, users, dice3d, rollClass, publicKey, nonceCache: playerNonceCache,
+  }), false, "a signed packet cannot replay twice on one client");
+  const outsiderNonceCache = new Set();
+  assert.equal(await receiveBlindRollAnimation(payload, {
     localUser: { id: "outsider", isGM: false }, users, dice3d, rollClass, publicKey,
+    nonceCache: outsiderNonceCache,
   }), false);
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
   assert.deepEqual(calls[0][7], { ghost: false, secret: false });
+  assert.deepEqual(calls[1][7], { ghost: true, secret: false });
   assert.equal(calls[0][2], false);
+  assert.equal(calls[1][2], false);
 });
 
 test("a forged signature, an altered recipient list, and stale packets are rejected", async () => {
