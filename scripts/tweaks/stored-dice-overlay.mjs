@@ -175,8 +175,8 @@ function dieStyle(die, size) {
 }
 
 function playerColor(actor) {
-  const ownerLevel = CONST.DOCUMENT_OWNERSHIP_LEVELS?.OWNER ?? 3;
-  const users = Array.from(game.users ?? []);
+  const ownerLevel = globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.OWNER ?? 3;
+  const users = Array.from(globalThis.game?.users ?? []);
   const owner = users.find((user) => {
     if (user.isGM || typeof actor?.testUserPermission !== "function") return false;
     try {
@@ -217,7 +217,7 @@ function makeStoredDieBadge(die, index, color, size) {
     fill: "#ffffff",
     align: "center",
   });
-  const resolution = Number(canvas?.app?.renderer?.resolution) || 1;
+  const resolution = Number(globalThis.canvas?.app?.renderer?.resolution) || 1;
   label.resolution = Math.max(3, Math.ceil(resolution * 2));
   label.roundPixels = false;
   label.updateText?.();
@@ -240,7 +240,7 @@ function removeStoredDiceOverlay(token) {
 }
 
 function tokenDimensions(token) {
-  const gridSize = Number(canvas?.grid?.size) || 100;
+  const gridSize = Number(globalThis.canvas?.grid?.size) || 100;
   return {
     width: Number(token?.w) || (Number(token?.document?.width) || 1) * gridSize,
     height: Number(token?.h) || (Number(token?.document?.height) || 1) * gridSize,
@@ -249,7 +249,7 @@ function tokenDimensions(token) {
 
 export function refreshStoredDiceOverlayPosition(token) {
   const overlay = token?.[STORED_DICE_OVERLAY_KEY];
-  const layer = canvas?.tokens;
+  const layer = globalThis.canvas?.tokens;
   if (!overlay || !layer?.addChild || !token?.getGlobalPosition) return false;
 
   const dice = storedDiceFromActor(token.actor);
@@ -286,14 +286,14 @@ export function refreshStoredDiceOverlayPosition(token) {
 export function renderStoredDiceOverlay(token) {
   removeStoredDiceOverlay(token);
   const actor = token?.actor;
-  if (!actor || game?.system?.id !== SYSTEM_ID || !isFeatureEnabled(STORED_DICE_FEATURE)) return false;
+  if (!actor || globalThis.game?.system?.id !== SYSTEM_ID || !isFeatureEnabled(STORED_DICE_FEATURE)) return false;
   const dice = storedDiceFromActor(actor);
-  if (!dice.length || !globalThis.PIXI || !canvas?.tokens?.addChild) return false;
+  if (!dice.length || !globalThis.PIXI || !globalThis.canvas?.tokens?.addChild) return false;
 
   try {
     const size = baseDieSize();
     const color = playerColor(actor);
-    const overlay = new PIXI.Container();
+    const overlay = new globalThis.PIXI.Container();
     overlay.name = "pt-stored-dice-overlay";
     overlay.eventMode = "passive";
     overlay.interactiveChildren = false;
@@ -302,7 +302,7 @@ export function renderStoredDiceOverlay(token) {
       overlay.addChild(makeStoredDieBadge(die, index, color, size));
     });
 
-    canvas.tokens.addChild(overlay);
+    globalThis.canvas.tokens.addChild(overlay);
     token[STORED_DICE_OVERLAY_KEY] = overlay;
     refreshStoredDiceOverlayPosition(token);
     return true;
@@ -327,7 +327,7 @@ function tokenRepresentsActor(token, actor) {
 }
 
 export function refreshStoredDiceOverlays(actor = null, { repositionOnly = false } = {}) {
-  for (const token of canvas?.tokens?.placeables ?? []) {
+  for (const token of globalThis.canvas?.tokens?.placeables ?? []) {
     if (actor && !tokenRepresentsActor(token, actor)) continue;
     if (repositionOnly && token?.[STORED_DICE_OVERLAY_KEY]) {
       refreshStoredDiceOverlayPosition(token);
@@ -338,7 +338,7 @@ export function refreshStoredDiceOverlays(actor = null, { repositionOnly = false
 }
 
 export function registerStoredDiceOverlay() {
-  if (game?.system?.id !== SYSTEM_ID) return false;
+  if (globalThis.game?.system?.id !== SYSTEM_ID) return false;
 
   Hooks.on("drawToken", (token) => renderStoredDiceOverlay(token));
   Hooks.on("refreshToken", (token) => {
@@ -355,7 +355,7 @@ export function registerStoredDiceOverlay() {
     if (feature !== STORED_DICE_FEATURE) return;
     if (enabled) refreshStoredDiceOverlays();
     else {
-      for (const token of canvas?.tokens?.placeables ?? []) removeStoredDiceOverlay(token);
+      for (const token of globalThis.canvas?.tokens?.placeables ?? []) removeStoredDiceOverlay(token);
     }
   });
   return true;
