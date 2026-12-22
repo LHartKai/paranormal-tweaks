@@ -37,7 +37,9 @@ const FALLBACK_CONDITIONS = [
 ];
 
 const effectSnapshots = new Map();
-const actorQueues = new Map();\nlet lastKnownConditionMappings = null;\nlet lastKnownStateMappings = null;
+const actorQueues = new Map();
+let lastKnownConditionMappings = null;
+let lastKnownStateMappings = null;
 
 function isTargetSystem() {
   return game.system?.id === SYSTEM_ID;
