@@ -111,6 +111,50 @@ test("Prontidão still updates the result when Dice So Nice is unavailable", asy
 });
 
 
+test("disabling the Prontidão animation preserves the native re-roll and its chat label", async () => {
+  const oldGame = globalThis.game;
+  const sequence = [];
+  class MockOP2Roll {
+    constructor() {
+      this.dice = [{ faces: 10, results: [{ result: 3 }] }];
+      this.options = { rotulo: "ANIMAIS" };
+      this._total = 3;
+    }
+    get resultado() { return { total: this.dice[0].results[0].result }; }
+    async rerrolarDado(index) {
+      sequence.push("native-reroll");
+      this.dice[index].results[0].result = 8;
+      this._total = this.resultado.total;
+      return this;
+    }
+  }
+
+  globalThis.game = {
+    system: { id: "ordem-paranormal-2e" },
+    settings: {
+      get: (_module, key) => key === "readinessRerollAnimation" ? false : true,
+    },
+    dice3d: {
+      showForRoll: async () => sequence.push("animation"),
+    },
+    i18n: { localize: () => "Prontidão", lang: "pt-BR" },
+  };
+
+  try {
+    assert.equal(installReadinessRerollDiceAnimation(MockOP2Roll), true);
+    const roll = new MockOP2Roll();
+    await roll.rerrolarDado(0);
+
+    assert.deepEqual(sequence, ["native-reroll"], "Dice So Nice must not animate when the toggle is off");
+    assert.equal(roll.dice[0].results[0].result, 8);
+    assert.equal(roll._total, 8);
+    assert.equal(roll.options.rotulo, "ANIMAIS - PRONTIDÃO", "the independent chat label remains enabled");
+  } finally {
+    if (oldGame === undefined) delete globalThis.game;
+    else globalThis.game = oldGame;
+  }
+});
+
 test("appends the Prontidão label once without replacing the original roll title", () => {
   const roll = { options: { rotulo: "ANIMAIS" } };
   assert.equal(appendReadinessLabel(roll), true);
