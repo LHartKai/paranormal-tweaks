@@ -208,10 +208,10 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
       name: "Personagem de teste",
       items: resourceItems,
     };
-    const resourceActionHandler = manager.getActionHandler();
-    resourceActionHandler.actor = resourceActor;
-    resourceActionHandler.action = { system: { kind: "chat-item", itemId: "item-1" } };
-    await resourceActionHandler.handleActionClick({}, {});
+    const resourceRollHandler = manager.getRollHandler("core");
+    resourceRollHandler.actor = resourceActor;
+    resourceRollHandler.action = { system: { kind: "chat-item", itemId: "item-1" } };
+    await resourceRollHandler.handleActionClick({}, {});
     assert.equal(renderedResourceTemplate, true);
     assert.equal(createdChatMessage.flags["paranormal-tweaks"].tokenActionHudResource, true);
     assert.equal(appliedModeArgumentCount, 1);
