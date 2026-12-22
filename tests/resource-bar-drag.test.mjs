@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   RESOURCE_DRAG_HIT_RADIUS,
   RESOURCE_DRAG_THRESHOLD,
+  cancelResourceDragState,
   resourceValueAtPosition,
 } from "../scripts/tweaks/resource-bar-drag.mjs";
 
