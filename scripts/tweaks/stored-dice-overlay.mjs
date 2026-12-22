@@ -76,7 +76,7 @@ export function storedDiceOverlayPosition({
 }
 
 function createDiceProbe(die = "d4") {
-  const holder = document.createElement("div");
+  const holder = globalThis.document.createElement("div");
   holder.className = "op2";
   Object.assign(holder.style, {
     position: "absolute",
@@ -86,11 +86,11 @@ function createDiceProbe(die = "d4") {
     pointerEvents: "none",
     margin: "0",
   });
-  const probe = document.createElement("span");
+  const probe = globalThis.document.createElement("span");
   probe.className = "op2-dado op2-dado--" + die;
   probe.textContent = die.slice(1);
   holder.append(probe);
-  (document.querySelector(".op2") ?? document.body).append(holder);
+  (globalThis.document.querySelector(".op2") ?? globalThis.document.body).append(holder);
   return { holder, probe };
 }
 
@@ -100,7 +100,7 @@ function baseDieSize() {
   let size = 24;
   try {
     context = createDiceProbe("d4");
-    const style = getComputedStyle(context.probe);
+    const style = globalThis.getComputedStyle(context.probe);
     const rect = context.probe.getBoundingClientRect();
     size = rect.width || Number.parseFloat(style.width) || 24;
   } catch (error) {
@@ -144,7 +144,7 @@ function dieStyle(die, size) {
   let context = null;
   try {
     context = createDiceProbe(die);
-    const computed = getComputedStyle(context.probe);
+    const computed = globalThis.getComputedStyle(context.probe);
     const rect = context.probe.getBoundingClientRect();
     const baseWidth = rect.width || Number.parseFloat(computed.width) || 24;
     const scale = size / baseWidth;
@@ -196,12 +196,12 @@ function colorNumber(color) {
 }
 
 function makeStoredDieBadge(die, index, color, size) {
-  const badge = new PIXI.Container();
+  const badge = new globalThis.PIXI.Container();
   badge.eventMode = "none";
   badge.position.set(index * (size + 3), 0);
   badge.name = die.rotulo || die.dado;
 
-  const GraphicsClass = PIXI.LegacyGraphics ?? PIXI.Graphics;
+  const GraphicsClass = globalThis.PIXI.LegacyGraphics ?? globalThis.PIXI.Graphics;
   const shape = new GraphicsClass();
   const style = dieStyle(die.dado, size);
   shape.beginFill(colorNumber(color), 1);
@@ -210,7 +210,7 @@ function makeStoredDieBadge(die, index, color, size) {
   shape.endFill();
   badge.addChild(shape);
 
-  const label = new PIXI.Text(die.dado.slice(1), {
+  const label = new globalThis.PIXI.Text(die.dado.slice(1), {
     fontFamily: style.fontFamily,
     fontSize: style.fontSize,
     fontWeight: style.fontWeight,
