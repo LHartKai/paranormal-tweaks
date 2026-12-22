@@ -120,6 +120,7 @@ test("feature lookup preserves existing defaults and respects each explicit worl
       deferredCriticalSounds: false,
       op2FormLayout: true,
       resourceBarDrag: false,
+      resourceValueAdjustment: false,
       actionSceneOriginalNames: true,
       enableTokenActionHud: false,
       masterControlledDt: true,
@@ -132,6 +133,7 @@ test("feature lookup preserves existing defaults and respects each explicit worl
     assert.equal(isFeatureEnabled("deferredCriticalSounds"), false);
     assert.equal(isFeatureEnabled("op2FormLayout"), true);
     assert.equal(isFeatureEnabled("resourceBarDrag"), false);
+    assert.equal(isFeatureEnabled("resourceValueAdjustment"), false);
     assert.equal(isFeatureEnabled("actionSceneOriginalNames"), true);
     assert.equal(isFeatureEnabled("tokenActionHud"), false);
     assert.equal(isFeatureEnabled("masterControlledDt"), true);
