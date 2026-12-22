@@ -315,8 +315,7 @@ function OP2SystemManagerFactory(coreApi) {
         }
 
         case "store-bonus-die": {
-          const currentBonus = actor.system.estado?.bonus;
-          if (!Array.isArray(currentBonus)) return;
+          if (!Array.isArray(actor.system.estado?.bonus)) return;
 
           const bonus = await foundry.applications.api.DialogV2.prompt({
             window: { title: localize("OP2.Condicao2.PorDado", "Guardar Dado") },
@@ -334,6 +333,8 @@ function OP2SystemManagerFactory(coreApi) {
           });
           if (!bonus) return;
 
+          const currentBonus = actor.system.estado?.bonus;
+          if (!Array.isArray(currentBonus)) return;
           await actor.update({ "system.estado.bonus": [...currentBonus, bonus] });
           return;
         }
