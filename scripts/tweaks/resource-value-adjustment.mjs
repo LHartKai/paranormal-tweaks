@@ -170,13 +170,14 @@ function onResourceFieldChange(state, event) {
 }
 
 function activateState(state) {
-  if (state.enabled) return;
   const inputs = [...(state.element.querySelectorAll?.(RESOURCE_VALUE_INPUT_SELECTOR) ?? [])];
   if (inputs.length === 0) return;
 
   for (const input of inputs) enableRelativeTextInput(input, state);
-  state.element.addEventListener("change", state.onChange, true);
-  state.element.addEventListener("keydown", state.onKeydown, true);
+  if (!state.enabled) {
+    state.element.addEventListener("change", state.onChange, true);
+    state.element.addEventListener("keydown", state.onKeydown, true);
+  }
   state.enabled = true;
 }
 
