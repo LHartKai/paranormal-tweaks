@@ -280,8 +280,27 @@ export function registerResourceBarDrag() {
   Hooks.on(FEATURE_CHANGED_HOOK, (feature, enabled) => {
     if (feature === "resourceBarDrag") refreshResourceBarDrag(enabled === true);
   });
-  Hooks.on("closeApplication", (application) => {
-    const element = application?.element?.[0] ?? application?.element;
-    if (element) activeElements.delete(element);
-  });
+  const onApplicationClose = (application) => {
+    const element = application?.element?.[0] ?? application?.element
+      ?? [...activeElements].find((candidate) => activeStates.get(candidate)?.sheet === application);
+    if (!element) return;
+
+    const state = activeStates.get(element);
+    if (state?.drag) {
+      const cancelled = stopTracking(state);
+      if (cancelled) {
+        cancelled.bar.classList.remove("op2-tracos--arrastando");
+        if (cancelled.dragging) clearPreview(cancelled);
+      }
+    }
+    if (state?.suppressTimer !== null && state?.suppressTimer !== undefined) {
+      globalThis.clearTimeout(state.suppressTimer);
+      state.suppressTimer = null;
+    }
+    if (state) state.suppressNextClick = false;
+    updateResourceBarDragAppearance(element, false);
+    activeElements.delete(element);
+  };
+  Hooks.on("closeApplicationV1", onApplicationClose);
+  Hooks.on("closeApplicationV2", onApplicationClose);
 }

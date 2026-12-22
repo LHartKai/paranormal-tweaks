@@ -1,5 +1,3 @@
-import { FEATURE_CHANGED_HOOK, isFeatureEnabled } from "./module-settings.mjs";
-
 import {
   activeStatusIdsForEffects,
   isEffectCurrentlyActive,
@@ -204,7 +202,7 @@ function queueActor(actor, operation) {
 }
 
 async function applyOP2ConditionsToNative(actor, mappings = getMappings(), stateMappings = getStateMappings()) {
-  if (!isFeatureEnabled("conditionStatusSync") || !isSupportedActor(actor)) return;
+  if (!isSupportedActor(actor)) return;
 
   // Conditions and permanent state markers are separate data, but both can
   // drive native Status Effects. Keep both mapping collections independent.
@@ -234,7 +232,7 @@ async function applyNativeStatusesToOP2(
   mappings = getMappings(),
   stateMappings = getStateMappings(),
 ) {
-  if (!isFeatureEnabled("conditionStatusSync") || !isSupportedActor(actor)) return;
+  if (!isSupportedActor(actor)) return;
   const affected = toStringSet(affectedStatusIds);
   if (!affected.size) return;
 
@@ -276,7 +274,7 @@ async function applyNativeStatusesToOP2(
 }
 
 async function reconcileActor(actor, mappings = getMappings(), stateMappings = getStateMappings()) {
-  if (!isFeatureEnabled("conditionStatusSync") || !isSupportedActor(actor)) return;
+  if (!isSupportedActor(actor)) return;
   const validStatusIds = getRegisteredStatusIds();
   const activeIds = currentActorStatusIds(actor);
   const conditions = toStringSet(actor.system.estado.condicoes);
@@ -306,22 +304,37 @@ async function reconcileActor(actor, mappings = getMappings(), stateMappings = g
   await applyOP2ConditionsToNative(actor, mappings, stateMappings);
 }
 
-async function reconcileAllActors() {
-  if (!isFeatureEnabled("conditionStatusSync") || !game.user?.isGM || !isTargetSystem()) return;
+function collectActorsForReconciliation({ includeWorldActors = true } = {}) {
   const actors = new Map();
-  for (const actor of game.actors ?? []) {
-    if (isSupportedActor(actor)) actors.set(actor.uuid, actor);
+  if (includeWorldActors) {
+    for (const actor of game.actors ?? []) {
+      if (isSupportedActor(actor)) actors.set(actor.uuid, actor);
+    }
   }
-  // Include synthetic actors for tokens in the currently viewed scene.
+  // Synthetic token actors exist only for the currently viewed scene.
   for (const token of globalThis.canvas?.tokens?.placeables ?? []) {
     const actor = token.actor;
     if (isSupportedActor(actor)) actors.set(actor.uuid, actor);
   }
+  return [...actors.values()];
+}
+
+async function reconcileActorList(actors) {
   const mappings = getMappings();
   const stateMappings = getStateMappings();
-  for (const actor of actors.values()) {
+  for (const actor of actors) {
     await queueActor(actor, () => reconcileActor(actor, mappings, stateMappings));
   }
+}
+
+async function reconcileAllActors() {
+  if (!game.user?.isGM || !isTargetSystem()) return;
+  await reconcileActorList(collectActorsForReconciliation());
+}
+
+async function reconcileCanvasActors() {
+  if (!game.user?.isGM || !isTargetSystem()) return;
+  await reconcileActorList(collectActorsForReconciliation({ includeWorldActors: false }));
 }
 
 function userInitiatedHere(userId) {
@@ -333,37 +346,44 @@ function rememberEffect(effect) {
   effectSnapshots.set(effect.uuid, statusIdsForEffect(effect));
 }
 
-function rememberAllEffects() {
-  effectSnapshots.clear();
-  for (const actor of game.actors ?? []) {
-    for (const effect of actor.effects ?? []) rememberEffect(effect);
-  }
+function rememberCanvasEffects() {
   for (const token of globalThis.canvas?.tokens?.placeables ?? []) {
     for (const effect of token.actor?.effects ?? []) rememberEffect(effect);
   }
 }
 
+function rememberAllEffects() {
+  effectSnapshots.clear();
+  for (const actor of game.actors ?? []) {
+    for (const effect of actor.effects ?? []) rememberEffect(effect);
+  }
+  rememberCanvasEffects();
+}
+
 function onCreateActiveEffect(effect, _options, userId) {
-  if (!isFeatureEnabled("conditionStatusSync") || !userInitiatedHere(userId)) return;
   const actor = getActorFromEffect(effect);
   if (!isSupportedActor(actor)) return;
+
+  // Every client must track the latest status IDs. Only the initiating client
+  // writes back to OP2, but later local deletions need the remote update snapshot.
   const affected = statusIdsForEffect(effect);
   rememberEffect(effect);
-  if (!affected.size) return;
+  if (!userInitiatedHere(userId) || !affected.size) return;
   void queueActor(actor, () => applyNativeStatusesToOP2(actor, affected))
     .catch((error) => console.error(`[${MODULE_ID}] Could not sync a new Active Effect to OP2.`, error));
 }
 
 function onUpdateActiveEffect(effect, changed, _options, userId) {
-  if (!isFeatureEnabled("conditionStatusSync") || !userInitiatedHere(userId)) return;
   const actor = getActorFromEffect(effect);
   if (!isSupportedActor(actor)) return;
 
+  // Hooks run on every client. Refresh the snapshot even for remote changes so
+  // a later local delete reconciles the status IDs that are actually current.
   const previous = effectSnapshots.get(effect.uuid) ?? statusIdsForEffect(effect);
   const current = statusIdsForEffect(effect);
   const affected = new Set([...previous, ...current]);
   rememberEffect(effect);
-  if (!affected.size) return;
+  if (!userInitiatedHere(userId) || !affected.size) return;
 
   // Status Icon Counters reports manual increments/decrements through
   // flags.statuscounter.value on updateActiveEffect. Convert that stack back
@@ -385,7 +405,6 @@ function onUpdateActiveEffect(effect, changed, _options, userId) {
     && counterValue <= 0;
 
   void queueActor(actor, async () => {
-    if (!isFeatureEnabled("conditionStatusSync")) return;
     if (manualPavorRemoval) {
       if (actor.system?.estado?.pavor) {
         await actor.update({ "system.estado.pavor": "" });
@@ -400,27 +419,28 @@ function onUpdateActiveEffect(effect, changed, _options, userId) {
 }
 
 function onDeleteActiveEffect(effect, _options, userId) {
-  if (!isFeatureEnabled("conditionStatusSync") || !userInitiatedHere(userId)) return;
   const actor = getActorFromEffect(effect);
   if (!isSupportedActor(actor)) return;
 
+  // Consume the snapshot on every client, but only the initiating client runs
+  // the OP2 synchronization to avoid duplicate document writes.
   const affected = effectSnapshots.get(effect.uuid) ?? statusIdsForEffect(effect);
   effectSnapshots.delete(effect.uuid);
-  if (!affected.size) return;
+  if (!userInitiatedHere(userId) || !affected.size) return;
 
   void queueActor(actor, () => applyNativeStatusesToOP2(actor, affected))
     .catch((error) => console.error(`[${MODULE_ID}] Could not sync a removed Active Effect to OP2.`, error));
 }
 
 function onUpdateActor(actor, changed, _options, userId) {
-  if (!isFeatureEnabled("conditionStatusSync") || !userInitiatedHere(userId) || !isSupportedActor(actor)) return;
+  if (!userInitiatedHere(userId) || !isSupportedActor(actor)) return;
   if (!hasConditionFieldChanged(changed) && !hasMappedStateFieldChanged(changed)) return;
   void queueActor(actor, () => applyOP2ConditionsToNative(actor))
     .catch((error) => console.error(`[${MODULE_ID}] Could not sync OP2 conditions and state markers to Foundry.`, error));
 }
 
 function onUpdateToken(token, changed, _options, userId) {
-  if (!isFeatureEnabled("conditionStatusSync") || !userInitiatedHere(userId)) return;
+  if (!userInitiatedHere(userId)) return;
   const delta = changed?.delta ?? {};
   const nestedCondition = delta.system?.estado
     && Object.prototype.hasOwnProperty.call(delta.system.estado, "condicoes");
@@ -823,7 +843,7 @@ export function registerConditionStatusSync() {
     type: Object,
     default: {},
     onChange: (mappings) => {
-      if (!game.user?.isGM || !isTargetSystem() || !isFeatureEnabled("conditionStatusSync")) return;
+      if (!game.user?.isGM || !isTargetSystem()) return;
       const safeMappings = mappings && typeof mappings === "object" && !Array.isArray(mappings)
         ? mappings
         : {};
@@ -848,7 +868,7 @@ export function registerConditionStatusSync() {
     type: Object,
     default: {},
     onChange: () => {
-      if (!game.user?.isGM || !isTargetSystem() || !isFeatureEnabled("conditionStatusSync")) return;
+      if (!game.user?.isGM || !isTargetSystem()) return;
       void reconcileAllActors();
     },
   });
@@ -875,28 +895,16 @@ export function registerConditionStatusSync() {
 
     if (game.user?.isGM) void reconcileAllActors();
     Hooks.on("canvasReady", () => {
-      if (game.user?.isGM) void reconcileAllActors();
-    });
-    Hooks.on(FEATURE_CHANGED_HOOK, (feature, enabled) => {
-      if (feature !== "conditionStatusSync" || enabled !== true) return;
-      rememberAllEffects();
-      if (game.user?.isGM) void reconcileAllActors();
+      rememberCanvasEffects();
+      if (game.user?.isGM) void reconcileCanvasActors();
     });
     console.info(`[${MODULE_ID}] OP2 / Foundry condition synchronization hooks registered.`);
   });
 }
 
 async function reconcileAllActorsWithMappings(mappings) {
-  if (!isFeatureEnabled("conditionStatusSync") || !game.user?.isGM || !isTargetSystem()) return;
-  const actors = new Map();
-  for (const actor of game.actors ?? []) {
-    if (isSupportedActor(actor)) actors.set(actor.uuid, actor);
-  }
-  for (const token of globalThis.canvas?.tokens?.placeables ?? []) {
-    const actor = token.actor;
-    if (isSupportedActor(actor)) actors.set(actor.uuid, actor);
-  }
-  for (const actor of actors.values()) {
+  if (!game.user?.isGM || !isTargetSystem()) return;
+  for (const actor of collectActorsForReconciliation()) {
     await queueActor(actor, () => reconcileActor(actor, mappings));
   }
 }

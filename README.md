@@ -21,9 +21,9 @@ The GM can open **Configurar funcionalidades** in the module settings. The windo
 
 - **Efeitos Visuais:** Blind Roll with Ghost Dice for injury/trauma/nonlethal rolls; the duplicate-animation fix for hideout tests.
 - **Efeitos Sonoros:** delay the critical-success bell and critical-failure/disaster sound until Dice So Nice completes. This controls timing only; the OP2 sound settings still determine whether sounds play.
-- **Tweaks:** OP2/Foundry Status Effect synchronization, OP2 form layout normalization, PV/PD bar dragging, preservation of original creature names in action scenes, DT Controlada pelo Mestre, and Token Action HUD integration.
+- **Tweaks:** OP2 form layout normalization, PV/PD bar dragging, preservation of original creature names in action scenes, DT Controlada pelo Mestre, and Token Action HUD integration.
 
-Each switch controls only its named feature. Existing setting keys for Blind Roll, Token Action HUD and DT Controlada pelo Mestre are preserved, so existing worlds retain their saved choices. The Status Effect mapping menus remain available when synchronization is paused; mappings are kept and synchronization resumes when the feature is re-enabled. The OP2 system's own visual/audio settings remain independent of this module's switches.
+The two GM-only Status Effect mapping windows are configured separately from these switches: **Vincular condições OP2 e Status Effects** and **Vincular Pavor, Lesões e Traumas**. Only entries that have an assigned native Status Effect synchronize; leaving a mapping empty means that entry does not synchronize. There is intentionally no master toggle for this integration. Existing setting keys for Blind Roll, Token Action HUD and DT Controlada pelo Mestre are preserved, so existing worlds retain their saved choices. The OP2 system's own visual/audio settings remain independent of this module's switches.
 
 ### Original creature names in action scenes
 
@@ -51,9 +51,9 @@ The world setting **Rolagens de Lesão e Trauma em Blind Roll** applies only to 
 - **Rolar Trauma** (1d20)
 - **Dano Não Letal** (2d20, keeping the highest)
 
-When enabled, the original result card is whispered to GMs and marked as a Blind Roll. Players do not receive the result card. Paranormal Tweaks sends the original evaluated `Roll` to each connected client over its Foundry module socket and calls Dice So Nice's low-level `showForRoll` locally, without synchronization: GMs render normal dice (`ghost: false`), while players render forced Ghost Dice (`ghost: true`). This explicitly overrides Dice So Nice's global **Show Ghost dice for hidden rolls** preference for these three actions only; it does not change anyone's settings.
+When enabled, the original result card is whispered to GMs and marked as a Blind Roll. Players do not receive the result card. The originating client plays its own local animation; the active GM then verifies the actual GM-visible ChatMessage and relays the evaluated `Roll` with an ephemeral ECDSA P-256 signature. Each client verifies the signature, packet age and one-time nonce before calling Dice So Nice's low-level `showForRoll` locally, without synchronization: GMs render normal dice (`ghost: false`), while players render forced Ghost Dice (`ghost: true`). The GM signs only a GM-visible Blind Roll message authored by a GM or by a user who owns the actor in the message speaker. The private signing key remains in the active GM client's memory; only its public verification key is stored in a GM-controlled world setting. This explicitly overrides Dice So Nice's global **Show Ghost dice for hidden rolls** preference for these three actions only; it does not change anyone's settings.
 
-The chat message keeps the original Roll for the GM's result card, but Paranormal Tweaks sets `dice-so-nice.skip` on that message because the explicit local/socket API calls are the sole animation source. This prevents Dice So Nice from animating the same Roll a second time when the chat card is created. The module does not create a second Roll, calculate a substitute result or implement its own dice renderer. Attacks, stealth tests and unrelated Vigília rolls keep their normal visibility and dice behavior. A client's separate **Dice visibility → Hide all** preference still disables 3D dice on that client.
+The chat message keeps the original Roll for the GM's result card, but Paranormal Tweaks sets `dice-so-nice.skip` on that message because the explicit local animations and GM-signed relay are the sole animation source. Unsigned or modified module-socket packets, stale packets and repeated nonces are rejected. This prevents Dice So Nice from animating the same Roll a second time when the chat card is created. The module does not create a second Roll, calculate a substitute result or implement its own dice renderer. Attacks, stealth tests and unrelated Vigília rolls keep their normal visibility and dice behavior. A client's separate **Dice visibility → Hide all** preference still disables 3D dice on that client.
 
 ### DT Controlada pelo Mestre
 
@@ -66,7 +66,11 @@ The world setting **DT Controlada pelo Mestre** is disabled by default. When ena
 
 The per-information comparison mechanics of **Examinar** remain intact; the feature only hides the ordinary success/failure verdict where those individual thresholds apply.
 
+**Dice remain fully visible:** the values rolled on each die, discarded dice, the total, RA/RB and the Dice So Nice 3D animation are not hidden or modified. This feature only conceals DT labels/values and ordinary success/failure verdicts in the player-facing interface.
+
 The feature does not alter Foundry's selected roll mode or message visibility. Public, Private, Blind and Self rolls continue to follow the mode selected by the user. It does not rewrite `rollMode`, whisper recipients or the Blind flag.
+
+**Technical visibility limitation:** action-owned DT values remain in the underlying ChatMessage data delivered to clients. They are hidden during normal play, but a user deliberately inspecting browser data or network traffic can recover them. This is a presentation/GM-guidance feature, not server-side secrecy. The dice results themselves are intentionally public and remain visible.
 
 
 
@@ -127,8 +131,7 @@ npm test
 ```
 
 GitHub Actions validates manifest JSON, JavaScript syntax and unit tests on pushes and pull requests.
-The pure matching and flag-merging logic is tested without requiring a running Foundry world.
-The in-world animation behavior still needs validation in Foundry with Dice So Nice enabled.
+The Blind Roll signing/verification and a simulated player → active GM → player relay are covered by automated tests without requiring a running Foundry world. The in-world behavior still requires a manual multiplayer pass with Dice So Nice enabled; use the [Foundry runtime QA checklist](docs/FOUNDRY-QA.md) and record the results separately.
 
 ## Releases
 

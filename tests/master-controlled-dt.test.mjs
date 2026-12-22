@@ -249,3 +249,25 @@ test("manual message origin is recognized on every client from the stored module
     flags: { [MODULE_ID]: { masterControlledDtOrigin: "manual" } },
   }), true);
 });
+
+
+test("Master Controlled DT preserves die results, totals, RA/RB and Dice So Nice output", () => {
+  // These are the rendered roll results, not difficulty or verdict labels.
+  // A future CSS change must never conceal these elements or touch Dice So Nice.
+  for (const selector of [
+    ".op2-card__dados",
+    ".op2-card__dado",
+    ".op2-card__total",
+    ".op2-card__leituras",
+  ]) {
+    assert.doesNotMatch(MASTER_CONTROLLED_DT_CSS, new RegExp(selector.replaceAll(".", "\\.")));
+  }
+  assert.doesNotMatch(MASTER_CONTROLLED_DT_CSS, /dice-so-nice|dsn-/i);
+
+  // The feature hides only threshold values and ordinary verdicts; criticals
+  // and disasters remain an explicit exception in the confrontation selector.
+  assert.match(MASTER_CONTROLLED_DT_CSS, /op2-card__desfecho--sucesso/);
+  assert.match(MASTER_CONTROLLED_DT_CSS, /op2-card__desfecho--falha/);
+  assert.match(MASTER_CONTROLLED_DT_CSS, /op2-confronto__veredito--critico/);
+  assert.match(MASTER_CONTROLLED_DT_CSS, /op2-confronto__veredito--falha-critica/);
+});

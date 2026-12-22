@@ -2,9 +2,18 @@
 
 ## Unreleased
 
+- Authenticate Blind Roll Ghost Dice relays with ephemeral active-GM ECDSA signatures, GM-visible message validation and speaker-actor ownership checks, a GM-controlled public verification key, packet freshness checks and per-client replay protection; add multi-client relay and signature regression tests plus a Foundry runtime QA checklist.
+
+- Update GitHub Actions to the Node 24-compatible major releases of checkout and setup-node, removing the deprecated Node 20 runtime warning from CI and release workflows.
+
+- Refresh Active Effect status snapshots on every client before applying origin-client-only synchronization, preventing stale OP2 conditions after remote status changes; remove a duplicate Token Action HUD group declaration.
+
+- Limit scene-change condition reconciliation to actors represented on the new canvas instead of reprocessing every world actor; clean up pointer listeners and timers when an Actor Sheet closes during PV/PD dragging.
+- Keep OP2/Foundry Status Effect synchronization outside the modular feature toggles; clarify that DT Controlada pelo Mestre hides only DT values and ordinary verdicts in the normal interface while preserving die results, totals, RA/RB and Dice So Nice animations.
+
 - Preserve original NPC names when the OP2 system creates duplicate creatures for action scenes; leave visual identification to Nik's Token Tags and keep unrelated actor/token names untouched.
 
-- Add a dedicated feature-settings window with tabs for Visual Effects, Sound Effects and Tweaks. Every Paranormal Tweaks feature can now be enabled or disabled independently, with runtime handling for layout, resource bars, status synchronization, audio and dice behavior.
+- Add a dedicated feature-settings window with tabs for Visual Effects, Sound Effects and Tweaks. The switches cover independently optional features such as layout, resource bars, audio, dice behavior, DT Controlada pelo Mestre and Token Action HUD. OP2/Foundry Status Effect synchronization is configured only through its two mapping windows; there is no separate master toggle, and empty mappings do not synchronize.
 
 - Fix Pavor removal when Status Icon Counters reports a zero stack before its mapped ActiveEffect is disabled/deleted; treat zero as an explicit Pavor clear instead of allowing stale active-status reconciliation to restore d6.
 

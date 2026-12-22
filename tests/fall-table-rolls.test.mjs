@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
 import {
   blindToGmMessageData,
   createBlindRollAnimationPayload,
@@ -21,6 +22,20 @@ const labels = fallTableTitleLabels((key) => ({
 
 function makeRoll(formula = "1d20") {
   return { formula, total: 12, toJSON() { return { formula, total: this.total }; } };
+}
+
+async function signedPayload({ author, users, rolls = [makeRoll()], speaker = null } = {}) {
+  const payload = createBlindRollAnimationPayload({
+    rolls,
+    user: author,
+    users,
+    speaker,
+  });
+  const generated = await (await import("../scripts/tweaks/blind-roll-signing.mjs"))
+    .createBlindRollSigningKeyPair(webcrypto);
+  const signed = await (await import("../scripts/tweaks/blind-roll-signing.mjs"))
+    .signBlindRollPayload(payload, generated.keyPair, webcrypto);
+  return { payload: signed, publicKey: generated.publicKey };
 }
 
 test("extracts the result title from the standard Vigília card", () => {
@@ -101,27 +116,36 @@ test("payload includes active recipients and serializes each original Roll once"
   assert.deepEqual(payload.speaker, { actor: "actor-1" });
 });
 
-test("socket receiver ignores non-recipients and renders only its local audience", () => {
+test("socket receiver verifies the active GM signature and renders only the addressed audience", async () => {
   const calls = [];
   const gm = { id: "gm-1", isGM: true };
   const player = { id: "player-1", isGM: false };
-  const author = { id: "gm-author", isGM: true };
-  const payload = {
-    action: "blind-fall-table-ghost-dice",
-    originUserId: "gm-author",
-    authorId: "gm-author",
-    gmUserIds: ["gm-1"],
-    playerUserIds: ["player-1"],
-    rolls: [{ formula: "1d20", total: 12 }],
+  const author = { id: "author-1", isGM: false };
+  const users = [gm, player, author];
+  const { payload, publicKey } = await signedPayload({
+    author,
+    users,
     speaker: { actor: "actor-1" },
-  };
+  });
   const dice3d = { showForRoll: (...args) => { calls.push(args); return Promise.resolve(true); } };
   const rollClass = { fromData: (data) => makeRoll(data.formula) };
-  const users = [gm, player, author];
 
-  assert.equal(receiveBlindRollAnimation(payload, { localUser: gm, users, dice3d, rollClass }), true);
-  assert.equal(receiveBlindRollAnimation(payload, { localUser: player, users, dice3d, rollClass }), true);
-  assert.equal(receiveBlindRollAnimation(payload, { localUser: { id: "outsider", isGM: false }, users, dice3d, rollClass }), false);
+  const gmNonceCache = new Set();
+  const playerNonceCache = new Set();
+  assert.equal(await receiveBlindRollAnimation(payload, {
+    localUser: gm, users, dice3d, rollClass, publicKey, nonceCache: gmNonceCache,
+  }), true);
+  assert.equal(await receiveBlindRollAnimation(payload, {
+    localUser: player, users, dice3d, rollClass, publicKey, nonceCache: playerNonceCache,
+  }), true, "each connected client has its own replay cache");
+  assert.equal(await receiveBlindRollAnimation(payload, {
+    localUser: player, users, dice3d, rollClass, publicKey, nonceCache: playerNonceCache,
+  }), false, "a signed packet cannot replay twice on one client");
+  const outsiderNonceCache = new Set();
+  assert.equal(await receiveBlindRollAnimation(payload, {
+    localUser: { id: "outsider", isGM: false }, users, dice3d, rollClass, publicKey,
+    nonceCache: outsiderNonceCache,
+  }), false);
   assert.equal(calls.length, 2);
   assert.deepEqual(calls[0][7], { ghost: false, secret: false });
   assert.deepEqual(calls[1][7], { ghost: true, secret: false });
@@ -129,21 +153,42 @@ test("socket receiver ignores non-recipients and renders only its local audience
   assert.equal(calls[1][2], false);
 });
 
-test("socket receiver never replays the animation on its origin client", () => {
-  const calls = [];
-  const payload = {
-    action: "blind-fall-table-ghost-dice",
-    originUserId: "gm-1",
-    authorId: "gm-1",
-    gmUserIds: ["gm-1"],
-    playerUserIds: ["player-1"],
-    rolls: [{ formula: "1d20", total: 12 }],
+test("a forged signature, an altered recipient list, and stale packets are rejected", async () => {
+  const gm = { id: "gm-1", isGM: true };
+  const player = { id: "player-1", isGM: false };
+  const author = { id: "author-1", isGM: false };
+  const users = [gm, player, author];
+  const valid = await signedPayload({ author, users });
+  const attacker = await (await import("../scripts/tweaks/blind-roll-signing.mjs"))
+    .createBlindRollSigningKeyPair(webcrypto);
+  const forged = await (await import("../scripts/tweaks/blind-roll-signing.mjs"))
+    .signBlindRollPayload(valid.payload, attacker.keyPair, webcrypto);
+  const altered = { ...valid.payload, playerUserIds: ["attacker"] };
+
+  const options = {
+    localUser: player,
+    users,
+    dice3d: { showForRoll() {} },
+    rollClass: { fromData: (data) => makeRoll(data.formula) },
+    publicKey: valid.publicKey,
   };
-  assert.equal(receiveBlindRollAnimation(payload, {
-    localUser: { id: "gm-1", isGM: true },
-    users: [{ id: "gm-1", isGM: true }],
+  assert.equal(await receiveBlindRollAnimation(forged, options), false);
+  assert.equal(await receiveBlindRollAnimation(altered, options), false);
+  assert.equal(await receiveBlindRollAnimation(valid.payload, { ...options, now: Date.now() + 60_000 }), false);
+});
+
+test("socket receiver never replays the animation on its origin client", async () => {
+  const gm = { id: "gm-1", isGM: true };
+  const player = { id: "player-1", isGM: false };
+  const users = [gm, player];
+  const { payload, publicKey } = await signedPayload({ author: gm, users });
+  const calls = [];
+  assert.equal(await receiveBlindRollAnimation(payload, {
+    localUser: gm,
+    users,
     dice3d: { showForRoll: (...args) => calls.push(args) },
     rollClass: { fromData: (data) => makeRoll(data.formula) },
+    publicKey,
   }), false);
   assert.equal(calls.length, 0);
 });
@@ -162,15 +207,20 @@ test("duplicate references are removed without discarding distinct original Roll
   assert.deepEqual(uniqueFallTableRolls([null, {}, first]), [first]);
 });
 
-test("the Blind Roll hook renders locally and broadcasts to the other clients", () => {
+test("player Blind Rolls are animated locally and relayed only after an active GM signs them", async () => {
   const onceHooks = new Map();
   const eventHooks = new Map();
   const socketHandlers = new Map();
   const socketEmissions = [];
+  const registeredSettings = new Map();
   const roll = makeRoll("2d20kh");
   const animationCalls = [];
-  const gm = { id: "gm-1", isGM: true };
-  const player = { id: "player-1", isGM: false };
+  const gm = { id: "gm-1", isGM: true, active: true };
+  const player = { id: "player-1", isGM: false, active: true };
+  const otherPlayer = { id: "player-2", isGM: false, active: true };
+  const users = [gm, player, otherPlayer];
+  users.activeGM = gm;
+  const settingValues = {};
 
   globalThis.Hooks = {
     once(name, callback) { onceHooks.set(name, callback); },
@@ -179,15 +229,27 @@ test("the Blind Roll hook renders locally and broadcasts to the other clients", 
   globalThis.Roll = { fromData: (data) => makeRoll(data.formula) };
   globalThis.game = {
     system: { id: systemId },
-    settings: { get: () => true },
+    settings: {
+      register(_moduleId, key, config) {
+        registeredSettings.set(key, config);
+        settingValues[key] = config.default;
+      },
+      get(_moduleId, key) { return settingValues[key]; },
+      async set(_moduleId, key, value) { settingValues[key] = value; },
+    },
     modules: { get: () => ({ active: true, version: "6.4.6" }) },
+    actors: new Map([["actor-1", {
+      testUserPermission(user, permission) {
+        return user.id === "player-1" && permission === "OWNER";
+      },
+    }]]),
     dice3d: { showForRoll: (...args) => { animationCalls.push(args); return Promise.resolve(true); } },
     socket: {
       on(channel, callback) { socketHandlers.set(channel, callback); },
       emit(channel, payload) { socketEmissions.push({ channel, payload }); },
     },
-    users: [gm, player],
-    user: gm,
+    users,
+    user: player,
     i18n: { localize: (key) => ({
       "OP2.Lesao.laceracao.nome": "Laceração",
       "OP2.TraumaBeta.panico.nome": "Pânico",
@@ -195,8 +257,10 @@ test("the Blind Roll hook renders locally and broadcasts to the other clients", 
   };
 
   try {
-    registerBlindFallTableRolls();
-    onceHooks.get("ready")();
+    assert.equal(registerBlindFallTableRolls(), true);
+    assert.equal(registeredSettings.get("blindFallTableGhostDicePublicKey").scope, "world");
+    await onceHooks.get("ready")();
+
     const beforeCreate = eventHooks.get("preCreateChatMessage");
     const originalFlags = { [systemId]: { tipo: "vigilia" }, custom: { keep: true } };
     const speaker = { actor: "actor-1" };
@@ -215,24 +279,62 @@ test("the Blind Roll hook renders locally and broadcasts to the other clients", 
       rolls: [roll],
       content: '<span class="op2-tag op2-tag--pequena">Laceração</span>',
       speaker,
-    }, {}, "gm-1");
+    }, {}, "player-1");
 
     assert.deepEqual(message.whisper, ["gm-1"]);
     assert.equal(message.blind, true);
-    assert.deepEqual(message.rolls, [roll]);
+    assert.equal(message.flags["paranormal-tweaks"].blindFallTableGhostDice, true);
     assert.equal(message.flags["dice-so-nice"].skip, true);
     assert.equal(animationCalls.length, 1);
-    assert.equal(animationCalls[0][2], false);
-    assert.deepEqual(animationCalls[0][7], { ghost: false, secret: false });
+    assert.deepEqual(animationCalls[0][3], ["player-1"]);
+    assert.deepEqual(animationCalls[0][7], { ghost: true, secret: false });
+    assert.equal(socketEmissions.length, 0, "the player must not broadcast an unsigned packet");
+
+    // The active GM sees the actual blind ChatMessage and verifies it before relaying.
+    globalThis.game.user = gm;
+    const createdMessage = {
+      id: "chat-1",
+      author: player,
+      flags: message.flags,
+      content: '<span class="op2-tag op2-tag--pequena">Laceração</span>',
+      rolls: [roll],
+      speaker,
+      whisper: message.whisper,
+      blind: true,
+      isContentVisible: true,
+    };
+    await eventHooks.get("createChatMessage")(createdMessage);
+    assert.equal(typeof settingValues.blindFallTableGhostDicePublicKey, "string");
+    assert.ok(settingValues.blindFallTableGhostDicePublicKey.length > 20);
+    assert.equal(animationCalls.length, 2);
+    assert.deepEqual(animationCalls[1][3], ["gm-1"]);
+    assert.deepEqual(animationCalls[1][7], { ghost: false, secret: false });
     assert.equal(socketEmissions.length, 1);
     assert.equal(socketEmissions[0].channel, "module.paranormal-tweaks");
+    assert.equal(typeof socketEmissions[0].payload.signature, "string");
 
-    globalThis.game.user = player;
-    socketHandlers.get("module.paranormal-tweaks")(socketEmissions[0].payload);
-    assert.equal(animationCalls.length, 2);
-    assert.equal(animationCalls[1][2], false);
-    assert.deepEqual(animationCalls[1][3], ["player-1"]);
-    assert.deepEqual(animationCalls[1][7], { ghost: true, secret: false });
+    globalThis.game.user = otherPlayer;
+    await socketHandlers.get("module.paranormal-tweaks")(socketEmissions[0].payload);
+    assert.equal(animationCalls.length, 3);
+    assert.deepEqual(animationCalls[2][3], ["player-2"]);
+    assert.deepEqual(animationCalls[2][7], { ghost: true, secret: false });
+
+    // Even a correctly shaped Blind Roll card is not relayed when its author
+    // does not own the speaker actor.
+    const unownedMessage = {
+      id: "chat-forged-owner",
+      author: player,
+      flags: message.flags,
+      content: '<span class="op2-tag op2-tag--pequena">Laceração</span>',
+      rolls: [roll],
+      speaker: { actor: "someone-elses-actor" },
+      whisper: ["gm-1"],
+      blind: true,
+      isContentVisible: true,
+    };
+    await eventHooks.get("createChatMessage")(unownedMessage);
+    assert.equal(socketEmissions.length, 1);
+    assert.equal(animationCalls.length, 3);
   } finally {
     delete globalThis.Hooks;
     delete globalThis.Roll;
@@ -249,7 +351,7 @@ test("unrelated Vigília cards are not converted to Blind Rolls", () => {
   };
   globalThis.game = {
     system: { id: systemId },
-    settings: { get: () => true },
+    settings: { register() {}, get: () => true },
     users: [{ id: "gm-1", isGM: true }, { id: "player-1", isGM: false }],
     user: { id: "gm-1", isGM: true },
     i18n: { localize: (key) => key },

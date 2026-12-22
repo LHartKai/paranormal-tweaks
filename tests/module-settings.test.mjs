@@ -117,7 +117,6 @@ test("feature lookup preserves existing defaults and respects each explicit worl
       blindFallTableRolls: false,
       hideoutDiceFix: true,
       deferredCriticalSounds: false,
-      conditionStatusSync: false,
       op2FormLayout: true,
       resourceBarDrag: false,
       actionSceneOriginalNames: true,
@@ -129,7 +128,6 @@ test("feature lookup preserves existing defaults and respects each explicit worl
     assert.equal(isFeatureEnabled("blindFallTableRolls"), false);
     assert.equal(isFeatureEnabled("hideoutDiceFix"), true);
     assert.equal(isFeatureEnabled("deferredCriticalSounds"), false);
-    assert.equal(isFeatureEnabled("conditionStatusSync"), false);
     assert.equal(isFeatureEnabled("op2FormLayout"), true);
     assert.equal(isFeatureEnabled("resourceBarDrag"), false);
     assert.equal(isFeatureEnabled("actionSceneOriginalNames"), true);
@@ -151,6 +149,20 @@ test("the settings context exposes the selected tab and current toggle states", 
       context.categories.find((category) => category.id === "audio").features[0].enabled,
       false,
     );
+  } finally {
+    mock.restore();
+  }
+});
+
+test("condition and State Effect mapping is configured only through mapping windows, not a feature toggle", () => {
+  const ids = FEATURE_CATEGORIES.flatMap((category) => category.features.map((feature) => feature.id));
+  assert.equal(FEATURE_SETTINGS.conditionStatusSync, undefined);
+  assert.equal(ids.includes("conditionStatusSync"), false);
+  // Unknown feature IDs are treated as enabled; mapping content determines whether
+  // any status can synchronize, so an empty mapping remains a no-op.
+  const mock = installFoundryMocks({ settingsValues: {} });
+  try {
+    assert.equal(isFeatureEnabled("conditionStatusSync"), true);
   } finally {
     mock.restore();
   }

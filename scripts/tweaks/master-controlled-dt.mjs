@@ -33,6 +33,8 @@ const TOOLTIP_ATTRIBUTES = ["data-tooltip", "data-tippy-content", "title", "aria
 const originalAttributes = new WeakMap();
 const hookedDialogs = new WeakSet();
 
+// This presentation tweak intentionally hides only DT labels/values and ordinary
+// success/failure verdicts. Keep die faces, totals, RA/RB and Dice So Nice output visible.
 export const MASTER_CONTROLLED_DT_CSS = [
   "body." + HIDDEN_CLASS + " .pt-op2-master-dt-fragment,",
   "body." + HIDDEN_CLASS + " [" + FIELD_ATTRIBUTE + "],",

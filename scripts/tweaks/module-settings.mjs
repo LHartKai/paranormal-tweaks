@@ -10,7 +10,6 @@ export const FEATURE_SETTINGS = Object.freeze({
   blindFallTableRolls: "blindFallTableRolls",
   hideoutDiceFix: "hideoutDiceFix",
   deferredCriticalSounds: "deferredCriticalSounds",
-  conditionStatusSync: "conditionStatusSync",
   op2FormLayout: "op2FormLayout",
   resourceBarDrag: "resourceBarDrag",
   actionSceneOriginalNames: "actionSceneOriginalNames",
@@ -56,12 +55,6 @@ export const FEATURE_CATEGORIES = Object.freeze([
     label: "Tweaks",
     description: "Ative ou desative individualmente as integrações e ajustes de interface.",
     features: [
-      {
-        id: "conditionStatusSync",
-        name: "Sincronização de Condições e Status Effects",
-        hint: "Sincroniza condições, Pavor, Lesões e Traumas do OP2 com os Status Effects nativos do Foundry nos dois sentidos.",
-        default: true,
-      },
       {
         id: "op2FormLayout",
         name: "Correção de layout dos formulários do OP2",

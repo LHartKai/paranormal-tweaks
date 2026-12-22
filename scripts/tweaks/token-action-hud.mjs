@@ -10,7 +10,6 @@ const GROUPS = {
   attributes: { id: "attributes", name: "Atributos", type: "system" },
   skills: { id: "skills", name: "Perícias", type: "system" },
   tests: { id: "tests", name: "Testes", type: "system" },
-  accessChallenges: { id: "access-challenges", name: "Desafios de Acesso", type: "system" },
   conditions: { id: "conditions", name: "Condições", type: "system" },
 
   abilities: { id: "abilities", name: "Habilidades", type: "system" },
@@ -110,24 +109,18 @@ function quickRoll(handler) {
 }
 
 function applyCurrentChatVisibility(data) {
+  // Foundry V14+ uses message visibility modes and reads the current client
+  // preference when no explicit mode is supplied.
+  if (typeof ChatMessage.applyMode === "function") {
+    return ChatMessage.applyMode(data) ?? data;
+  }
+
+  // Foundry V13 still uses the legacy rollMode setting and helper.
   let mode;
   try {
     mode = game.settings.get("core", "rollMode");
   } catch {
     mode = null;
-  }
-
-  // Foundry V14 renamed applyRollMode and its mode keys. Keep both APIs so the
-  // sidecar continues to support the V13+ range declared by the module.
-  if (typeof ChatMessage.applyMode === "function") {
-    const aliases = {
-      publicroll: "public",
-      gmroll: "gm",
-      blindroll: "blind",
-      selfroll: "self",
-    };
-    const normalized = aliases[mode] ?? mode;
-    return ChatMessage.applyMode(data, normalized) ?? data;
   }
   if (typeof ChatMessage.applyRollMode === "function") {
     return ChatMessage.applyRollMode(data, mode || "roll") ?? data;
@@ -152,9 +145,9 @@ function applyCurrentChatVisibility(data) {
 async function sendResourceItem(actor, item) {
   if (!actor || !item || !["habilidade", "equipamento", "ferramenta"].includes(item.type)) return null;
 
-  const editor = foundry.applications?.ux?.TextEditor?.implementation ?? TextEditor;
+  const editor = foundry.applications.ux.TextEditor.implementation;
   const description = await editor.enrichHTML(item.system?.descricao ?? "", { relativeTo: item });
-  const resourceCard = await renderTemplate(RESOURCE_TEMPLATE, {
+  const resourceCard = await foundry.applications.handlebars.renderTemplate(RESOURCE_TEMPLATE, {
     titulo: localize("OP2.Recurso.Titulo", "Habilidade ou item"),
     texto: game.i18n.format("OP2.Recurso.Card", { ator: actor.name, item: item.name }),
     descricao: description,
@@ -224,9 +217,10 @@ async function performShowyStealthAction(actor) {
 }
 
 async function openInvestigationChallenges(actor) {
+  // The OP2 public API already creates and renders AcoesInvestigacaoApp.
+  // Rendering it again here causes duplicate work and can race the tab change.
   const app = game.op2?.acoesInvestigacao?.(actor);
   if (!app) return null;
-  await app.render({ force: true });
   if (typeof app.changeTab === "function") {
     app.changeTab("desafios", "principal");
   }
@@ -644,12 +638,11 @@ function registerResourceUseButton() {
     }
   });
 
-  Hooks.on("renderChatMessage", (message, html) => {
+  Hooks.on("renderChatMessageHTML", (message, html) => {
     const flags = message.flags?.[MODULE_ID];
     if (!flags?.tokenActionHudResource) return;
 
-    const root = html?.[0] ?? html;
-    const button = root?.querySelector?.("[data-pt-use-resource]");
+    const button = html?.querySelector?.("[data-pt-use-resource]");
     if (!button) return;
     button.hidden = !isFeatureEnabled("tokenActionHud");
 

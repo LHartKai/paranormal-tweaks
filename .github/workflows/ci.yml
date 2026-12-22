@@ -6,6 +6,7 @@ on:
       - main
       - "fix/**"
       - "ci/**"
+      - "maintenance/**"
   pull_request:
     branches:
       - main
@@ -19,10 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -32,17 +33,7 @@ jobs:
 
       - name: Check JavaScript syntax
         run: |
-          node --check scripts/main.js
-          node --check scripts/tweaks/resource-bar-drag.mjs
-          node --check scripts/tweaks/action-scene-original-names.mjs
-          node --check scripts/tweaks/deferred-critical-sounds.mjs
-          node --check scripts/tweaks/hideout-dice.mjs
-          node --check scripts/tweaks/module-settings.mjs
-          node --check scripts/tweaks/fall-table-rolls.mjs
-          node --check scripts/tweaks/master-controlled-dt.mjs
-          node --check scripts/tweaks/token-action-hud-core.mjs
-          node --check scripts/tweaks/token-action-hud.mjs
-          node --check .github/scripts/calculate-version.mjs
+          find scripts .github/scripts -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -r -n 1 node --check
 
       - name: Run unit tests
         run: npm test
