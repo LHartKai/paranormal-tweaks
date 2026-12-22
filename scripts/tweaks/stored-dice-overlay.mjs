@@ -40,6 +40,10 @@ export function storedDiceFromActor(actor) {
   });
 }
 
+function storedDiceSignature(dice) {
+  return dice.map(({ dado, rotulo }) => dado + "\\u0000" + rotulo).join("\\u0001");
+}
+
 /** Recognize Foundry's dotted update payloads and nested update objects. */
 export function hasStoredDiceChange(changes) {
   if (!changes || typeof changes !== "object") return false;
@@ -295,6 +299,8 @@ export function renderStoredDiceOverlay(token) {
     const color = playerColor(actor);
     const overlay = new globalThis.PIXI.Container();
     overlay.name = "pt-stored-dice-overlay";
+    overlay._ptActorUuid = actor.uuid ?? null;
+    overlay._ptDiceSignature = storedDiceSignature(dice);
     overlay.eventMode = "passive";
     overlay.interactiveChildren = false;
 
@@ -342,7 +348,15 @@ export function registerStoredDiceOverlay() {
 
   Hooks.on("drawToken", (token) => renderStoredDiceOverlay(token));
   Hooks.on("refreshToken", (token) => {
-    if (token?.[STORED_DICE_OVERLAY_KEY]) refreshStoredDiceOverlayPosition(token);
+    const overlay = token?.[STORED_DICE_OVERLAY_KEY];
+    const actor = token?.actor;
+    const dice = storedDiceFromActor(actor);
+    const matches = Boolean(
+      overlay
+      && overlay._ptActorUuid === (actor?.uuid ?? null)
+      && overlay._ptDiceSignature === storedDiceSignature(dice)
+    );
+    if (matches) refreshStoredDiceOverlayPosition(token);
     else renderStoredDiceOverlay(token);
   });
   Hooks.on("destroyToken", (token) => removeStoredDiceOverlay(token));
