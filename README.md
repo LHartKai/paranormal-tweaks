@@ -21,9 +21,9 @@ The GM can open **Configurar funcionalidades** in the module settings. The windo
 
 - **Efeitos Visuais:** Blind Roll with Ghost Dice for injury/trauma/nonlethal rolls; the duplicate-animation fix for hideout tests.
 - **Efeitos Sonoros:** delay the critical-success bell and critical-failure/disaster sound until Dice So Nice completes. This controls timing only; the OP2 sound settings still determine whether sounds play.
-- **Tweaks:** OP2/Foundry Status Effect synchronization, OP2 form layout normalization, PV/PD bar dragging, preservation of original creature names in action scenes, DT Controlada pelo Mestre, and Token Action HUD integration.
+- **Tweaks:** OP2 form layout normalization, PV/PD bar dragging, preservation of original creature names in action scenes, DT Controlada pelo Mestre, and Token Action HUD integration.
 
-Each switch controls only its named feature. Existing setting keys for Blind Roll, Token Action HUD and DT Controlada pelo Mestre are preserved, so existing worlds retain their saved choices. The Status Effect mapping menus remain available when synchronization is paused; mappings are kept and synchronization resumes when the feature is re-enabled. The OP2 system's own visual/audio settings remain independent of this module's switches.
+The two GM-only Status Effect mapping windows are configured separately from these switches: **Vincular condições OP2 e Status Effects** and **Vincular Pavor, Lesões e Traumas**. Only entries that have an assigned native Status Effect synchronize; leaving a mapping empty means that entry does not synchronize. There is intentionally no master toggle for this integration. Existing setting keys for Blind Roll, Token Action HUD and DT Controlada pelo Mestre are preserved, so existing worlds retain their saved choices. The OP2 system's own visual/audio settings remain independent of this module's switches.
 
 ### Original creature names in action scenes
 

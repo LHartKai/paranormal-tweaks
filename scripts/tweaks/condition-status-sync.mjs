@@ -1,5 +1,3 @@
-import { FEATURE_CHANGED_HOOK, isFeatureEnabled } from "./module-settings.mjs";
-
 import {
   activeStatusIdsForEffects,
   isEffectCurrentlyActive,
@@ -204,7 +202,7 @@ function queueActor(actor, operation) {
 }
 
 async function applyOP2ConditionsToNative(actor, mappings = getMappings(), stateMappings = getStateMappings()) {
-  if (!isFeatureEnabled("conditionStatusSync") || !isSupportedActor(actor)) return;
+  if (!isSupportedActor(actor)) return;
 
   // Conditions and permanent state markers are separate data, but both can
   // drive native Status Effects. Keep both mapping collections independent.
@@ -234,7 +232,7 @@ async function applyNativeStatusesToOP2(
   mappings = getMappings(),
   stateMappings = getStateMappings(),
 ) {
-  if (!isFeatureEnabled("conditionStatusSync") || !isSupportedActor(actor)) return;
+  if (!isSupportedActor(actor)) return;
   const affected = toStringSet(affectedStatusIds);
   if (!affected.size) return;
 
@@ -276,7 +274,7 @@ async function applyNativeStatusesToOP2(
 }
 
 async function reconcileActor(actor, mappings = getMappings(), stateMappings = getStateMappings()) {
-  if (!isFeatureEnabled("conditionStatusSync") || !isSupportedActor(actor)) return;
+  if (!isSupportedActor(actor)) return;
   const validStatusIds = getRegisteredStatusIds();
   const activeIds = currentActorStatusIds(actor);
   const conditions = toStringSet(actor.system.estado.condicoes);
@@ -330,12 +328,12 @@ async function reconcileActorList(actors) {
 }
 
 async function reconcileAllActors() {
-  if (!isFeatureEnabled("conditionStatusSync") || !game.user?.isGM || !isTargetSystem()) return;
+  if (!game.user?.isGM || !isTargetSystem()) return;
   await reconcileActorList(collectActorsForReconciliation());
 }
 
 async function reconcileCanvasActors() {
-  if (!isFeatureEnabled("conditionStatusSync") || !game.user?.isGM || !isTargetSystem()) return;
+  if (!game.user?.isGM || !isTargetSystem()) return;
   await reconcileActorList(collectActorsForReconciliation({ includeWorldActors: false }));
 }
 
@@ -363,7 +361,7 @@ function rememberAllEffects() {
 }
 
 function onCreateActiveEffect(effect, _options, userId) {
-  if (!isFeatureEnabled("conditionStatusSync") || !userInitiatedHere(userId)) return;
+  if (!userInitiatedHere(userId)) return;
   const actor = getActorFromEffect(effect);
   if (!isSupportedActor(actor)) return;
   const affected = statusIdsForEffect(effect);
@@ -374,7 +372,7 @@ function onCreateActiveEffect(effect, _options, userId) {
 }
 
 function onUpdateActiveEffect(effect, changed, _options, userId) {
-  if (!isFeatureEnabled("conditionStatusSync") || !userInitiatedHere(userId)) return;
+  if (!userInitiatedHere(userId)) return;
   const actor = getActorFromEffect(effect);
   if (!isSupportedActor(actor)) return;
 
@@ -404,7 +402,6 @@ function onUpdateActiveEffect(effect, changed, _options, userId) {
     && counterValue <= 0;
 
   void queueActor(actor, async () => {
-    if (!isFeatureEnabled("conditionStatusSync")) return;
     if (manualPavorRemoval) {
       if (actor.system?.estado?.pavor) {
         await actor.update({ "system.estado.pavor": "" });
@@ -419,7 +416,7 @@ function onUpdateActiveEffect(effect, changed, _options, userId) {
 }
 
 function onDeleteActiveEffect(effect, _options, userId) {
-  if (!isFeatureEnabled("conditionStatusSync") || !userInitiatedHere(userId)) return;
+  if (!userInitiatedHere(userId)) return;
   const actor = getActorFromEffect(effect);
   if (!isSupportedActor(actor)) return;
 
@@ -432,14 +429,14 @@ function onDeleteActiveEffect(effect, _options, userId) {
 }
 
 function onUpdateActor(actor, changed, _options, userId) {
-  if (!isFeatureEnabled("conditionStatusSync") || !userInitiatedHere(userId) || !isSupportedActor(actor)) return;
+  if (!userInitiatedHere(userId) || !isSupportedActor(actor)) return;
   if (!hasConditionFieldChanged(changed) && !hasMappedStateFieldChanged(changed)) return;
   void queueActor(actor, () => applyOP2ConditionsToNative(actor))
     .catch((error) => console.error(`[${MODULE_ID}] Could not sync OP2 conditions and state markers to Foundry.`, error));
 }
 
 function onUpdateToken(token, changed, _options, userId) {
-  if (!isFeatureEnabled("conditionStatusSync") || !userInitiatedHere(userId)) return;
+  if (!userInitiatedHere(userId)) return;
   const delta = changed?.delta ?? {};
   const nestedCondition = delta.system?.estado
     && Object.prototype.hasOwnProperty.call(delta.system.estado, "condicoes");
@@ -842,7 +839,7 @@ export function registerConditionStatusSync() {
     type: Object,
     default: {},
     onChange: (mappings) => {
-      if (!game.user?.isGM || !isTargetSystem() || !isFeatureEnabled("conditionStatusSync")) return;
+      if (!game.user?.isGM || !isTargetSystem()) return;
       const safeMappings = mappings && typeof mappings === "object" && !Array.isArray(mappings)
         ? mappings
         : {};
@@ -867,7 +864,7 @@ export function registerConditionStatusSync() {
     type: Object,
     default: {},
     onChange: () => {
-      if (!game.user?.isGM || !isTargetSystem() || !isFeatureEnabled("conditionStatusSync")) return;
+      if (!game.user?.isGM || !isTargetSystem()) return;
       void reconcileAllActors();
     },
   });
@@ -897,17 +894,12 @@ export function registerConditionStatusSync() {
       rememberCanvasEffects();
       if (game.user?.isGM) void reconcileCanvasActors();
     });
-    Hooks.on(FEATURE_CHANGED_HOOK, (feature, enabled) => {
-      if (feature !== "conditionStatusSync" || enabled !== true) return;
-      rememberAllEffects();
-      if (game.user?.isGM) void reconcileAllActors();
-    });
     console.info(`[${MODULE_ID}] OP2 / Foundry condition synchronization hooks registered.`);
   });
 }
 
 async function reconcileAllActorsWithMappings(mappings) {
-  if (!isFeatureEnabled("conditionStatusSync") || !game.user?.isGM || !isTargetSystem()) return;
+  if (!game.user?.isGM || !isTargetSystem()) return;
   for (const actor of collectActorsForReconciliation()) {
     await queueActor(actor, () => reconcileActor(actor, mappings));
   }
