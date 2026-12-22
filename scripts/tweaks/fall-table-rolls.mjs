@@ -5,12 +5,24 @@
  */
 import { isFeatureEnabled } from "./module-settings.mjs";
 import { withDiceSoNiceSkip } from "./hideout-dice.mjs";
+import {
+  BLIND_ROLL_SIGNATURE_VERSION,
+  createBlindRollSigningKeyPair,
+  signBlindRollPayload,
+  verifyBlindRollPayload,
+} from "./blind-roll-signing.mjs";
 
 const MODULE_ID = "paranormal-tweaks";
 const SOCKET_CHANNEL = `module.${MODULE_ID}`;
 const SOCKET_ACTION = "blind-fall-table-ghost-dice";
 const SYSTEM_ID = "ordem-paranormal-2e";
 const DICE_SO_NICE_ID = "dice-so-nice";
+const SIGNING_KEY_SETTING = "blindFallTableGhostDicePublicKey";
+const processedNonces = new Set();
+const pendingNonces = new Set();
+let signingKeyPair = null;
+let signingKeyOwnerId = null;
+let signingKeyPromise = null;
 const FALL_TABLE_KEYS = Object.freeze({
   lesao: ["morteSubita", "morteLenta", "laceracao", "semOlho", "semMao", "semPe", "tendao", "musculo", "orgaoInterno", "orgaoSensorial", "cicatriz", "contusao", "surto"],
   trauma: ["colapso", "estresse", "cognitiva", "macula", "chaga", "retracao", "panico", "estupor", "animo"],
@@ -70,8 +82,11 @@ function uniqueUserIds(users, isGM) {
     .map((user) => user.id))];
 }
 
-export function createBlindRollAnimationPayload({ rolls, user, users, speaker } = {}) {
+export function createBlindRollAnimationPayload({ rolls, user, users, speaker, now = Date.now() } = {}) {
   if (typeof user?.id !== "string" || !user.id) return null;
+  const cryptoRef = globalThis.crypto;
+  if (typeof cryptoRef?.randomUUID !== "function" && typeof cryptoRef?.getRandomValues !== "function") return null;
+
   const recipients = [...(users ?? [])];
   if (!recipients.some((candidate) => candidate?.id === user.id)) recipients.push(user);
   const uniqueRolls = uniqueFallTableRolls(rolls);
@@ -88,7 +103,12 @@ export function createBlindRollAnimationPayload({ rolls, user, users, speaker } 
   const gmUserIds = uniqueUserIds(recipients, true);
   const playerUserIds = uniqueUserIds(recipients, false);
   if (!gmUserIds.length && !playerUserIds.length) return null;
+  const nonce = typeof cryptoRef.randomUUID === "function"
+    ? cryptoRef.randomUUID()
+    : [...cryptoRef.getRandomValues(new Uint8Array(16))]
+      .map((value) => value.toString(16).padStart(2, "0")).join("");
   return {
+    schema: BLIND_ROLL_SIGNATURE_VERSION,
     action: SOCKET_ACTION,
     originUserId: user.id,
     authorId: user.id,
@@ -96,6 +116,8 @@ export function createBlindRollAnimationPayload({ rolls, user, users, speaker } 
     playerUserIds,
     rolls: serializedRolls,
     speaker: speaker ?? null,
+    nonce,
+    issuedAt: now,
   };
 }
 
@@ -132,11 +154,24 @@ function findUser(users, userId) {
   return users?.get?.(userId) ?? [...(users ?? [])].find((candidate) => candidate?.id === userId) ?? null;
 }
 
-export function receiveBlindRollAnimation(payload, { localUser, users, dice3d, rollClass } = {}) {
+export async function receiveBlindRollAnimation(
+  payload,
+  { localUser, users, dice3d, rollClass, publicKey, now = Date.now() } = {},
+) {
   if (payload?.action !== SOCKET_ACTION || !localUser?.id || !rollClass?.fromData) return false;
   if (payload.originUserId === localUser.id) return false;
   const recipientIds = localUser.isGM === true ? payload.gmUserIds : payload.playerUserIds;
   if (!Array.isArray(recipientIds) || !recipientIds.includes(localUser.id)) return false;
+  if (processedNonces.has(payload.nonce) || pendingNonces.has(payload.nonce)) return false;
+
+  pendingNonces.add(payload.nonce);
+  let verified = false;
+  try {
+    verified = await verifyBlindRollPayload(payload, publicKey, { now });
+  } finally {
+    pendingNonces.delete(payload.nonce);
+  }
+  if (!verified) return false;
 
   const author = findUser(users, payload.authorId);
   if (!author || !Array.isArray(payload.rolls)) return false;
@@ -146,6 +181,11 @@ export function receiveBlindRollAnimation(payload, { localUser, users, dice3d, r
   } catch (error) {
     console.warn("[paranormal-tweaks] Could not restore a Blind Roll for Dice So Nice.", error);
     return false;
+  }
+
+  processedNonces.add(payload.nonce);
+  while (processedNonces.size > 512) {
+    processedNonces.delete(processedNonces.values().next().value);
   }
   return showBlindRollsWithGhostDice({ rolls, author, localUser, dice3d, speaker: payload.speaker });
 }
@@ -157,41 +197,112 @@ export function uniqueFallTableRolls(rolls) {
   ))];
 }
 
-function playAndBroadcastBlindRolls({ rolls, author, users, dice3d, speaker } = {}) {
-  const payload = createBlindRollAnimationPayload({ rolls, user: author, users, speaker });
+function isTrustedBlindRollMessage(message) {
+  const activeGmId = game.users?.activeGM?.id;
+  if (!activeGmId || !message?.author?.id || message.isContentVisible !== true || message.blind !== true) return false;
+  if (!Array.isArray(message.whisper) || !message.whisper.includes(activeGmId)) return false;
+  if (message.flags?.[MODULE_ID]?.blindFallTableGhostDice !== true) return false;
+  const labels = fallTableTitleLabels((key) => game.i18n.localize(key));
+  return isFallTableResultMessage({
+    flags: message.flags,
+    content: message.content,
+    rolls: message.rolls,
+    systemId: SYSTEM_ID,
+    titleLabels: labels,
+  });
+}
+
+async function ensureActiveGmSigningKey() {
+  if (game.user?.isGM !== true || game.users?.activeGM?.id !== game.user.id) return null;
+  if (signingKeyPair && signingKeyOwnerId === game.user.id) return signingKeyPair;
+  if (signingKeyPromise) return signingKeyPromise;
+
+  signingKeyPromise = (async () => {
+    const generated = await createBlindRollSigningKeyPair(globalThis.crypto);
+    if (!generated) throw new Error("Web Crypto ECDSA is not available in this browser.");
+    await game.settings.set(MODULE_ID, SIGNING_KEY_SETTING, generated.publicKey);
+    signingKeyPair = generated.keyPair;
+    signingKeyOwnerId = game.user.id;
+    return signingKeyPair;
+  })();
+  try {
+    return await signingKeyPromise;
+  } finally {
+    signingKeyPromise = null;
+  }
+}
+
+async function relayTrustedBlindRollMessage(message) {
+  if (!isFeatureEnabled("blindFallTableRolls")) return false;
+  if (game.user?.isGM !== true || game.users?.activeGM?.id !== game.user.id) return false;
+  if (!isTrustedBlindRollMessage(message)) return false;
+
+  const author = findUser(game.users, message.author.id) ?? message.author;
+  const rolls = uniqueFallTableRolls(message.rolls);
+  const payload = createBlindRollAnimationPayload({
+    rolls,
+    user: author,
+    users: [...(game.users ?? [])],
+    speaker: message.speaker,
+  });
   if (!payload) return false;
 
-  const localStarted = showBlindRollsWithGhostDice({
-    rolls: uniqueFallTableRolls(rolls),
-    author,
-    localUser: author,
-    dice3d,
-    speaker,
-  });
-
-  // Foundry broadcasts module socket events to all other clients, not the emitter.
-  try {
-    game.socket.emit(SOCKET_CHANNEL, payload);
-  } catch (error) {
-    console.warn("[paranormal-tweaks] Could not broadcast Blind Roll dice.", error);
-    return localStarted;
+  // The active GM sees the real blind message. For a player's roll, animate it
+  // locally; the author already played their own Ghost Dice in preCreateChatMessage.
+  const dice3dModule = game.modules?.get?.(DICE_SO_NICE_ID);
+  if (!supportsGhostDiceApi({ active: dice3dModule?.active === true, dice3d: game.dice3d })) return false;
+  if (author.id !== game.user.id) {
+    showBlindRollsWithGhostDice({
+      rolls,
+      author,
+      localUser: game.user,
+      dice3d: game.dice3d,
+      speaker: message.speaker,
+    });
   }
-  return localStarted || payload.gmUserIds.length + payload.playerUserIds.length > 0;
+
+  const keyPair = await ensureActiveGmSigningKey();
+  if (!keyPair) return false;
+  const signedPayload = await signBlindRollPayload(payload, keyPair, globalThis.crypto);
+  if (!signedPayload) return false;
+
+  // Only a relay signed by the active GM is accepted by other clients. Raw
+  // module-socket packets from players cannot forge another user's dice visuals.
+  game.socket.emit(SOCKET_CHANNEL, signedPayload);
+  return true;
 }
 
 export function registerBlindFallTableRolls() {
+  if (game.system?.id !== SYSTEM_ID) return false;
+
+  game.settings.register(MODULE_ID, SIGNING_KEY_SETTING, {
+    name: "Blind Roll Ghost Dice signing key",
+    hint: "Public key used by clients to verify Ghost Dice animation packets.",
+    scope: "world",
+    config: false,
+    type: String,
+    default: "",
+  });
+
   Hooks.once("ready", () => {
     if (game.system?.id !== SYSTEM_ID) return;
 
-    game.socket?.on?.(SOCKET_CHANNEL, (payload) => {
+    game.socket?.on?.(SOCKET_CHANNEL, async (payload) => {
       if (game.system?.id !== SYSTEM_ID || payload?.action !== SOCKET_ACTION) return;
       const dice3dModule = game.modules?.get?.(DICE_SO_NICE_ID);
       if (!supportsGhostDiceApi({ active: dice3dModule?.active === true, dice3d: game.dice3d })) return;
-      receiveBlindRollAnimation(payload, {
+      let publicKey = "";
+      try {
+        publicKey = game.settings.get(MODULE_ID, SIGNING_KEY_SETTING);
+      } catch {
+        return;
+      }
+      await receiveBlindRollAnimation(payload, {
         localUser: game.user,
         users: game.users,
         dice3d: game.dice3d,
         rollClass: globalThis.Roll,
+        publicKey,
       });
     });
 
@@ -212,17 +323,40 @@ export function registerBlindFallTableRolls() {
       const animationStarted = supportsGhostDiceApi({
         active: dice3dModule?.active === true,
         dice3d: game.dice3d,
-      }) && playAndBroadcastBlindRolls({
+      }) && showBlindRollsWithGhostDice({
         rolls,
         author: game.user,
-        users: [...(game.users ?? [])],
+        localUser: game.user,
         dice3d: game.dice3d,
         speaker: data?.speaker ?? message.speaker,
       });
 
+      const currentFlags = {
+        ...flags,
+        [MODULE_ID]: {
+          ...(flags[MODULE_ID] ?? {}),
+          blindFallTableGhostDice: true,
+        },
+      };
       const messageData = blindToGmMessageData(gmUserIds);
-      if (animationStarted) messageData.flags = withDiceSoNiceSkip(flags);
+      messageData.flags = animationStarted
+        ? withDiceSoNiceSkip(currentFlags)
+        : currentFlags;
       message.updateSource(messageData);
     });
+
+    Hooks.on("createChatMessage", (message) => {
+      void relayTrustedBlindRollMessage(message).catch((error) => {
+        console.error("[paranormal-tweaks] Could not authenticate and relay Blind Roll Ghost Dice.", error);
+      });
+    });
+
+    if (game.users?.activeGM?.id === game.user?.id) {
+      void ensureActiveGmSigningKey().catch((error) => {
+        console.error("[paranormal-tweaks] Could not initialize Blind Roll Ghost Dice signing.", error);
+      });
+    }
   });
+
+  return true;
 }
