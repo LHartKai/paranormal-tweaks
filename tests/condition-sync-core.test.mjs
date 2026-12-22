@@ -35,6 +35,45 @@ test("reads status IDs from ActiveEffect.statuses and legacy core.statusId", () 
   assert.deepEqual([...statusIdsForEffect({ flags: { core: { statusId: "restrained" } } })], ["restrained"]);
 });
 
+test("finds only status IDs removed from the full mapping set", () => {
+  assert.deepEqual(
+    removedStatusIdsFromMappings(
+      { caido: "prone", agarrado: "restrained", pavor: "frightened" },
+      { caido: "restrained", agarrado: "restrained", pavor: "frightened" },
+    ),
+    ["prone"],
+  );
+});
+
+test("clears the Pavor counter value without disabling a shared ActiveEffect", async () => {
+  const updates = [];
+  const effect = {
+    disabled: false,
+    flags: {
+      statuscounter: { value: 4 },
+      "paranormal-tweaks": { pavorCounter: true },
+    },
+    statusCounter: { dataSource: "flags.statuscounter.value" },
+    async update(changes) {
+      updates.push(changes);
+      for (const [path, value] of Object.entries(changes)) {
+        const parts = path.split(".");
+        let target = this;
+        for (const part of parts.slice(0, -1)) target = target[part] ??= {};
+        const leaf = parts.at(-1);
+        if (leaf.startsWith("-=")) delete target[leaf.slice(2)];
+        else target[leaf] = value;
+      }
+    },
+  };
+
+  assert.equal(await clearPavorStatusCounter(effect), true);
+  assert.equal(effect.disabled, false);
+  assert.equal(effect.flags.statuscounter.value, undefined);
+  assert.equal(effect.flags["paranormal-tweaks"].pavorCounter, undefined);
+  assert.equal(updates.length, 1);
+});
+
 test("does not treat disabled, suppressed or inactive effects as active", () => {
   const effects = [
     { id: "active", statuses: ["prone"] },
