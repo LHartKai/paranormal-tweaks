@@ -13,6 +13,7 @@ export const FEATURE_SETTINGS = Object.freeze({
   deferredCriticalSounds: "deferredCriticalSounds",
   op2FormLayout: "op2FormLayout",
   resourceBarDrag: "resourceBarDrag",
+  resourceValueAdjustment: "resourceValueAdjustment",
   actionSceneOriginalNames: "actionSceneOriginalNames",
   tokenActionHud: "enableTokenActionHud",
   masterControlledDt: "masterControlledDt",
@@ -72,6 +73,12 @@ export const FEATURE_CATEGORIES = Object.freeze([
         id: "resourceBarDrag",
         name: "Arrastar barras de PV e PD",
         hint: "Permite ajustar PV e PD arrastando sobre os marcadores, preservando o clique individual.",
+        default: true,
+      },
+      {
+        id: "resourceValueAdjustment",
+        name: "Controle de PV e PD Aprimorados",
+        hint: "Nos campos de PV/PD atual e máximo, digite +5 para adicionar 5 ou -5 para reduzir 5. Sem sinal, o valor digitado continua sendo absoluto.",
         default: true,
       },
       {
