@@ -7,6 +7,7 @@ import { registerOp2FormLayoutFix } from "./tweaks/op2-form-layout.mjs";
 import { registerResourceBarDrag } from "./tweaks/resource-bar-drag.mjs";
 import { registerActionSceneOriginalNames } from "./tweaks/action-scene-original-names.mjs";
 import { registerDeferredCriticalSounds } from "./tweaks/deferred-critical-sounds.mjs";
+import { registerReadinessVisualClarity } from "./tweaks/readiness-visual-clarity.mjs";
 import { isFeatureEnabled } from "./tweaks/module-settings.mjs";
 import {
   isHideoutVigiliaCard,
@@ -23,6 +24,7 @@ Hooks.once("init", registerOp2FormLayoutFix);
 Hooks.once("init", registerResourceBarDrag);
 Hooks.once("init", registerActionSceneOriginalNames);
 Hooks.once("init", registerDeferredCriticalSounds);
+Hooks.once("init", registerReadinessVisualClarity);
 Hooks.once("init", registerParanormalTweaksSettings);
 Hooks.once("init", registerBlindFallTableRolls);
 Hooks.once("init", registerMasterControlledDt);
@@ -37,8 +39,8 @@ function isDiceSoNiceActive() {
 }
 
 /**
- * This adapter uses only public Foundry hooks and the system's exposed API.
- * It does not wrap ChatMessage.create, Roll.evaluate, or any system function.
+ * The hideout adapter below uses only public Foundry hooks and the system's
+ * exposed API. It does not wrap ChatMessage.create, Roll.evaluate, or system functions.
  */
 Hooks.once("ready", () => {
   if (!isTargetSystem()) return;

@@ -116,6 +116,7 @@ test("feature lookup preserves existing defaults and respects each explicit worl
     settingsValues: {
       blindFallTableRolls: false,
       hideoutDiceFix: true,
+      readinessVisualClarity: false,
       deferredCriticalSounds: false,
       op2FormLayout: true,
       resourceBarDrag: false,
@@ -127,6 +128,7 @@ test("feature lookup preserves existing defaults and respects each explicit worl
   try {
     assert.equal(isFeatureEnabled("blindFallTableRolls"), false);
     assert.equal(isFeatureEnabled("hideoutDiceFix"), true);
+    assert.equal(isFeatureEnabled("readinessVisualClarity"), false);
     assert.equal(isFeatureEnabled("deferredCriticalSounds"), false);
     assert.equal(isFeatureEnabled("op2FormLayout"), true);
     assert.equal(isFeatureEnabled("resourceBarDrag"), false);
