@@ -85,6 +85,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(registeredSettings.has("paranormal-tweaks.hideoutDiceFix"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.readinessVisualClarity"), true);
     assert.equal(mockRollClass.prototype[Symbol.for("paranormal-tweaks.readiness-visual-clarity")], true);
+    assert.equal(mockRollClass[Symbol.for("paranormal-tweaks.op2-attribute-roll-card-label")], true);
     assert.equal(registeredSettings.has("paranormal-tweaks.conditionStatusSync"), false);
     assert.equal(registeredSettings.has("paranormal-tweaks.conditionStatusMapping"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.stateStatusMapping"), true);
