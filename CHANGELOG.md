@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Authenticate Blind Roll Ghost Dice relays with ephemeral active-GM ECDSA signatures, a GM-controlled public verification key, packet freshness checks and per-client replay protection; add multi-client relay and signature regression tests plus a Foundry runtime QA checklist.
+- Authenticate Blind Roll Ghost Dice relays with ephemeral active-GM ECDSA signatures, GM-visible message validation and speaker-actor ownership checks, a GM-controlled public verification key, packet freshness checks and per-client replay protection; add multi-client relay and signature regression tests plus a Foundry runtime QA checklist.
 
 - Update GitHub Actions to the Node 24-compatible major releases of checkout and setup-node, removing the deprecated Node 20 runtime warning from CI and release workflows.
 
