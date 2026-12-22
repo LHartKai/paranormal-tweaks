@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Extend **Correção de layout dos formulários do OP2** to display localized names (Físico, Mente and Emoção) on standalone attribute-roll cards instead of unresolved `OP2.PERICIAS.*` translation keys; leave paired tests and custom titles unchanged.
+
 - Add **Prontidão Visual Clarity**: animate the replacement die with Dice So Nice and wait for completion before updating the OP2 result; append the localized **- PRONTIDÃO** suffix to the original test title after a successful re-roll.
 
 - Add **Geral → Utilidades → Guardar Dado** to Token Action HUD for player characters, reusing the OP2 stored-bonus format and its d4–d12 selection plus optional label.

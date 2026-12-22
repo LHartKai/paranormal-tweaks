@@ -13,6 +13,112 @@ import { FEATURE_CHANGED_HOOK, isFeatureEnabled } from "./module-settings.mjs";
 
 const SYSTEM_ID = "ordem-paranormal-2e";
 
+const ATTRIBUTE_ROLL_LABEL_PATCH = Symbol.for("paranormal-tweaks.op2-attribute-roll-card-label");
+const ATTRIBUTE_LABELS = Object.freeze({
+  fisico: "Físico",
+  mente: "Mente",
+  emocao: "Emoção",
+});
+
+/**
+ * Resolve the broken i18n title used by OP2 for a test made from a single
+ * attribute. The system routes these through a legacy `pericia.<attribute>`
+ * component, so this is deliberately limited to that one-component shape.
+ *
+ * @param {object} roll OP2Roll returned by paraComponentes.
+ * @param {Array<object>} components Original components passed to paraComponentes.
+ * @param {(key: string) => string} localize Foundry localization function.
+ * @returns {boolean} True when a visible or tooltip label was corrected.
+ */
+export function normalizeStandaloneAttributeRollLabel(
+  roll,
+  components = roll?.options?.componentes,
+  localize = (key) => globalThis.game?.i18n?.localize?.(key),
+) {
+  if (!roll?.options || typeof roll.options !== "object") return false;
+  if (!Array.isArray(components) || components.length !== 1) return false;
+
+  const component = components[0];
+  const rawKey = String(component?.chave ?? "").trim();
+  const match = rawKey.match(/^(?:(?:pericia|atributo)\.)?(fisico|mente|emocao)$/i);
+  if (!match) return false;
+
+  const componentType = String(component?.tipo ?? "").toLowerCase();
+  const isStandaloneAttribute = componentType === "atributo"
+    || (componentType === "pericia" && /^pericia\./i.test(rawKey));
+  if (!isStandaloneAttribute) return false;
+
+  const attribute = match[1].toLowerCase();
+  const i18nKey = `OP2.Atributo.${attribute}`;
+  let localized = "";
+  try {
+    localized = String(localize?.(i18nKey) ?? "").trim();
+  } catch {
+    // A missing localization must not break the original test card.
+  }
+  const label = localized && localized !== i18nKey
+    ? localized
+    : ATTRIBUTE_LABELS[attribute];
+
+  const needsTranslation = (value) => {
+    const text = String(value ?? "").trim();
+    return !text || /^OP2\./i.test(text);
+  };
+
+  let changed = false;
+  if (needsTranslation(roll.options.rotulo)) {
+    roll.options.rotulo = label;
+    changed = true;
+  }
+
+  // paraComponentes clones the input component array into options.componentes.
+  // Update that clone too, so the die tooltip uses the same localized attribute.
+  const storedComponents = roll.options.componentes;
+  if (Array.isArray(storedComponents) && storedComponents.length === 1) {
+    const stored = storedComponents[0];
+    if (String(stored?.chave ?? "").toLowerCase() === rawKey.toLowerCase()
+      && needsTranslation(stored?.rotulo)) {
+      stored.rotulo = label;
+      changed = true;
+    }
+  }
+
+  return changed;
+}
+
+/**
+ * Patch the public OP2Roll factory rather than its chat template or message data.
+ * The existing Correção de layout setting controls this label fix as well.
+ */
+export function installStandaloneAttributeRollLabelFix(
+  OP2RollClass = globalThis.game?.op2?.OP2Roll,
+) {
+  if (globalThis.game?.system?.id !== SYSTEM_ID) return false;
+  if (typeof OP2RollClass?.paraComponentes !== "function") return false;
+  if (OP2RollClass[ATTRIBUTE_ROLL_LABEL_PATCH]) return false;
+
+  const original = OP2RollClass.paraComponentes;
+  Object.defineProperty(OP2RollClass, ATTRIBUTE_ROLL_LABEL_PATCH, {
+    configurable: false,
+    enumerable: false,
+    value: true,
+  });
+
+  OP2RollClass.paraComponentes = function paraComponentesComRotuloDeAtributo(components, options = {}) {
+    const roll = original.call(this, components, options);
+    if (isFeatureEnabled("op2FormLayout")) {
+      normalizeStandaloneAttributeRollLabel(
+        roll,
+        components,
+        (key) => globalThis.game?.i18n?.localize?.(key),
+      );
+    }
+    return roll;
+  };
+
+  return true;
+}
+
 /**
  * Install the style once. Exported separately to make the DOM behavior testable.
  * @param {Document} documentRef
@@ -44,6 +150,9 @@ export function setOp2FormLayoutEnabled(enabled, documentRef = globalThis.docume
 export function registerOp2FormLayoutFix() {
   Hooks.once("ready", () => {
     if (game.system?.id !== SYSTEM_ID) return;
+
+    // This card-label correction belongs to the same layout toggle as the form CSS.
+    installStandaloneAttributeRollLabelFix(globalThis.game?.op2?.OP2Roll);
 
     const update = (enabled) => setOp2FormLayoutEnabled(enabled, globalThis.document);
     update(isFeatureEnabled("op2FormLayout"));

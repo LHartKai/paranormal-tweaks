@@ -65,7 +65,7 @@ export const FEATURE_CATEGORIES = Object.freeze([
       {
         id: "op2FormLayout",
         name: "Correção de layout dos formulários do OP2",
-        hint: "Corrige sobreposições de rótulos, campos e editores nas janelas e fichas do sistema.",
+        hint: "Corrige sobreposições de rótulos, campos e editores e ajusta os cards de rolagem de Atributo para exibir Físico, Mente e Emoção em vez de chaves de tradução.",
         default: true,
       },
       {
