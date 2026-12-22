@@ -66,9 +66,11 @@ The world setting **DT Controlada pelo Mestre** is disabled by default. When ena
 
 The per-information comparison mechanics of **Examinar** remain intact; the feature only hides the ordinary success/failure verdict where those individual thresholds apply.
 
+**Dice remain fully visible:** the values rolled on each die, discarded dice, the total, RA/RB and the Dice So Nice 3D animation are not hidden or modified. This feature only conceals DT labels/values and ordinary success/failure verdicts in the player-facing interface.
+
 The feature does not alter Foundry's selected roll mode or message visibility. Public, Private, Blind and Self rolls continue to follow the mode selected by the user. It does not rewrite `rollMode`, whisper recipients or the Blind flag.
 
-**Visibility limitation:** the concealment of action-owned DT values and ordinary verdicts is a client-side presentation adjustment. Those values remain in the ChatMessage data delivered to clients, so this feature is not a security boundary against someone inspecting browser data or the network. Do not use it when the DT must be cryptographically or server-side secret.
+**Technical visibility limitation:** action-owned DT values remain in the underlying ChatMessage data delivered to clients. They are hidden during normal play, but a user deliberately inspecting browser data or network traffic can recover them. This is a presentation/GM-guidance feature, not server-side secrecy. The dice results themselves are intentionally public and remain visible.
 
 
 

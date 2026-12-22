@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Limit scene-change condition reconciliation to actors represented on the new canvas instead of reprocessing every world actor; clean up pointer listeners and timers when an Actor Sheet closes during PV/PD dragging.
-- Keep OP2/Foundry Status Effect synchronization outside the modular feature toggles and document the client-side visibility limitation of DT Controlada pelo Mestre.
+- Keep OP2/Foundry Status Effect synchronization outside the modular feature toggles; clarify that DT Controlada pelo Mestre hides only DT values and ordinary verdicts in the normal interface while preserving die results, totals, RA/RB and Dice So Nice animations.
 
 - Preserve original NPC names when the OP2 system creates duplicate creatures for action scenes; leave visual identification to Nik's Token Tags and keep unrelated actor/token names untouched.
 
