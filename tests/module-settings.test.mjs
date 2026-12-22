@@ -121,6 +121,7 @@ test("feature lookup preserves existing defaults and respects each explicit worl
       conditionStatusSync: false,
       op2FormLayout: true,
       readinessChatLabel: false,
+      readinessRerollAnimation: false,
       resourceBarDrag: false,
       resourceValueAdjustment: true,
       actionSceneOriginalNames: true,
@@ -136,6 +137,7 @@ test("feature lookup preserves existing defaults and respects each explicit worl
     assert.equal(isFeatureEnabled("conditionStatusSync"), false);
     assert.equal(isFeatureEnabled("op2FormLayout"), true);
     assert.equal(isFeatureEnabled("readinessChatLabel"), false);
+    assert.equal(isFeatureEnabled("readinessRerollAnimation"), false);
     assert.equal(isFeatureEnabled("resourceBarDrag"), false);
     assert.equal(isFeatureEnabled("resourceValueAdjustment"), true);
     assert.equal(isFeatureEnabled("actionSceneOriginalNames"), true);
