@@ -238,6 +238,11 @@ test("player Blind Rolls are animated locally and relayed only after an active G
       async set(_moduleId, key, value) { settingValues[key] = value; },
     },
     modules: { get: () => ({ active: true, version: "6.4.6" }) },
+    actors: new Map([["actor-1", {
+      testUserPermission(user, permission) {
+        return user.id === "player-1" && permission === "OWNER";
+      },
+    }]]),
     dice3d: { showForRoll: (...args) => { animationCalls.push(args); return Promise.resolve(true); } },
     socket: {
       on(channel, callback) { socketHandlers.set(channel, callback); },
@@ -313,6 +318,23 @@ test("player Blind Rolls are animated locally and relayed only after an active G
     assert.equal(animationCalls.length, 3);
     assert.deepEqual(animationCalls[2][3], ["player-2"]);
     assert.deepEqual(animationCalls[2][7], { ghost: true, secret: false });
+
+    // Even a correctly shaped Blind Roll card is not relayed when its author
+    // does not own the speaker actor.
+    const unownedMessage = {
+      id: "chat-forged-owner",
+      author: player,
+      flags: message.flags,
+      content: '<span class="op2-tag op2-tag--pequena">Laceração</span>',
+      rolls: [roll],
+      speaker: { actor: "someone-elses-actor" },
+      whisper: ["gm-1"],
+      blind: true,
+      isContentVisible: true,
+    };
+    await eventHooks.get("createChatMessage")(unownedMessage);
+    assert.equal(socketEmissions.length, 1);
+    assert.equal(animationCalls.length, 3);
   } finally {
     delete globalThis.Hooks;
     delete globalThis.Roll;
