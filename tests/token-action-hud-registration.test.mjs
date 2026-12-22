@@ -27,6 +27,17 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
   let createdChatMessage = null;
   let appliedModeArgumentCount = null;
   let legacyRollModeReads = 0;
+  let investigationRenderCount = 0;
+  let investigationTab = null;
+  const investigationApp = {
+    render() {
+      investigationRenderCount += 1;
+      return this;
+    },
+    changeTab(tab, group) {
+      investigationTab = { tab, group };
+    },
+  };
 
   globalThis.foundry = {
     applications: {
@@ -86,7 +97,15 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
       return false;
     } },
     user: { id: "user-1", isGM: false },
-    op2: { rolarTeste() {}, usarHabilidadeOuItem() {}, atacar() {} },
+    op2: {
+      rolarTeste() {},
+      usarHabilidadeOuItem() {},
+      atacar() {},
+      acoesInvestigacao() {
+        investigationApp.render();
+        return investigationApp;
+      },
+    },
   };
   globalThis.CONFIG = { OP2: { PERICIAS: { atletismo: { atributo: "fisico" } } } };
 
@@ -219,6 +238,15 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
     assert.equal(createdChatMessage.flags["paranormal-tweaks"].tokenActionHudResource, true);
     assert.equal(appliedModeArgumentCount, 1);
     assert.equal(legacyRollModeReads, 0);
+
+    // The system API itself opens and renders this ApplicationV2. The adapter
+    // should select the tab without issuing a second render.
+    const investigationRollHandler = manager.getRollHandler("core");
+    investigationRollHandler.actor = actor;
+    investigationRollHandler.action = { system: { kind: "open-access-challenges" } };
+    await investigationRollHandler.handleActionClick({}, {});
+    assert.equal(investigationRenderCount, 1);
+    assert.deepEqual(investigationTab, { tab: "desafios", group: "principal" });
 
     hudEnabled = false;
     const disabledHandler = manager.getActionHandler();

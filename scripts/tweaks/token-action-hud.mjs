@@ -218,9 +218,10 @@ async function performShowyStealthAction(actor) {
 }
 
 async function openInvestigationChallenges(actor) {
+  // The OP2 public API already creates and renders AcoesInvestigacaoApp.
+  // Rendering it again here causes duplicate work and can race the tab change.
   const app = game.op2?.acoesInvestigacao?.(actor);
   if (!app) return null;
-  await app.render({ force: true });
   if (typeof app.changeTab === "function") {
     app.changeTab("desafios", "principal");
   }
