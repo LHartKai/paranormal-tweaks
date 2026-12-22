@@ -78,3 +78,64 @@ test("rejects invalid geometry rather than producing NaN canvas positions", () =
     size: 24,
   }), null);
 });
+
+test("stored dice overlay refresh does not reorder the token canvas layer", async () => {
+  const { refreshStoredDiceOverlayPosition, STORED_DICE_OVERLAY_KEY } =
+    await import("../scripts/tweaks/stored-dice-overlay.mjs");
+  let reordered = 0;
+  const layer = {
+    children: [{}],
+    addChild() {},
+    toLocal: (point) => point,
+    setChildIndex() { reordered += 1; },
+  };
+  const overlay = { parent: layer, position: { set() {} }, zIndex: 0 };
+  const token = {
+    [STORED_DICE_OVERLAY_KEY]: overlay,
+    actor: { type: "personagem", system: { estado: { bonus: [{ dado: "d6", rotulo: "Furtividade 5" }] } } },
+    w: 100,
+    h: 100,
+    getGlobalPosition: () => ({ x: 10, y: 20 }),
+  };
+  const originalCanvas = globalThis.canvas;
+  const originalDocument = globalThis.document;
+  const originalGetComputedStyle = globalThis.getComputedStyle;
+  globalThis.canvas = {
+    grid: { size: 100 },
+    tokens: layer,
+  };
+  globalThis.document = {
+    createElement: () => {
+      const style = {};
+      return {
+        style,
+        append() {},
+        remove() {},
+        className: "",
+        textContent: "",
+      };
+    },
+    querySelector: () => null,
+    body: { append() {} },
+  };
+  globalThis.getComputedStyle = () => ({
+    width: "24px",
+    clipPath: "polygon(50% 2%, 98% 94%, 2% 94%)",
+    borderRadius: "0px",
+    fontFamily: "Arial",
+    fontWeight: "700",
+    fontSize: "13px",
+  });
+
+  try {
+    assert.equal(refreshStoredDiceOverlayPosition(token), true);
+    assert.equal(reordered, 0);
+  } finally {
+    if (originalCanvas === undefined) delete globalThis.canvas;
+    else globalThis.canvas = originalCanvas;
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+    if (originalGetComputedStyle === undefined) delete globalThis.getComputedStyle;
+    else globalThis.getComputedStyle = originalGetComputedStyle;
+  }
+});
