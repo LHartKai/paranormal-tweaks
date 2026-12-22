@@ -2,6 +2,7 @@ import { FEATURE_CHANGED_HOOK, isFeatureEnabled } from "./module-settings.mjs";
 
 import {
   activeStatusIdsForEffects,
+  clearPavorStatusCounter,
   isEffectCurrentlyActive,
   conditionsAfterNativeStatusChange,
   mergeInitialConditionStates,
@@ -12,6 +13,7 @@ import {
   statusIdsForEffect,
   statusMappingKeysForState,
   pavorDieFromCounterValue,
+  removedStatusIdsFromMappings,
   statusCounterValueFromChange,
   setPavorStatusCounter,
   toStringSet,
@@ -165,10 +167,9 @@ function currentActorStatusIds(actor, { excludeEffectId = null } = {}) {
 }
 
 async function syncPavorStatusCounter(actor, statusId) {
-  if (game.modules?.get?.("statuscounter")?.active !== true) return;
-
+  const counterModuleActive = game.modules?.get?.("statuscounter")?.active === true;
   const effects = [...(actor.effects ?? [])];
-  const effect = statusId
+  const effect = counterModuleActive && statusId
     ? effects.find((candidate) =>
       candidate && candidate.disabled !== true && candidate.isSuppressed !== true
         && candidate.active !== false && statusIdsForEffect(candidate).has(statusId)
@@ -920,7 +921,19 @@ export function registerConditionStatusSync() {
     Hooks.on(FEATURE_CHANGED_HOOK, (feature, enabled) => {
       if (feature !== "conditionStatusSync" || enabled !== true) return;
       rememberAllEffects();
-      if (game.user?.isGM) void reconcileAllActors();
+      if (!game.user?.isGM) return;
+      const currentMappings = getMappings();
+      const currentStateMappings = getStateMappings();
+      const staleStatusIds = removedStatusIdsFromMappings(
+        {
+          ...(lastKnownConditionMappings ?? currentMappings),
+          ...(lastKnownStateMappings ?? currentStateMappings),
+        },
+        { ...currentMappings, ...currentStateMappings },
+      );
+      lastKnownConditionMappings = currentMappings;
+      lastKnownStateMappings = currentStateMappings;
+      void reconcileAllActorsWithMappings(currentMappings, currentStateMappings, staleStatusIds);
     });
     console.info(`[${MODULE_ID}] OP2 / Foundry condition synchronization hooks registered.`);
   });
