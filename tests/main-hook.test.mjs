@@ -86,7 +86,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(registeredSettings.has("paranormal-tweaks.storedDiceTokenOverlay"), true);
     assert.equal(registeredKeybindings.has("paranormal-tweaks.removeStoredDie"), true);
     assert.equal(MockOP2Roll.prototype.rerrolarDado.name, "rerrolarDadoComAnimacao");
-    assert.equal(MockOP2Roll.paraComponentes.name, "paraComponentesComRotuloDeAtributo");
+    assert.equal(MockOP2Roll.paraComponentes.name, "patchedParaComponentes");
     assert.equal(registeredSettings.has("paranormal-tweaks.conditionStatusSync"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.resourceValueAdjustment"), true);
     assert.equal(typeof onceHooks.get("tokenActionHudCoreApiReady")?.[0], "function");
