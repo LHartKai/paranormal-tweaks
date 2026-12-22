@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Update GitHub Actions to the Node 24-compatible major releases of checkout and setup-node, removing the deprecated Node 20 runtime warning from CI and release workflows.
+
 - Refresh Active Effect status snapshots on every client before applying origin-client-only synchronization, preventing stale OP2 conditions after remote status changes; remove a duplicate Token Action HUD group declaration.
 
 - Limit scene-change condition reconciliation to actors represented on the new canvas instead of reprocessing every world actor; clean up pointer listeners and timers when an Actor Sheet closes during PV/PD dragging.
