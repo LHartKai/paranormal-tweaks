@@ -148,7 +148,7 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
     assert.equal(prompts.length, 1);
     assert.match(prompts[0].content, /<select name="dado">/);
     assert.match(prompts[0].content, /placeholder="Rótulo"/);
-    assert.equal(persistentHooks.get("renderChatMessage")?.length, 1);
+    assert.equal(persistentHooks.get("renderChatMessageHTML")?.length, 1);
 
     hudEnabled = false;
     const disabledHandler = manager.getActionHandler();
