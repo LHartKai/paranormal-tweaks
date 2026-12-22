@@ -290,8 +290,11 @@ export function refreshStoredDiceOverlayPosition(token) {
     overlay.parent?.removeChild(overlay);
     layer.addChild(overlay);
   }
+
+  // Never reorder the token container from its own refresh hook. Token sorting
+  // is owned by Foundry; changing child indices during refresh can trigger a
+  // repeated render/sort cycle and interfere with camera initialization.
   overlay.zIndex = 10000;
-  if (layer.children?.length) layer.setChildIndex(overlay, layer.children.length - 1);
   return true;
 }
 
@@ -364,8 +367,16 @@ export function registerStoredDiceOverlay() {
       && overlay._ptActorUuid === (actor?.uuid ?? null)
       && overlay._ptDiceSignature === storedDiceSignature(dice)
     );
-    if (matches) refreshStoredDiceOverlayPosition(token);
-    else renderStoredDiceOverlay(token);
+
+    // refreshToken is fired very frequently by the canvas renderer. It must be
+    // a pure position update when the data is unchanged: do not rebuild PIXI
+    // children or modify the layer during ordinary token/camera refreshes.
+    if (matches) {
+      refreshStoredDiceOverlayPosition(token);
+      return;
+    }
+
+    renderStoredDiceOverlay(token);
   });
   Hooks.on("destroyToken", (token) => removeStoredDiceOverlay(token));
   Hooks.on("canvasReady", () => refreshStoredDiceOverlays(null, { repositionOnly: true }));
