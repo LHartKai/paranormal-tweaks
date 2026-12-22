@@ -1,0 +1,29 @@
+# Foundry Runtime QA Checklist
+
+This checklist complements the automated Node.js tests. It is a manual test plan, not a record of tests already executed. Run it in a disposable Foundry world with the target Ordem Paranormal 2e version and at least one GM plus two player clients.
+
+## Test matrix
+
+| Area | Clients | Scenario | Expected result |
+|---|---:|---|---|
+| Blind Roll / Ghost Dice | 1 GM + 2 players | A player rolls Lesão, Trauma and Dano Não Letal with the feature enabled. | The result card is visible only to GMs. The author sees one Ghost Dice animation, the active GM sees one normal animation, and the other player sees one Ghost Dice animation. |
+| Blind Roll / GM origin | 1 GM + 1 player | The GM rolls one of the same tables. | The GM sees one normal animation; the player sees one Ghost Dice animation. No second chat-triggered animation occurs. |
+| Blind Roll / signature | 1 GM + 2 players | Send an unsigned or modified test payload on `module.paranormal-tweaks`. | Clients reject it; no dice animation starts. Replaying an already accepted signed payload on the same client has no effect. |
+| Blind Roll / reconnect | 1 GM + 2 players | Reload the active GM client, then trigger a new table roll. | A new public verification key is published and the clients accept the new signed packet. The private signing key is never stored in world settings. |
+| Condition mappings | 1 GM + 1 player | Apply, change, disable and delete a mapped native Status Effect from the player client. | The mapped OP2 condition or state marker follows the latest status ID and is removed when appropriate. |
+| Pavor counter | 1 GM + 1 player | Map Pavor, then use Status Icon Counters to increment, decrement and remove its counter. | Counter values 1–5 map to d4–d12; a zero/removal clears Pavor and is not restored as d6. |
+| Scene synthetic actors | 1 GM | Open a scene containing unlinked/synthetic actors, then switch scenes. | Only actors represented on the newly viewed canvas are reconciled on `canvasReady`; unrelated world actors are not repeatedly written. |
+| PV/PD drag | 1 GM + 1 player | Drag PV and PD bars, click a pip normally, cancel a drag and close a sheet mid-drag. | Drag commits once; ordinary click behavior remains intact; cancelled/closed drags leave no preview or active pointer listeners. |
+| Token Action HUD | 1 GM + 1 player | Open the HUD, open Desafios de Acesso, use a resource card, and switch between modern and Vigília combat modes. | Groups are not duplicated, the challenge application renders once, and item use is available only to its author with ownership. |
+| DT Controlada pelo Mestre | 1 GM + 1 player | Test inherited DT, action-owned DT, manual DT, opposed tests and critical/disaster outcomes. Repeat with public, private, blind and self roll modes. | DT and ordinary verdicts are concealed from players; die faces, discarded dice, totals, RA/RB and Dice So Nice remain visible. Roll visibility modes are unchanged. |
+| Critical/disaster sounds | 1 GM + 1 player | Roll critical success and critical failure with Dice So Nice active. Repeat with DSN disabled. | The OP2 critical/disaster sound waits for DSN completion when active; original immediate sound behavior remains when DSN is inactive. |
+
+## Compatibility passes
+
+Run the matrix separately on Foundry V13 and V14, using the same OP2 system build and module versions. At minimum, test Chrome/Chromium with Dice So Nice enabled and disabled. Keep the browser console open and record any deprecation warning, exception or duplicate animation.
+
+## Security notes
+
+- Foundry module sockets broadcast arbitrary client payloads; their listener does not receive a trusted sender identity.
+- Blind Roll relays are therefore signed by the active GM with an ephemeral ECDSA P-256 key. The public verification key is stored in a GM-controlled world setting; the private key remains only in the active GM client's memory.
+- Receivers reject unsigned/modified packets, stale packets and already-consumed nonces. This protects the relay channel against forged client broadcasts; it is not a general anti-cheat boundary against a malicious GM or a user modifying their own browser.
