@@ -35,7 +35,7 @@ const FALLBACK_CONDITIONS = [
 ];
 
 const effectSnapshots = new Map();
-const actorQueues = new Map();
+const actorQueues = new Map();\nlet lastKnownConditionMappings = null;\nlet lastKnownStateMappings = null;
 
 function isTargetSystem() {
   return game.system?.id === SYSTEM_ID;
@@ -181,9 +181,12 @@ async function syncPavorStatusCounter(actor, statusId) {
     const wasPavor = previous.getFlag?.(MODULE_ID, "pavorCounter")
       ?? previous.flags?.[MODULE_ID]?.pavorCounter;
     if (!wasPavor || previous === effect) continue;
-    await previous.update({
-      [`flags.${MODULE_ID}.-=pavorCounter`]: null,
-    });
+    const cleared = await clearPavorStatusCounter(previous, MODULE_ID);
+    if (!cleared) {
+      console.warn(
+        `[${MODULE_ID}] Could not safely clear a stale Pavor counter on ActiveEffect ${previous.uuid ?? previous.id}.`,
+      );
+    }
   }
 
   if (!effect) return;
@@ -203,7 +206,12 @@ function queueActor(actor, operation) {
   return current;
 }
 
-async function applyOP2ConditionsToNative(actor, mappings = getMappings(), stateMappings = getStateMappings()) {
+async function applyOP2ConditionsToNative(
+  actor,
+  mappings = getMappings(),
+  stateMappings = getStateMappings(),
+  staleStatusIds = [],
+) {
   if (!isFeatureEnabled("conditionStatusSync") || !isSupportedActor(actor)) return;
 
   // Conditions and permanent state markers are separate data, but both can
@@ -213,18 +221,30 @@ async function applyOP2ConditionsToNative(actor, mappings = getMappings(), state
     ...toStringSet(actor.system.estado.condicoes),
     ...mappedStateKeysForActor(actor),
   ]);
-  const changes = nativeStatusChangesFromConditions(
+  const activeIds = currentActorStatusIds(actor);
+  const changes = new Map(nativeStatusChangesFromConditions(
     activeState,
     combinedMappings,
-    currentActorStatusIds(actor),
+    activeIds,
     getRegisteredStatusIds(),
-  );
-  for (const { statusId, active } of changes) {
+  ).map((change) => [change.statusId, change.active]));
+
+  // A mapping removed from the configuration is no longer represented by OP2.
+  // Deactivate its old native status only when no remaining mapping uses it.
+  for (const statusId of toStringSet(staleStatusIds)) {
+    if (activeIds.has(statusId) && !changes.has(statusId)) {
+      changes.set(statusId, false);
+    }
+  }
+
+  for (const [statusId, active] of changes) {
     await actor.toggleStatusEffect(statusId, { active });
   }
 
-  if (actor.type === "personagem" && stateMappings.pavor) {
-    await syncPavorStatusCounter(actor, stateMappings.pavor);
+  if (actor.type === "personagem") {
+    // Passing null is intentional: it also clears counters left behind when the
+    // Pavor mapping is removed entirely.
+    await syncPavorStatusCounter(actor, stateMappings.pavor ?? null);
   }
 }
 
@@ -275,7 +295,7 @@ async function applyNativeStatusesToOP2(
   }
 }
 
-async function reconcileActor(actor, mappings = getMappings(), stateMappings = getStateMappings()) {
+async function reconcileActor(actor, mappings = getMappings(), stateMappings = getStateMappings(), staleStatusIds = []) {
   if (!isFeatureEnabled("conditionStatusSync") || !isSupportedActor(actor)) return;
   const validStatusIds = getRegisteredStatusIds();
   const activeIds = currentActorStatusIds(actor);
@@ -303,7 +323,7 @@ async function reconcileActor(actor, mappings = getMappings(), stateMappings = g
   }
 
   if (Object.keys(initialChanges).length) await actor.update(initialChanges);
-  await applyOP2ConditionsToNative(actor, mappings, stateMappings);
+  await applyOP2ConditionsToNative(actor, mappings, stateMappings, staleStatusIds);
 }
 
 async function reconcileAllActors() {
@@ -827,7 +847,14 @@ export function registerConditionStatusSync() {
       const safeMappings = mappings && typeof mappings === "object" && !Array.isArray(mappings)
         ? mappings
         : {};
-      void reconcileAllActorsWithMappings(safeMappings);
+      const previousMappings = lastKnownConditionMappings ?? getMappings();
+      const currentStateMappings = lastKnownStateMappings ?? getStateMappings();
+      lastKnownConditionMappings = safeMappings;
+      const staleStatusIds = removedStatusIdsFromMappings(
+        { ...previousMappings, ...currentStateMappings },
+        { ...safeMappings, ...currentStateMappings },
+      );
+      void reconcileAllActorsWithMappings(safeMappings, currentStateMappings, staleStatusIds);
     },
   });
 
@@ -847,9 +874,19 @@ export function registerConditionStatusSync() {
     config: false,
     type: Object,
     default: {},
-    onChange: () => {
+    onChange: (mappings) => {
       if (!game.user?.isGM || !isTargetSystem() || !isFeatureEnabled("conditionStatusSync")) return;
-      void reconcileAllActors();
+      const safeMappings = mappings && typeof mappings === "object" && !Array.isArray(mappings)
+        ? mappings
+        : {};
+      const previousMappings = lastKnownStateMappings ?? getStateMappings();
+      const currentConditionMappings = lastKnownConditionMappings ?? getMappings();
+      lastKnownStateMappings = safeMappings;
+      const staleStatusIds = removedStatusIdsFromMappings(
+        { ...currentConditionMappings, ...previousMappings },
+        { ...currentConditionMappings, ...safeMappings },
+      );
+      void reconcileAllActorsWithMappings(currentConditionMappings, safeMappings, staleStatusIds);
     },
   });
 
@@ -861,6 +898,9 @@ export function registerConditionStatusSync() {
     type: StateStatusMappingApp,
     restricted: true,
   });
+
+  lastKnownConditionMappings = getMappings();
+  lastKnownStateMappings = getStateMappings();
 
   Hooks.once("ready", () => {
     if (!isTargetSystem()) return;
@@ -886,7 +926,11 @@ export function registerConditionStatusSync() {
   });
 }
 
-async function reconcileAllActorsWithMappings(mappings) {
+async function reconcileAllActorsWithMappings(
+  mappings = getMappings(),
+  stateMappings = getStateMappings(),
+  staleStatusIds = [],
+) {
   if (!isFeatureEnabled("conditionStatusSync") || !game.user?.isGM || !isTargetSystem()) return;
   const actors = new Map();
   for (const actor of game.actors ?? []) {
@@ -897,6 +941,6 @@ async function reconcileAllActorsWithMappings(mappings) {
     if (isSupportedActor(actor)) actors.set(actor.uuid, actor);
   }
   for (const actor of actors.values()) {
-    await queueActor(actor, () => reconcileActor(actor, mappings));
+    await queueActor(actor, () => reconcileActor(actor, mappings, stateMappings, staleStatusIds));
   }
 }
