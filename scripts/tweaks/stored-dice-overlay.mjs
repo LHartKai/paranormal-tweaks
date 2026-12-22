@@ -286,6 +286,12 @@ export function refreshStoredDiceOverlayPosition(token) {
   if (!position) return false;
   overlay.position.set(position.x, position.y);
 
+  // This overlay is attached to the token layer rather than the Token itself,
+  // so mirror the Token's own visibility and opacity explicitly. Otherwise a
+  // hidden or faded Token could leave its stored dice visible to other users.
+  overlay.visible = token.visible !== false && token.isVisible !== false;
+  overlay.alpha = Number.isFinite(token.alpha) ? token.alpha : 1;
+
   if (overlay.parent !== layer) {
     overlay.parent?.removeChild(overlay);
     layer.addChild(overlay);
