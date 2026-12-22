@@ -131,6 +131,20 @@ test("Investigação groups Ajudar, Recapitular and Compartilhar together", () =
   assert.equal("useResource" in groups.investigation, false);
 });
 
+test("Geral exposes Guardar Dado under Utilidades only for personagens", () => {
+  const characterGroups = buildHudActionGroups(actor(), {
+    localize: (key, fallback) => key === "OP2.Condicao2.PorDado" ? "Guardar Dado" : fallback,
+  });
+  assert.deepEqual(characterGroups.general.utilities.map((entry) => ({
+    name: entry.name,
+    kind: entry.system.kind,
+  })), [{ name: "Guardar Dado", kind: "store-die" }]);
+
+  const npc = actor({ type: "npc" });
+  const npcGroups = buildHudActionGroups(npc);
+  assert.deepEqual(npcGroups.general.utilities, []);
+});
+
 test("Geral exposes tests and pavor, while access challenges have their own section", () => {
   const groups = buildHudActionGroups(actor());
   assert.deepEqual(groups.general.tests.map((entry) => entry.system.fallType), ["injury", "trauma"]);
