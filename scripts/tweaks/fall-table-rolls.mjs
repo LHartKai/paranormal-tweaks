@@ -200,11 +200,34 @@ export function uniqueFallTableRolls(rolls) {
   ))];
 }
 
+function actorForBlindRollSpeaker(message) {
+  const speaker = message?.speaker ?? {};
+  const worldActor = speaker.actor ? game.actors?.get?.(speaker.actor) : null;
+  if (worldActor) return worldActor;
+
+  const scene = speaker.scene ? game.scenes?.get?.(speaker.scene) : null;
+  const sceneToken = speaker.token ? scene?.tokens?.get?.(speaker.token) : null;
+  if (sceneToken?.actor) return sceneToken.actor;
+
+  return speaker.token
+    ? globalThis.canvas?.tokens?.get?.(speaker.token)?.actor ?? null
+    : null;
+}
+
+function isAuthorizedBlindRollAuthor(message) {
+  const author = message?.author;
+  if (!author?.id) return false;
+  if (author.isGM === true) return true;
+  const actor = actorForBlindRollSpeaker(message);
+  return actor?.testUserPermission?.(author, "OWNER") === true;
+}
+
 function isTrustedBlindRollMessage(message) {
   const activeGmId = game.users?.activeGM?.id;
   if (!activeGmId || !message?.author?.id || message.isContentVisible !== true || message.blind !== true) return false;
   if (!Array.isArray(message.whisper) || !message.whisper.includes(activeGmId)) return false;
   if (message.flags?.[MODULE_ID]?.blindFallTableGhostDice !== true) return false;
+  if (!isAuthorizedBlindRollAuthor(message)) return false;
   const labels = fallTableTitleLabels((key) => game.i18n.localize(key));
   return isFallTableResultMessage({
     flags: message.flags,
