@@ -15,9 +15,13 @@ export function normalizeAttributeRollLabel(roll, components, localize = (key) =
   if (!roll?.options || !Array.isArray(components) || components.length !== 1) return false;
 
   const component = components[0];
-  if (component?.tipo !== "atributo") return false;
-
-  const key = String(component.chave ?? "").replace(/^atributo\./, "").toLowerCase();
+  // Standalone attribute rolls are routed by OP2 through "pericia.fisico";
+  // paired skill + attribute rolls have two components and are excluded above.
+  const rawKey = String(component?.chave ?? "");
+  const key = rawKey.replace(/^(?:atributo|pericia)\./, "").toLowerCase();
+  const isStandaloneAttribute = component?.tipo === "atributo"
+    || (component?.tipo === "pericia" && rawKey.startsWith("pericia."));
+  if (!isStandaloneAttribute) return false;
   if (!ATTRIBUTE_KEYS.has(key)) return false;
 
   const currentLabel = String(roll.options.rotulo ?? "").trim();
