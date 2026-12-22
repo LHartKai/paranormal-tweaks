@@ -61,6 +61,14 @@ export function installReadinessRerollDiceAnimation(OP2RollClass = globalThis.ga
       return original.call(this, indice);
     }
 
+    // Keep the native system re-roll when only the 3D animation is disabled.
+    // The chat-card label remains independently controlled by its own setting.
+    if (!isFeatureEnabled("readinessRerollAnimation")) {
+      const result = await original.call(this, indice);
+      appendReadinessLabel(this, localizedReadinessLabel());
+      return result;
+    }
+
     // Keep the system's native random result and Roll class. Only the timing
     // changes: the OP2Roll is not mutated until Dice So Nice resolves.
     const novo = await new Roll(`1d${termo.faces}`).evaluate();
