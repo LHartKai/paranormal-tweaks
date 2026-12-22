@@ -21,7 +21,7 @@ The GM can open **Configurar funcionalidades** in the module settings. The windo
 
 - **Efeitos Visuais:** Blind Roll with Ghost Dice for injury/trauma/nonlethal rolls; the duplicate-animation fix for hideout tests; visual dice for the character's saved bonus pool below canvas tokens.
 - **Efeitos Sonoros:** delay the critical-success bell and critical-failure/disaster sound until Dice So Nice completes. This controls timing only; the OP2 sound settings still determine whether sounds play.
-- **Tweaks:** OP2/Foundry Status Effect synchronization, OP2 form layout normalization, PV/PD bar dragging and relative-value entry, preservation of original creature names in action scenes, DT Controlada pelo Mestre, and Token Action HUD integration.
+- **Tweaks:** OP2/Foundry Status Effect synchronization, OP2 form layout normalization (including the FÍSICO/MENTE/EMOÇÃO card-header correction), Prontidão chat-card identification, PV/PD bar dragging and relative-value entry, preservation of original creature names in action scenes, DT Controlada pelo Mestre, and Token Action HUD integration.
 
 Each switch controls only its named feature. Existing setting keys for Blind Roll, Token Action HUD and DT Controlada pelo Mestre are preserved, so existing worlds retain their saved choices. The Status Effect mapping menus remain available when synchronization is paused; mappings are kept and synchronization resumes when the feature is re-enabled. The OP2 system's own visual/audio settings remain independent of this module's switches.
 
@@ -49,8 +49,10 @@ The module adapts the system's native `OP2Roll.rerrolarDado` method so a Prontid
 shown through Dice So Nice. The replacement result is applied to the visible test only after
 the Dice So Nice animation promise completes. The chat card's existing title badge also gains
 the **PRONTIDÃO** suffix only when the ability was actually used (for example,
-`ANIMAIS - PRONTIDÃO`). If Dice So Nice is unavailable or reports an error, the native result
-flow continues without blocking the test.
+`ANIMAIS - PRONTIDÃO`). This suffix has its own **Identificar uso de Prontidão nos cards**
+switch under **Tweaks**; disabling it does not disable the Dice So Nice animation. If Dice
+So Nice is unavailable or reports an error, the native result flow continues without blocking
+the test.
 
 ### Stored bonus dice below tokens
 
@@ -66,7 +68,7 @@ the pointer changes to a clickable cursor only when the current gesture can remo
 independently in the **Efeitos Visuais** tab.
 ### OP2 form layout
 
-Normalizes Ordem Paranormal 2 application forms so labels, inputs, help text and fieldset legends do not overlap. Item sheets use responsive field grids, and the event editor keeps its header, numeric controls and rich-text area within the available window width. The tweak injects scoped CSS only for OP2 application windows; it does not modify system templates or document data.
+Normalizes Ordem Paranormal 2 application forms so labels, inputs, help text and fieldset legends do not overlap. This same **Correção de layout** switch also corrects standalone attribute roll card headers, showing **FÍSICO**, **MENTE** or **EMOÇÃO** instead of unresolved localization keys. The correction is part of this layout feature and has no separate toggle. Item sheets use responsive field grids, and the event editor keeps its header, numeric controls and rich-text area within the available window width. The tweak injects scoped CSS only for OP2 application windows; it does not modify system templates or document data.
 
 ### Blind injury, trauma and nonlethal table rolls
 
@@ -188,10 +190,3 @@ publishing while tweaks are still under development.
 Do not copy files from the upstream system into this repository or commit changes to the
 upstream system. All improvements must remain in this independent module.
 
-
-### Attribute roll chat-card labels
-
-Standalone attribute rolls now display the localized attribute name in their chat-card
-header (**FÍSICO**, **MENTE**, or **EMOÇÃO**) instead of the unresolved
-`OP2.PERICIA.FISICO` localization key. The adapter only normalizes the system's raw
-attribute-key fallback; custom titles and skill-plus-attribute cards are left unchanged.

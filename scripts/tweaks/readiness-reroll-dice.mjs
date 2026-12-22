@@ -1,3 +1,5 @@
+import { isFeatureEnabled } from "./module-settings.mjs";
+
 /**
  * Adds Dice So Nice animation to the OP2 Prontidão re-roll.
  *
@@ -15,6 +17,7 @@ const PATCH_MARKER = Symbol.for("paranormal-tweaks.readiness-reroll-animation");
  * The OP2 chat template reads roll.options.rotulo for its header badge.
  */
 export function appendReadinessLabel(roll, label = "PRONTIDÃO") {
+  if (!isFeatureEnabled("readinessChatLabel")) return false;
   if (!roll?.options || typeof roll.options !== "object") return false;
 
   const current = String(roll.options.rotulo ?? "").trim();

@@ -129,3 +129,38 @@ test("does not alter a roll without mutable OP2 options", () => {
   assert.equal(appendReadinessLabel(null), false);
   assert.equal(appendReadinessLabel({}), false);
 });
+
+
+test("the Prontidão chat label can be disabled without disabling the re-roll", async () => {
+  const oldGame = globalThis.game;
+  const oldRoll = globalThis.Roll;
+  class ReplacementRoll {
+    constructor() { this.total = 4; }
+    async evaluate() { return this; }
+  }
+  class MockOP2Roll {
+    constructor() {
+      this.dice = [{ faces: 6, results: [{ result: 2 }] }];
+      this.options = { rotulo: "ANIMAIS" };
+    }
+    get resultado() { return { total: this.dice[0].results[0].result }; }
+  }
+
+  globalThis.game = {
+    system: { id: "ordem-paranormal-2e" },
+    settings: { get: (_module, key) => key === "readinessChatLabel" ? false : undefined },
+  };
+  globalThis.Roll = ReplacementRoll;
+  try {
+    assert.equal(installReadinessRerollDiceAnimation(MockOP2Roll), true);
+    const roll = new MockOP2Roll();
+    await roll.rerrolarDado(0);
+    assert.equal(roll.dice[0].results[0].result, 4, "the re-roll itself remains enabled");
+    assert.equal(roll.options.rotulo, "ANIMAIS", "only the label is disabled");
+  } finally {
+    if (oldGame === undefined) delete globalThis.game;
+    else globalThis.game = oldGame;
+    if (oldRoll === undefined) delete globalThis.Roll;
+    else globalThis.Roll = oldRoll;
+  }
+});

@@ -13,6 +13,7 @@ export const FEATURE_SETTINGS = Object.freeze({
   deferredCriticalSounds: "deferredCriticalSounds",
   conditionStatusSync: "conditionStatusSync",
   op2FormLayout: "op2FormLayout",
+  readinessChatLabel: "readinessChatLabel",
   resourceBarDrag: "resourceBarDrag",
   resourceValueAdjustment: "resourceValueAdjustment",
   actionSceneOriginalNames: "actionSceneOriginalNames",
@@ -73,7 +74,13 @@ export const FEATURE_CATEGORIES = Object.freeze([
       {
         id: "op2FormLayout",
         name: "Correção de layout dos formulários do OP2",
-        hint: "Corrige sobreposições de rótulos, campos e editores nas janelas e fichas do sistema.",
+        hint: "Corrige sobreposições de rótulos, campos e editores nas janelas e fichas do sistema, além de exibir FÍSICO, MENTE e EMOÇÃO corretamente nos cabeçalhos dos cards de atributos.",
+        default: true,
+      },
+      {
+        id: "readinessChatLabel",
+        name: "Identificar uso de Prontidão nos cards",
+        hint: "Acrescenta “- PRONTIDÃO” ao título do card quando a habilidade realmente rerrola um dado. Não altera a animação do Dice So Nice.",
         default: true,
       },
       {

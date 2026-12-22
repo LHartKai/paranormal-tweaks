@@ -7,6 +7,8 @@
  * único componente atributo; títulos personalizados e testes de perícia
  * + atributo permanecem intactos.
  */
+import { isFeatureEnabled } from "./module-settings.mjs";
+
 const SYSTEM_ID = "ordem-paranormal-2e";
 const PATCH_MARKER = Symbol.for("paranormal-tweaks.attribute-roll-chat-label");
 const ATTRIBUTE_KEYS = new Set(["fisico", "mente", "emocao"]);
@@ -47,7 +49,10 @@ export function installAttributeRollChatLabel(OP2RollClass = globalThis.game?.op
 
   OP2RollClass.paraComponentes = function paraComponentesComRotuloDeAtributo(components, options = {}) {
     const roll = original.call(this, components, options);
-    normalizeAttributeRollLabel(roll, components, (key) => globalThis.game?.i18n?.localize?.(key));
+    // This is part of the existing OP2 layout correction, not a separate feature toggle.
+    if (isFeatureEnabled("op2FormLayout")) {
+      normalizeAttributeRollLabel(roll, components, (key) => globalThis.game?.i18n?.localize?.(key));
+    }
     return roll;
   };
 
