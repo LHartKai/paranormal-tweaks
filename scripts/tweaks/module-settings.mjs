@@ -9,6 +9,7 @@ export const FEATURE_CHANGED_HOOK = "paranormalTweaksFeatureSettingChanged";
 export const FEATURE_SETTINGS = Object.freeze({
   blindFallTableRolls: "blindFallTableRolls",
   hideoutDiceFix: "hideoutDiceFix",
+  storedDiceTokenOverlay: "storedDiceTokenOverlay",
   deferredCriticalSounds: "deferredCriticalSounds",
   conditionStatusSync: "conditionStatusSync",
   op2FormLayout: "op2FormLayout",
@@ -34,6 +35,12 @@ export const FEATURE_CATEGORIES = Object.freeze([
         id: "hideoutDiceFix",
         name: "Corrigir animação duplicada de Furtividade",
         hint: "Impede que o Dice So Nice anime novamente no chat o mesmo teste que o sistema já animou diretamente.",
+        default: true,
+      },
+      {
+        id: "storedDiceTokenOverlay",
+        name: "Exibir dados guardados abaixo dos Tokens",
+        hint: "Representa abaixo do Token os dados de system.estado.bonus do personagem, sem alterar o estado ou as regras do OP2.",
         default: true,
       },
     ],

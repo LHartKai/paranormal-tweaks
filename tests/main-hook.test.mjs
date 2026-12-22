@@ -78,12 +78,17 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(registeredSettings.has("paranormal-tweaks.masterControlledDt"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.enableTokenActionHud"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.hideoutDiceFix"), true);
+    assert.equal(registeredSettings.has("paranormal-tweaks.storedDiceTokenOverlay"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.conditionStatusSync"), true);
     assert.equal(typeof onceHooks.get("tokenActionHudCoreApiReady")?.[0], "function");
 
     const beforeCreateHooks = eventHooks.get("preCreateChatMessage") ?? [];
     assert.equal(beforeCreateHooks.length, 3);
     assert.equal(typeof eventHooks.get("updateActor")?.[0], "function");
+    assert.equal(typeof eventHooks.get("drawToken")?.[0], "function");
+    assert.equal(typeof eventHooks.get("refreshToken")?.[0], "function");
+    assert.equal(typeof eventHooks.get("destroyToken")?.[0], "function");
+    assert.equal(typeof eventHooks.get("canvasReady")?.[0], "function");
     assert.equal(typeof eventHooks.get("createActiveEffect")?.[0], "function");
     assert.equal(typeof eventHooks.get("updateActiveEffect")?.[0], "function");
     assert.equal(typeof eventHooks.get("deleteActiveEffect")?.[0], "function");
