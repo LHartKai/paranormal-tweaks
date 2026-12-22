@@ -27,13 +27,6 @@ function fromBase64(value) {
   }
 }
 
-function nonceFromCrypto(cryptoRef) {
-  if (typeof cryptoRef?.randomUUID === "function") return cryptoRef.randomUUID();
-  if (typeof cryptoRef?.getRandomValues !== "function") return null;
-  const bytes = cryptoRef.getRandomValues(new Uint8Array(16));
-  return [...bytes].map((value) => value.toString(16).padStart(2, "0")).join("");
-}
-
 function isStringIdList(value) {
   return Array.isArray(value)
     && value.length <= 100
@@ -47,7 +40,7 @@ function isSafeRollData(roll) {
     && typeof roll.formula === "string"
     && roll.formula.length > 0
     && roll.formula.length <= 256
-    && Number.isFinite(Number(roll.total));
+    && Number.isFinite(roll.total);
 }
 
 export function blindRollSigningBody(payload) {
