@@ -170,6 +170,7 @@ test("the Blind Roll hook renders locally and broadcasts to the other clients", 
   const roll = makeRoll("2d20kh");
   const animationCalls = [];
   const gm = { id: "gm-1", isGM: true };
+  const offlineGm = { id: "gm-offline", isGM: true, active: false };
   const player = { id: "player-1", isGM: false };
 
   globalThis.Hooks = {
@@ -186,7 +187,7 @@ test("the Blind Roll hook renders locally and broadcasts to the other clients", 
       on(channel, callback) { socketHandlers.set(channel, callback); },
       emit(channel, payload) { socketEmissions.push({ channel, payload }); },
     },
-    users: [gm, player],
+    users: [gm, offlineGm, player],
     user: gm,
     i18n: { localize: (key) => ({
       "OP2.Lesao.laceracao.nome": "Laceração",
@@ -217,7 +218,8 @@ test("the Blind Roll hook renders locally and broadcasts to the other clients", 
       speaker,
     }, {}, "gm-1");
 
-    assert.deepEqual(message.whisper, ["gm-1"]);
+    assert.deepEqual(message.whisper, ["gm-1", "gm-offline"]);
+    assert.deepEqual(socketEmissions[0].payload.gmUserIds, ["gm-1"]);
     assert.equal(message.blind, true);
     assert.deepEqual(message.rolls, [roll]);
     assert.equal(message.flags["dice-so-nice"].skip, true);
