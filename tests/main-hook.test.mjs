@@ -25,11 +25,16 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
   };
 
   class MockApplicationV2 {}
-  const mockRollClass = {
-    paraComponentes(_components, options) {
+  class MockOP2Roll {
+    static paraComponentes(_components, options) {
       return { options: { ...options } };
-    },
-  };
+    }
+
+    async rerrolarDado() {
+      return this;
+    }
+  }
+  const mockRollClass = MockOP2Roll;
 
   globalThis.foundry = {
     applications: {
@@ -78,6 +83,8 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(registeredSettings.has("paranormal-tweaks.masterControlledDt"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.enableTokenActionHud"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.hideoutDiceFix"), true);
+    assert.equal(registeredSettings.has("paranormal-tweaks.readinessVisualClarity"), true);
+    assert.equal(mockRollClass.prototype[Symbol.for("paranormal-tweaks.readiness-visual-clarity")], true);
     assert.equal(registeredSettings.has("paranormal-tweaks.conditionStatusSync"), false);
     assert.equal(registeredSettings.has("paranormal-tweaks.conditionStatusMapping"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.stateStatusMapping"), true);
