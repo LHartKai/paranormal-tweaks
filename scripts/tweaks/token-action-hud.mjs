@@ -670,7 +670,7 @@ function registerResourceUseButton() {
     }
   });
 
-  Hooks.on("renderChatMessage", (message, html) => {
+  Hooks.on("renderChatMessageHTML", (message, html) => {
     const flags = message.flags?.[MODULE_ID];
     if (!flags?.tokenActionHudResource) return;
 
