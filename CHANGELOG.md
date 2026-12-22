@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add **Controle de PV e PD Aprimorados**: use `+N` or `-N` in PV/PD current and maximum fields to add or subtract values, while unsigned numbers continue to set absolute values.
+
 - Extend **Correção de layout dos formulários do OP2** to display localized names (Físico, Mente and Emoção) on standalone attribute-roll cards instead of unresolved `OP2.PERICIAS.*` translation keys; leave paired tests and custom titles unchanged.
 
 - Add **Prontidão Visual Clarity**: animate the replacement die with Dice So Nice and wait for completion before updating the OP2 result; append the localized **- PRONTIDÃO** suffix to the original test title after a successful re-roll.

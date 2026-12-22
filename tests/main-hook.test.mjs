@@ -84,6 +84,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(registeredSettings.has("paranormal-tweaks.enableTokenActionHud"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.hideoutDiceFix"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.readinessVisualClarity"), true);
+    assert.equal(registeredSettings.has("paranormal-tweaks.resourceValueAdjustment"), true);
     assert.equal(mockRollClass.prototype[Symbol.for("paranormal-tweaks.readiness-visual-clarity")], true);
     assert.equal(mockRollClass[Symbol.for("paranormal-tweaks.op2-attribute-roll-card-label")], true);
     assert.equal(registeredSettings.has("paranormal-tweaks.conditionStatusSync"), false);
@@ -99,6 +100,9 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(typeof eventHooks.get("deleteActiveEffect")?.[0], "function");
     assert.equal(typeof eventHooks.get("preCreateActor")?.[0], "function");
     assert.equal(typeof eventHooks.get("preCreateToken")?.[0], "function");
+    assert.equal(typeof eventHooks.get("renderActorSheetV2")?.[0], "function");
+    assert.equal(typeof eventHooks.get("closeApplicationV1")?.[0], "function");
+    assert.equal(typeof eventHooks.get("closeApplicationV2")?.[0], "function");
 
     const makeMessage = (type, label) => ({
       flags: { [SYSTEM_ID]: { tipo: type } },
