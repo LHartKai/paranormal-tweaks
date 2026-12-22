@@ -1,4 +1,4 @@
-import { FEATURE_CHANGED_HOOK, isFeatureEnabled } from "./module-settings.mjs";
+import { FEATURE_CHANGED_HOOK, FEATURE_SETTINGS, isFeatureEnabled } from "./module-settings.mjs";
 
 import {
   activeStatusIdsForEffects,
@@ -531,6 +531,7 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
       linkedCount: rows.filter((row) => row.isLinked).length,
       noStatuses: registered.length === 0,
       registeredCount: registered.length,
+      syncEnabled: isFeatureEnabled("conditionStatusSync"),
     };
   }
 
@@ -617,6 +618,28 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
 
     if (root.dataset.ptConditionMappingUi !== "ready") {
       root.dataset.ptConditionMappingUi = "ready";
+
+      root.addEventListener("change", async (event) => {
+        const toggle = event.target?.closest?.("[data-sync-toggle]");
+        if (!toggle || !root.contains(toggle)) return;
+
+        const enabled = toggle.checked;
+        toggle.disabled = true;
+        try {
+          await game.settings.set(MODULE_ID, FEATURE_SETTINGS.conditionStatusSync, enabled);
+          ui.notifications?.info?.(
+            enabled
+              ? "Sincronização de condições e Status Effects ativada."
+              : "Sincronização pausada. Os vínculos e efeitos existentes foram preservados.",
+          );
+        } catch (error) {
+          toggle.checked = isFeatureEnabled("conditionStatusSync");
+          console.error(`[${MODULE_ID}] Could not update condition / Status Effect synchronization.`, error);
+          ui.notifications?.error?.("Não foi possível alterar a sincronização.");
+        } finally {
+          toggle.disabled = false;
+        }
+      });
 
       root.addEventListener("input", (event) => {
         const target = event.target;
@@ -745,7 +768,11 @@ class ConditionStatusMappingApp extends HandlebarsApplicationMixin(ApplicationV2
     }
 
     await game.settings.set(MODULE_ID, SETTING_KEY, mappings);
-    ui.notifications.info("Vínculos de condições salvos; a sincronização foi iniciada.");
+    ui.notifications.info(
+      isFeatureEnabled("conditionStatusSync")
+        ? "Vínculos de condições salvos; a sincronização foi iniciada."
+        : "Vínculos de condições salvos; a sincronização permanece pausada.",
+    );
     this.close();
   }
 }
@@ -818,6 +845,7 @@ class StateStatusMappingApp extends ConditionStatusMappingApp {
       linkedCount: rows.filter((row) => row.isLinked).length,
       noStatuses: registered.length === 0,
       registeredCount: registered.length,
+      syncEnabled: isFeatureEnabled("conditionStatusSync"),
     };
   }
 
@@ -830,7 +858,11 @@ class StateStatusMappingApp extends ConditionStatusMappingApp {
     }
 
     await game.settings.set(MODULE_ID, STATE_SETTING_KEY, mappings);
-    ui.notifications.info("Vínculos de Pavor, Lesões e Traumas salvos; a sincronização foi iniciada.");
+    ui.notifications.info(
+      isFeatureEnabled("conditionStatusSync")
+        ? "Vínculos de Pavor, Lesões e Traumas salvos; a sincronização foi iniciada."
+        : "Vínculos de Pavor, Lesões e Traumas salvos; a sincronização permanece pausada.",
+    );
     this.close();
   }
 }
