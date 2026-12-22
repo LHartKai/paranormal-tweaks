@@ -21,7 +21,7 @@ The GM can open **Configurar funcionalidades** in the module settings. The windo
 
 - **Efeitos Visuais:** Blind Roll with Ghost Dice for injury/trauma/nonlethal rolls; the duplicate-animation fix for hideout tests; visual dice for the character's saved bonus pool below canvas tokens.
 - **Efeitos Sonoros:** delay the critical-success bell and critical-failure/disaster sound until Dice So Nice completes. This controls timing only; the OP2 sound settings still determine whether sounds play.
-- **Tweaks:** OP2/Foundry Status Effect synchronization, OP2 form layout normalization, PV/PD bar dragging, preservation of original creature names in action scenes, DT Controlada pelo Mestre, and Token Action HUD integration.
+- **Tweaks:** OP2/Foundry Status Effect synchronization, OP2 form layout normalization, PV/PD bar dragging and relative-value entry, preservation of original creature names in action scenes, DT Controlada pelo Mestre, and Token Action HUD integration.
 
 Each switch controls only its named feature. Existing setting keys for Blind Roll, Token Action HUD and DT Controlada pelo Mestre are preserved, so existing worlds retain their saved choices. The Status Effect mapping menus remain available when synchronization is paused; mappings are kept and synchronization resumes when the feature is re-enabled. The OP2 system's own visual/audio settings remain independent of this module's switches.
 
@@ -38,6 +38,10 @@ When Dice So Nice is active, the OP2 critical-success bell and critical-failure/
 ### PV/PD resource bar dragging
 
 On editable Ordem Paranormal 2 character and NPC sheets, PV and PD keep their existing tally buttons: clicking a pip still sets the value (and clicking the currently selected pip still decreases it by one). A pointer drag across the same pips now previews the new value continuously and writes it once when released. Dragging to the left of the first pip sets the resource to zero. The feature uses the `renderActorSheetV2` hook and updates only `system.recursos.<pv|pd>.value`; it does not alter maximum values or system sheet templates.
+
+### Relative PV/PD entry
+
+On editable Ordem Paranormal 2 character and NPC sheets, the current PV and PD fields also accept signed adjustments. Entering `+5` adds five to the resource's current value; entering `-5` subtracts five. The adjustment is calculated from the latest stored value, then the field returns to displaying the resulting total. Unsigned numbers continue to set an exact value, and maximum PV/PD fields are unchanged. The feature can be disabled independently in **Tweaks**.
 
 ### Stored bonus dice below tokens
 

@@ -14,6 +14,7 @@ export const FEATURE_SETTINGS = Object.freeze({
   conditionStatusSync: "conditionStatusSync",
   op2FormLayout: "op2FormLayout",
   resourceBarDrag: "resourceBarDrag",
+  resourceValueAdjustment: "resourceValueAdjustment",
   actionSceneOriginalNames: "actionSceneOriginalNames",
   tokenActionHud: "enableTokenActionHud",
   masterControlledDt: "masterControlledDt",
@@ -79,6 +80,12 @@ export const FEATURE_CATEGORIES = Object.freeze([
         id: "resourceBarDrag",
         name: "Arrastar barras de PV e PD",
         hint: "Permite ajustar PV e PD arrastando sobre os marcadores, preservando o clique individual.",
+        default: true,
+      },
+      {
+        id: "resourceValueAdjustment",
+        name: "Ajustes rápidos de PV e PD",
+        hint: "Escreva +5 ou -5 no campo atual de PV ou PD para somar ou subtrair esse valor do total atual.",
         default: true,
       },
       {
