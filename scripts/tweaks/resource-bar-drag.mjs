@@ -280,8 +280,10 @@ export function registerResourceBarDrag() {
   Hooks.on(FEATURE_CHANGED_HOOK, (feature, enabled) => {
     if (feature === "resourceBarDrag") refreshResourceBarDrag(enabled === true);
   });
-  Hooks.on("closeApplication", (application) => {
+  const onApplicationClose = (application) => {
     const element = application?.element?.[0] ?? application?.element;
     if (element) activeElements.delete(element);
-  });
+  };
+  Hooks.on("closeApplicationV1", onApplicationClose);
+  Hooks.on("closeApplicationV2", onApplicationClose);
 }

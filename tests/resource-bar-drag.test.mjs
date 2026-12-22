@@ -5,7 +5,9 @@ import {
   RESOURCE_DRAG_HIT_RADIUS,
   RESOURCE_DRAG_THRESHOLD,
   resourceValueAtPosition,
+  registerResourceBarDrag,
 } from "../scripts/tweaks/resource-bar-drag.mjs";
+import { FEATURE_CHANGED_HOOK } from "../scripts/tweaks/module-settings.mjs";
 
 const barRect = { left: 10, top: 10, right: 110, bottom: 30 };
 const pips = [
@@ -32,4 +34,25 @@ test("pointer positions outside the bar hit area are ignored", () => {
 test("drag gesture thresholds and hit radius are positive", () => {
   assert.ok(RESOURCE_DRAG_THRESHOLD > 0);
   assert.ok(RESOURCE_DRAG_HIT_RADIUS > RESOURCE_DRAG_THRESHOLD);
+});
+
+test("resource drag listens to both Foundry application close hooks", () => {
+  const registered = [];
+  globalThis.Hooks = {
+    on(name, callback) {
+      registered.push({ name, callback });
+    },
+  };
+
+  try {
+    registerResourceBarDrag();
+    assert.ok(registered.some(({ name }) => name === "closeApplicationV1"));
+    assert.ok(registered.some(({ name }) => name === "closeApplicationV2"));
+    assert.equal(registered.some(({ name }) => name === "closeApplication"), false);
+    assert.equal(registered.find(({ name }) => name === "closeApplicationV1").callback,
+      registered.find(({ name }) => name === "closeApplicationV2").callback);
+    assert.ok(registered.some(({ name }) => name === FEATURE_CHANGED_HOOK));
+  } finally {
+    delete globalThis.Hooks;
+  }
 });
