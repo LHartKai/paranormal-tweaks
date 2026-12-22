@@ -12,6 +12,7 @@ const GROUPS = {
   tests: { id: "tests", name: "Testes", type: "system" },
   accessChallenges: { id: "access-challenges", name: "Desafios de Acesso", type: "system" },
   conditions: { id: "conditions", name: "Condições", type: "system" },
+  utilities: { id: "utilities", name: "Utilidades", type: "system" },
 
   abilities: { id: "abilities", name: "Habilidades", type: "system" },
 
@@ -233,6 +234,25 @@ async function openInvestigationChallenges(actor) {
   return app;
 }
 
+async function openStoredDice(actor) {
+  if (actor?.type !== "personagem" || !Array.isArray(actor.system?.estado?.bonus)) return null;
+
+  const sheet = actor.sheet;
+  if (!sheet || typeof sheet.render !== "function") {
+    ui.notifications.warn("Não foi possível abrir a ficha deste personagem.");
+    return null;
+  }
+
+  await sheet.render({ force: true });
+  if (typeof sheet.changeTab !== "function") {
+    ui.notifications.warn("A ficha não disponibiliza a aba de dados guardados.");
+    return null;
+  }
+
+  sheet.changeTab("condicao", "principal");
+  return sheet;
+}
+
 function OP2SystemManagerFactory(coreApi) {
   const BaseSystemManager = coreApi.SystemManager;
   const BaseActionHandler = coreApi.ActionHandler;
@@ -251,6 +271,7 @@ function OP2SystemManagerFactory(coreApi) {
         ["skills", groups.general.skills],
         ["tests", groups.general.tests],
         ["conditions", groups.general.conditions],
+        ["utilities", groups.general.utilities],
 
         ["abilities", groups.abilities.items],
         ["equipment", groups.inventory.equipment],
@@ -332,6 +353,10 @@ function OP2SystemManagerFactory(coreApi) {
 
         case "open-access-challenges":
           await openInvestigationChallenges(actor);
+          return;
+
+        case "open-stored-dice":
+          await openStoredDice(actor);
           return;
 
         case "condition-pavor":
@@ -556,6 +581,7 @@ function OP2SystemManagerFactory(coreApi) {
               { ...GROUPS.skills, nestId: "general_skills" },
               { ...GROUPS.tests, nestId: "general_tests" },
               { ...GROUPS.conditions, nestId: "general_conditions" },
+              { ...GROUPS.utilities, nestId: "general_utilities" },
             ],
           },
           {
