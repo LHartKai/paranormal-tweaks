@@ -10,7 +10,6 @@ const GROUPS = {
   attributes: { id: "attributes", name: "Atributos", type: "system" },
   skills: { id: "skills", name: "Perícias", type: "system" },
   tests: { id: "tests", name: "Testes", type: "system" },
-  accessChallenges: { id: "access-challenges", name: "Desafios de Acesso", type: "system" },
   conditions: { id: "conditions", name: "Condições", type: "system" },
 
   abilities: { id: "abilities", name: "Habilidades", type: "system" },

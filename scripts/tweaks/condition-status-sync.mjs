@@ -361,26 +361,29 @@ function rememberAllEffects() {
 }
 
 function onCreateActiveEffect(effect, _options, userId) {
-  if (!userInitiatedHere(userId)) return;
   const actor = getActorFromEffect(effect);
   if (!isSupportedActor(actor)) return;
+
+  // Every client must track the latest status IDs. Only the initiating client
+  // writes back to OP2, but later local deletions need the remote update snapshot.
   const affected = statusIdsForEffect(effect);
   rememberEffect(effect);
-  if (!affected.size) return;
+  if (!userInitiatedHere(userId) || !affected.size) return;
   void queueActor(actor, () => applyNativeStatusesToOP2(actor, affected))
     .catch((error) => console.error(`[${MODULE_ID}] Could not sync a new Active Effect to OP2.`, error));
 }
 
 function onUpdateActiveEffect(effect, changed, _options, userId) {
-  if (!userInitiatedHere(userId)) return;
   const actor = getActorFromEffect(effect);
   if (!isSupportedActor(actor)) return;
 
+  // Hooks run on every client. Refresh the snapshot even for remote changes so
+  // a later local delete reconciles the status IDs that are actually current.
   const previous = effectSnapshots.get(effect.uuid) ?? statusIdsForEffect(effect);
   const current = statusIdsForEffect(effect);
   const affected = new Set([...previous, ...current]);
   rememberEffect(effect);
-  if (!affected.size) return;
+  if (!userInitiatedHere(userId) || !affected.size) return;
 
   // Status Icon Counters reports manual increments/decrements through
   // flags.statuscounter.value on updateActiveEffect. Convert that stack back
@@ -416,13 +419,14 @@ function onUpdateActiveEffect(effect, changed, _options, userId) {
 }
 
 function onDeleteActiveEffect(effect, _options, userId) {
-  if (!userInitiatedHere(userId)) return;
   const actor = getActorFromEffect(effect);
   if (!isSupportedActor(actor)) return;
 
+  // Consume the snapshot on every client, but only the initiating client runs
+  // the OP2 synchronization to avoid duplicate document writes.
   const affected = effectSnapshots.get(effect.uuid) ?? statusIdsForEffect(effect);
   effectSnapshots.delete(effect.uuid);
-  if (!affected.size) return;
+  if (!userInitiatedHere(userId) || !affected.size) return;
 
   void queueActor(actor, () => applyNativeStatusesToOP2(actor, affected))
     .catch((error) => console.error(`[${MODULE_ID}] Could not sync a removed Active Effect to OP2.`, error));

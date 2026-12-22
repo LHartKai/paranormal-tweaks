@@ -577,3 +577,129 @@ test("canvasReady reconciles only actors from the newly viewed scene", async () 
     delete globalThis.canvas;
   }
 });
+
+
+test("remote Active Effect status updates refresh the local deletion snapshot", async () => {
+  const onceHooks = new Map();
+  const eventHooks = new Map();
+  const settings = {
+    conditionStatusMapping: { caido: "prone", agarrado: "grappled" },
+    stateStatusMapping: {},
+  };
+
+  globalThis.Hooks = {
+    once(name, callback) {
+      const callbacks = onceHooks.get(name) ?? [];
+      callbacks.push(callback);
+      onceHooks.set(name, callbacks);
+    },
+    on(name, callback) {
+      const callbacks = eventHooks.get(name) ?? [];
+      callbacks.push(callback);
+      eventHooks.set(name, callbacks);
+    },
+  };
+  globalThis.foundry = {
+    applications: {
+      api: {
+        ApplicationV2: class {},
+        HandlebarsApplicationMixin: (Base) => class extends Base {},
+      },
+    },
+  };
+  globalThis.CONFIG = { statusEffects: { prone: {}, grappled: {} } };
+  globalThis.ui = { notifications: { info() {} } };
+
+  const actor = {
+    uuid: "Actor.remote-effect-snapshot",
+    documentName: "Actor",
+    type: "npc",
+    system: { estado: { condicoes: ["caido"] } },
+    effects: [],
+    async update(changes) {
+      for (const [path, value] of Object.entries(changes)) {
+        const parts = path.split(".");
+        let target = this;
+        for (const part of parts.slice(0, -1)) target = target[part] ??= {};
+        target[parts.at(-1)] = Array.isArray(value) ? [...value] : value;
+      }
+      for (const callback of eventHooks.get("updateActor") ?? []) {
+        callback(this, changes, {}, "player-2");
+      }
+    },
+    async toggleStatusEffect() {},
+  };
+
+  const effect = {
+    id: "remote-effect",
+    uuid: "Actor.remote-effect-snapshot.ActiveEffect.remote-effect",
+    parent: actor,
+    statuses: new Set(["prone"]),
+    disabled: false,
+  };
+  actor.effects.push(effect);
+
+  globalThis.game = {
+    system: { id: SYSTEM_ID },
+    user: { id: "player-2", isGM: false },
+    users: [
+      { id: "player-1", isGM: true },
+      { id: "player-2", isGM: false },
+    ],
+    actors: [actor],
+    modules: { get: () => ({ active: false }) },
+    settings: {
+      register(_moduleId, key, config) {
+        if (!(key in settings)) settings[key] = config.default;
+      },
+      registerMenu() {},
+      get(_moduleId, key) { return settings[key]; },
+      async set(_moduleId, key, value) { settings[key] = value; },
+    },
+    i18n: {
+      lang: "pt-BR",
+      translations: { OP2: { Condicao: { caido: "Caído", agarrado: "Agarrado" } } },
+      localize: (key) => key,
+    },
+  };
+
+  const flushActorQueue = async () => {
+    for (let index = 0; index < 5; index += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+  };
+
+  try {
+    const { registerConditionStatusSync } = await import(
+      "../scripts/tweaks/condition-status-sync.mjs?remote-effect-snapshot-test"
+    );
+    registerConditionStatusSync();
+    for (const callback of onceHooks.get("ready") ?? []) callback();
+
+    // A different client changes the effect from "prone" to "grappled".
+    effect.statuses = new Set(["grappled"]);
+    for (const callback of eventHooks.get("updateActiveEffect") ?? []) {
+      callback(effect, { statuses: ["grappled"] }, {}, "player-1");
+    }
+
+    // The actor update from that other client is visible locally as well.
+    actor.system.estado.condicoes = ["agarrado"];
+    actor.effects.splice(actor.effects.indexOf(effect), 1);
+    for (const callback of eventHooks.get("deleteActiveEffect") ?? []) {
+      callback(effect, {}, "player-2");
+    }
+    await flushActorQueue();
+
+    assert.deepEqual(
+      actor.system.estado.condicoes,
+      [],
+      "deleting locally must remove the latest remotely mapped condition, not leave it stale",
+    );
+  } finally {
+    delete globalThis.Hooks;
+    delete globalThis.foundry;
+    delete globalThis.CONFIG;
+    delete globalThis.ui;
+    delete globalThis.game;
+  }
+});

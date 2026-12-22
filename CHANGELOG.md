@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Refresh Active Effect status snapshots on every client before applying origin-client-only synchronization, preventing stale OP2 conditions after remote status changes; remove a duplicate Token Action HUD group declaration.
+
 - Limit scene-change condition reconciliation to actors represented on the new canvas instead of reprocessing every world actor; clean up pointer listeners and timers when an Actor Sheet closes during PV/PD dragging.
 - Keep OP2/Foundry Status Effect synchronization outside the modular feature toggles; clarify that DT Controlada pelo Mestre hides only DT values and ordinary verdicts in the normal interface while preserving die results, totals, RA/RB and Dice So Nice animations.
 
