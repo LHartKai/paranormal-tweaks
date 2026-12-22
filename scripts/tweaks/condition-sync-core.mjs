@@ -234,6 +234,45 @@ export function mergeInitialConditionStates(currentConditions, mappings, activeS
   return { conditions: nextConditions, statuses: nextStatuses };
 }
 
+/** Return status IDs that were mapped before but are not mapped anymore. */
+export function removedStatusIdsFromMappings(previousMappings = {}, nextMappings = {}) {
+  const previous = new Set(
+    Object.values(previousMappings ?? {}).filter((id) => typeof id === "string" && id.length > 0),
+  );
+  const next = new Set(
+    Object.values(nextMappings ?? {}).filter((id) => typeof id === "string" && id.length > 0),
+  );
+  return [...previous].filter((id) => !next.has(id));
+}
+
+/**
+ * Remove the Pavor stack written through Status Icon Counters without disabling
+ * the underlying ActiveEffect. This matters when the same Status Effect is
+ * still used by another mapping after the Pavor link changes.
+ */
+export async function clearPavorStatusCounter(effect, moduleId = "paranormal-tweaks") {
+  if (!effect || typeof effect.update !== "function") return false;
+  const counter = effect.statusCounter;
+  const dataSource = counter?.dataSource
+    ?? (effect.flags?.statuscounter?.value !== undefined ? "flags.statuscounter.value" : null);
+  if (typeof dataSource !== "string" || !dataSource.startsWith("flags.statuscounter.")) {
+    return false;
+  }
+
+  const parts = dataSource.split(".");
+  const leaf = parts.pop();
+  if (!leaf || parts.some((part) => !part || part === "__proto__" || part === "prototype" || part === "constructor")) {
+    return false;
+  }
+
+  const patch = {
+    [parts.join(".") + ".-=" + leaf]: null,
+    [`flags.${moduleId}.-=pavorCounter`]: null,
+  };
+  await effect.update(patch);
+  return true;
+}
+
 /** Enumerate the live CONFIG.statusEffects registry, preserving its registry IDs. */
 export function registeredStatusEffectEntries(registry) {
   if (registry instanceof Map) {
