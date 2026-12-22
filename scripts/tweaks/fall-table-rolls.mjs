@@ -156,20 +156,23 @@ function findUser(users, userId) {
 
 export async function receiveBlindRollAnimation(
   payload,
-  { localUser, users, dice3d, rollClass, publicKey, now = Date.now() } = {},
+  {
+    localUser, users, dice3d, rollClass, publicKey, now = Date.now(),
+    nonceCache = processedNonces, pendingNonceCache = pendingNonces,
+  } = {},
 ) {
   if (payload?.action !== SOCKET_ACTION || !localUser?.id || !rollClass?.fromData) return false;
   if (payload.originUserId === localUser.id) return false;
   const recipientIds = localUser.isGM === true ? payload.gmUserIds : payload.playerUserIds;
   if (!Array.isArray(recipientIds) || !recipientIds.includes(localUser.id)) return false;
-  if (processedNonces.has(payload.nonce) || pendingNonces.has(payload.nonce)) return false;
+  if (nonceCache.has(payload.nonce) || pendingNonceCache.has(payload.nonce)) return false;
 
-  pendingNonces.add(payload.nonce);
+  pendingNonceCache.add(payload.nonce);
   let verified = false;
   try {
     verified = await verifyBlindRollPayload(payload, publicKey, { now });
   } finally {
-    pendingNonces.delete(payload.nonce);
+    pendingNonceCache.delete(payload.nonce);
   }
   if (!verified) return false;
 
@@ -183,9 +186,9 @@ export async function receiveBlindRollAnimation(
     return false;
   }
 
-  processedNonces.add(payload.nonce);
-  while (processedNonces.size > 512) {
-    processedNonces.delete(processedNonces.values().next().value);
+  nonceCache.add(payload.nonce);
+  while (nonceCache.size > 512) {
+    nonceCache.delete(nonceCache.values().next().value);
   }
   return showBlindRollsWithGhostDice({ rolls, author, localUser, dice3d, speaker: payload.speaker });
 }
