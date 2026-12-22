@@ -477,3 +477,135 @@ test("removing Pavor through a zero counter value cannot be reconciled back to d
     delete globalThis.game;
   }
 });
+
+test("replacing a condition mapping disables the old native status and enables the new one", async () => {
+  const onceHooks = new Map();
+  const eventHooks = new Map();
+  const registeredSettings = new Map();
+  const settings = {
+    conditionStatusMapping: { caido: "prone" },
+    stateStatusMapping: {},
+  };
+  const toggles = [];
+
+  globalThis.Hooks = {
+    once(name, callback) {
+      const list = onceHooks.get(name) ?? [];
+      list.push(callback);
+      onceHooks.set(name, list);
+    },
+    on(name, callback) {
+      const list = eventHooks.get(name) ?? [];
+      list.push(callback);
+      eventHooks.set(name, list);
+    },
+  };
+  globalThis.foundry = {
+    applications: {
+      api: {
+        ApplicationV2: class {},
+        HandlebarsApplicationMixin: (Base) => class extends Base {},
+      },
+    },
+  };
+  globalThis.CONFIG = { statusEffects: { prone: {}, restrained: {} } };
+  globalThis.ui = { notifications: { info() {} } };
+
+  const actor = {
+    uuid: "Actor.remap-status",
+    documentName: "Actor",
+    type: "personagem",
+    system: { estado: { condicoes: ["caido"], pavor: "", lesoes: [], traumas: [] } },
+    effects: [],
+    async update(changes) {
+      for (const [path, value] of Object.entries(changes)) {
+        const parts = path.split(".");
+        let target = this;
+        for (const part of parts.slice(0, -1)) target = target[part] ??= {};
+        target[parts.at(-1)] = Array.isArray(value) ? [...value] : value;
+      }
+      for (const callback of eventHooks.get("updateActor") ?? []) {
+        callback(this, changes, {}, "gm-1");
+      }
+    },
+    async toggleStatusEffect(statusId, { active }) {
+      toggles.push({ statusId, active });
+      let effect = this.effects.find((candidate) => candidate.statuses.has(statusId));
+      if (!effect && active) {
+        effect = {
+          uuid: "Actor.remap-status.ActiveEffect." + statusId,
+          parent: this,
+          statuses: new Set([statusId]),
+          disabled: false,
+        };
+        this.effects.push(effect);
+        for (const callback of eventHooks.get("createActiveEffect") ?? []) {
+          callback(effect, {}, "gm-1");
+        }
+      } else if (effect) {
+        effect.disabled = !active;
+        for (const callback of eventHooks.get("updateActiveEffect") ?? []) {
+          callback(effect, { disabled: !active }, {}, "gm-1");
+        }
+      }
+    },
+  };
+
+  globalThis.game = {
+    system: { id: SYSTEM_ID },
+    user: { id: "gm-1", isGM: true },
+    users: [{ id: "gm-1", isGM: true }],
+    actors: [actor],
+    modules: { get: () => ({ active: false }) },
+    settings: {
+      register(_moduleId, key, config) {
+        registeredSettings.set(_moduleId + "." + key, config);
+        if (!(key in settings)) settings[key] = config.default;
+      },
+      registerMenu() {},
+      get(_moduleId, key) { return settings[key]; },
+      async set(_moduleId, key, value) {
+        settings[key] = value;
+        registeredSettings.get(_moduleId + "." + key)?.onChange?.(value);
+      },
+    },
+    i18n: {
+      lang: "pt-BR",
+      translations: { OP2: { Condicao: { caido: "Caído" } } },
+      localize: (key) => key,
+    },
+  };
+
+  const flushActorQueue = async () => {
+    for (let index = 0; index < 8; index += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+  };
+
+  try {
+    const { registerConditionStatusSync } = await import(
+      "../scripts/tweaks/condition-status-sync.mjs?stale-mapping-test"
+    );
+    registerConditionStatusSync();
+    for (const callback of onceHooks.get("ready") ?? []) callback();
+    await flushActorQueue();
+
+    assert.equal(actor.effects.find((effect) => effect.statuses.has("prone"))?.disabled, false);
+    assert.ok(toggles.some((entry) => entry.statusId === "prone" && entry.active === true));
+
+    await game.settings.set(MODULE_ID, "conditionStatusMapping", { caido: "restrained" });
+    await flushActorQueue();
+
+    assert.equal(actor.effects.find((effect) => effect.statuses.has("prone"))?.disabled, true);
+    assert.equal(actor.effects.find((effect) => effect.statuses.has("restrained"))?.disabled, false);
+    assert.ok(toggles.some((entry) => entry.statusId === "prone" && entry.active === false));
+    assert.ok(toggles.some((entry) => entry.statusId === "restrained" && entry.active === true));
+  } finally {
+    delete globalThis.Hooks;
+    delete globalThis.foundry;
+    delete globalThis.CONFIG;
+    delete globalThis.ui;
+    delete globalThis.game;
+  }
+});
+
