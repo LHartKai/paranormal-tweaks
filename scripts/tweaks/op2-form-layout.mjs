@@ -40,12 +40,12 @@ export function normalizeStandaloneAttributeRollLabel(
 
   const component = components[0];
   const rawKey = String(component?.chave ?? "").trim();
-  const match = rawKey.match(/^(?:(?:pericia|atributo)\\.)?(fisico|mente|emocao)$/i);
+  const match = rawKey.match(/^(?:(?:pericia|atributo)\.)?(fisico|mente|emocao)$/i);
   if (!match) return false;
 
   const componentType = String(component?.tipo ?? "").toLowerCase();
   const isStandaloneAttribute = componentType === "atributo"
-    || (componentType === "pericia" && /^pericia\\./i.test(rawKey));
+    || (componentType === "pericia" && /^pericia\./i.test(rawKey));
   if (!isStandaloneAttribute) return false;
 
   const attribute = match[1].toLowerCase();
@@ -62,7 +62,7 @@ export function normalizeStandaloneAttributeRollLabel(
 
   const needsTranslation = (value) => {
     const text = String(value ?? "").trim();
-    return !text || /^OP2\\./i.test(text);
+    return !text || /^OP2\./i.test(text);
   };
 
   let changed = false;
