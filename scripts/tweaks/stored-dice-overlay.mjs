@@ -41,7 +41,7 @@ export function storedDiceFromActor(actor) {
 }
 
 function storedDiceSignature(dice) {
-  return dice.map(({ dado, rotulo }) => dado + "\\u0000" + rotulo).join("\\u0001");
+  return JSON.stringify(dice.map(({ dado, rotulo }) => [dado, rotulo]));
 }
 
 /** Recognize Foundry's dotted update payloads and nested update objects. */
