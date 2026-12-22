@@ -133,6 +133,10 @@ test("closing an ActorSheet cancels active document pointer listeners", () => {
     });
 
     assert.equal(listeners.size, 3);
+
+    // Foundry clears ApplicationV2#element before closeApplicationV2 fires.
+    // The cleanup must locate the sheet through the tracked application state.
+    delete sheet.element;
     hooks.get("closeApplicationV2")[0](sheet);
 
     assert.equal(listeners.size, 0);
