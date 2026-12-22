@@ -128,8 +128,19 @@ test("stored dice overlay refresh does not reorder the token canvas layer", asyn
   });
 
   try {
+    token.visible = true;
+    token.isVisible = false;
+    token.alpha = 0.35;
     assert.equal(refreshStoredDiceOverlayPosition(token), true);
+    assert.equal(overlay.visible, false, "the overlay must follow the Token's user-specific visibility");
+    assert.equal(overlay.alpha, 0.35, "the overlay must follow the Token's opacity");
     assert.equal(reordered, 0);
+
+    token.isVisible = true;
+    token.alpha = 0.8;
+    assert.equal(refreshStoredDiceOverlayPosition(token), true);
+    assert.equal(overlay.visible, true, "the overlay must return when the Token is visible");
+    assert.equal(overlay.alpha, 0.8);
   } finally {
     if (originalCanvas === undefined) delete globalThis.canvas;
     else globalThis.canvas = originalCanvas;
