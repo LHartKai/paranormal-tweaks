@@ -23,6 +23,7 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
   };
 
   let hudEnabled = true;
+  const prompts = [];
   class BaseSystemManager {}
   class BaseActionHandler {
     addActions(actions, group) {
@@ -43,6 +44,21 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
     op2: { rolarTeste() {}, usarHabilidadeOuItem() {}, atacar() {} },
   };
   globalThis.CONFIG = { OP2: { PERICIAS: { atletismo: { atributo: "fisico" } } } };
+  globalThis.foundry = {
+    applications: {
+      api: {
+        DialogV2: {
+          prompt: async (options) => {
+            prompts.push(options);
+            return { dado: "d8", rotulo: "Furtividade 5" };
+          },
+        },
+      },
+    },
+    utils: {
+      escapeHTML: (value) => String(value).replaceAll("&", "&amp;").replaceAll('"', "&quot;"),
+    },
+  };
 
   try {
     const { registerTokenActionHud } = await import(
@@ -80,6 +96,8 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
       "access-challenges",
       "relationships",
     ]);
+    const general = defaults.layout.find((entry) => entry.id === "general");
+    assert.ok(general.groups.some((entry) => entry.id === "utilities" && entry.name === "Utilidades"));
     const investigation = defaults.layout.find((entry) => entry.id === "investigation");
     assert.equal(investigation.groups.length, 1);
     assert.equal(investigation.groups[0].id, "investigation-actions");
@@ -95,8 +113,12 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
         atributos: { fisico: {} },
         pericias: { atletismo: {} },
         aptidoes: {},
+        estado: { bonus: [] },
       },
       items: [{ id: "item-1", type: "equipamento", name: "Lanterna" }],
+      update: async function(changes) {
+        this.system.estado.bonus = changes["system.estado.bonus"];
+      },
     };
     actionHandler.actor = actor;
     await actionHandler.buildSystemActions();
@@ -104,6 +126,9 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
     assert.ok(actionHandler.built.some((entry) => entry.group.id === "skills"));
     assert.ok(actionHandler.built.some((entry) => entry.group.id === "equipment"));
     assert.ok(actionHandler.built.some((entry) => entry.group.id === "combat-general"));
+    const utilityActions = actionHandler.built.find((entry) => entry.group.id === "utilities");
+    assert.ok(utilityActions);
+    assert.deepEqual(utilityActions.actions.map((entry) => entry.system.kind), ["store-die"]);
     assert.equal(actionHandler.built.some((entry) => entry.group.id === "abilities-use"), false);
     assert.equal(actionHandler.built.some((entry) => entry.group.id === "inventory-use"), false);
     assert.equal(actionHandler.built.some((entry) => entry.group.id === "investigation-use"), false);
@@ -114,6 +139,15 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
       ["investigation-help", "investigation-recap", "investigation-share"],
     );
     assert.ok(manager.getRollHandler("core") instanceof BaseRollHandler);
+
+    const rollHandler = manager.getRollHandler("core");
+    rollHandler.actor = actor;
+    rollHandler.action = { system: { kind: "store-die" } };
+    await rollHandler.handleActionClick();
+    assert.deepEqual(actor.system.estado.bonus, [{ dado: "d8", rotulo: "Furtividade 5" }]);
+    assert.equal(prompts.length, 1);
+    assert.match(prompts[0].content, /<select name="dado">/);
+    assert.match(prompts[0].content, /placeholder="Rótulo"/);
     assert.equal(persistentHooks.get("renderChatMessage")?.length, 1);
 
     hudEnabled = false;
@@ -121,9 +155,16 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
     disabledHandler.actor = actor;
     await disabledHandler.buildSystemActions();
     assert.equal(disabledHandler.built, undefined);
+
+    const disabledRollHandler = manager.getRollHandler("core");
+    disabledRollHandler.actor = actor;
+    disabledRollHandler.action = { system: { kind: "store-die" } };
+    await disabledRollHandler.handleActionClick();
+    assert.equal(prompts.length, 1, "the Action HUD feature must block the Guardar Dado handler");
   } finally {
     delete globalThis.Hooks;
     delete globalThis.game;
     delete globalThis.CONFIG;
+    delete globalThis.foundry;
   }
 });
