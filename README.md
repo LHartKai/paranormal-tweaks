@@ -21,7 +21,7 @@ The GM can open **Configurar funcionalidades** in the module settings. The windo
 
 - **Efeitos Visuais:** Blind Roll with Ghost Dice for injury/trauma/nonlethal rolls; the duplicate-animation fix for hideout tests; visual dice for the character's saved bonus pool below canvas tokens.
 - **Efeitos Sonoros:** delay the critical-success bell and critical-failure/disaster sound until Dice So Nice completes. This controls timing only; the OP2 sound settings still determine whether sounds play.
-- **Tweaks:** OP2/Foundry Status Effect synchronization, OP2 form layout normalization (including the FÍSICO/MENTE/EMOÇÃO card-header correction), Prontidão chat-card identification, PV/PD bar dragging and relative-value entry, preservation of original creature names in action scenes, DT Controlada pelo Mestre, and Token Action HUD integration.
+- **Tweaks:** OP2/Foundry Status Effect synchronization, OP2 form layout normalization (including the FÍSICO/MENTE/EMOÇÃO card-header correction), Prontidão chat-card identification and independently configurable Dice So Nice re-roll animation, PV/PD bar dragging and relative-value entry, preservation of original creature names in action scenes, DT Controlada pelo Mestre, and Token Action HUD integration.
 
 Each switch controls only its named feature. Existing setting keys for Blind Roll, Token Action HUD and DT Controlada pelo Mestre are preserved, so existing worlds retain their saved choices. The Status Effect mapping menus remain available when synchronization is paused; mappings are kept and synchronization resumes when the feature is re-enabled. The OP2 system's own visual/audio settings remain independent of this module's switches.
 
@@ -50,9 +50,11 @@ shown through Dice So Nice. The replacement result is applied to the visible tes
 the Dice So Nice animation promise completes. The chat card's existing title badge also gains
 the **PRONTIDÃO** suffix only when the ability was actually used (for example,
 `ANIMAIS - PRONTIDÃO`). This suffix has its own **Identificar uso de Prontidão nos cards**
-switch under **Tweaks**; disabling it does not disable the Dice So Nice animation. If Dice
-So Nice is unavailable or reports an error, the native result flow continues without blocking
-the test.
+switch under **Tweaks**; disabling it does not disable the Dice So Nice animation. The 3D
+animation has a separate **Animação de dados nas rerrolagens de Prontidão** switch in the
+same tab, enabled by default. Disabling it keeps the system's native re-roll and result, but
+skips the Dice So Nice animation. If Dice So Nice is unavailable or reports an error, the
+result flow continues without blocking the test.
 
 ### Stored bonus dice below tokens
 
