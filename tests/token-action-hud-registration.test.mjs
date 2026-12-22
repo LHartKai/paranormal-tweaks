@@ -80,6 +80,11 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
       "access-challenges",
       "relationships",
     ]);
+    const general = defaults.layout.find((entry) => entry.id === "general");
+    assert.deepEqual(general.groups.map((entry) => entry.id), [
+      "attributes", "skills", "tests", "conditions", "utilities",
+    ]);
+    assert.equal(general.groups.at(-1).name, "Utilidades");
     const investigation = defaults.layout.find((entry) => entry.id === "investigation");
     assert.equal(investigation.groups.length, 1);
     assert.equal(investigation.groups[0].id, "investigation-actions");
@@ -95,8 +100,13 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
         atributos: { fisico: {} },
         pericias: { atletismo: {} },
         aptidoes: {},
+        estado: { bonus: [{ dado: "d8", rotulo: "Relação" }] },
       },
       items: [{ id: "item-1", type: "equipamento", name: "Lanterna" }],
+      sheet: {
+        async render(options) { this.lastRenderOptions = options; },
+        changeTab(tab, group) { this.lastTab = { tab, group }; },
+      },
     };
     actionHandler.actor = actor;
     await actionHandler.buildSystemActions();
@@ -115,6 +125,16 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
     );
     assert.ok(manager.getRollHandler("core") instanceof BaseRollHandler);
     assert.equal(persistentHooks.get("renderChatMessage")?.length, 1);
+
+    const utilityActions = actionHandler.built.find((entry) => entry.group.id === "utilities");
+    assert.ok(utilityActions);
+    assert.deepEqual(utilityActions.actions.map((action) => action.system.kind), ["open-stored-dice"]);
+    const rollHandler = manager.getRollHandler("core");
+    rollHandler.actor = actor;
+    rollHandler.action = utilityActions.actions[0];
+    await rollHandler.handleActionClick({}, "");
+    assert.deepEqual(actor.sheet.lastRenderOptions, { force: true });
+    assert.deepEqual(actor.sheet.lastTab, { tab: "condicao", group: "principal" });
 
     hudEnabled = false;
     const disabledHandler = manager.getActionHandler();
