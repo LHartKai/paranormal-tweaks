@@ -187,3 +187,11 @@ publishing while tweaks are still under development.
 
 Do not copy files from the upstream system into this repository or commit changes to the
 upstream system. All improvements must remain in this independent module.
+
+
+### Attribute roll chat-card labels
+
+Standalone attribute rolls now display the localized attribute name in their chat-card
+header (**FÍSICO**, **MENTE**, or **EMOÇÃO**) instead of the unresolved
+`OP2.PERICIA.FISICO` localization key. The adapter only normalizes the system's raw
+attribute-key fallback; custom titles and skill-plus-attribute cards are left unchanged.
