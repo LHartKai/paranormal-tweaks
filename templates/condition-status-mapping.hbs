@@ -521,8 +521,6 @@
     </div>
   </section>
 
-  {{#if noStatuses}}
-
     <label class="pt-condition-status-mapping__sync-toggle">
       <input type="checkbox" data-sync-toggle {{#if syncEnabled}}checked{{/if}}>
       <span class="pt-condition-status-mapping__sync-toggle-copy">
@@ -530,6 +528,8 @@
         <small>Desative para pausar a sincronização. Os vínculos salvos e os efeitos já aplicados serão preservados.</small>
       </span>
     </label>
+
+  {{#if noStatuses}}
     <p class="notification warning">
       Nenhum Status Effect foi registrado no Foundry. Verifique se o sistema e os módulos que
       adicionam efeitos já terminaram de carregar.
