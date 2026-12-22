@@ -47,8 +47,10 @@ On editable Ordem Paranormal 2 character and NPC sheets, the current PV and PD f
 
 The module adapts the system's native `OP2Roll.rerrolarDado` method so a Prontidão re-roll is
 shown through Dice So Nice. The replacement result is applied to the visible test only after
-the Dice So Nice animation promise completes. If Dice So Nice is unavailable or reports an
-error, the native result flow continues without blocking the test.
+the Dice So Nice animation promise completes. The chat card's existing title badge also gains
+the **PRONTIDÃO** suffix only when the ability was actually used (for example,
+`ANIMAIS - PRONTIDÃO`). If Dice So Nice is unavailable or reports an error, the native result
+flow continues without blocking the test.
 
 ### Stored bonus dice below tokens
 

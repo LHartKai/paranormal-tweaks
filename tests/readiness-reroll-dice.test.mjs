@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  appendReadinessLabel,
   installReadinessRerollDiceAnimation,
 } from "../scripts/tweaks/readiness-reroll-dice.mjs";
 
@@ -23,6 +24,7 @@ test("Prontidão waits for Dice So Nice before updating the visible OP2 roll res
   class MockOP2Roll {
     constructor() {
       this.dice = [{ faces: 8, results: [{ result: 2 }] }];
+      this.options = { rotulo: "ANIMAIS" };
       this._total = 2;
     }
     get resultado() {
@@ -65,6 +67,7 @@ test("Prontidão waits for Dice So Nice before updating the visible OP2 roll res
     await pending;
     assert.equal(roll.dice[0].results[0].result, 7);
     assert.equal(roll._total, 7);
+    assert.equal(roll.options.rotulo, "ANIMAIS - PRONTIDÃO");
     assert.deepEqual(sequence, ["evaluate", "animation-start", "animation-end"]);
   } finally {
     if (oldGame === undefined) delete globalThis.game;
@@ -105,4 +108,24 @@ test("Prontidão still updates the result when Dice So Nice is unavailable", asy
     if (oldRoll === undefined) delete globalThis.Roll;
     else globalThis.Roll = oldRoll;
   }
+});
+
+
+test("appends the Prontidão label once without replacing the original roll title", () => {
+  const roll = { options: { rotulo: "ANIMAIS" } };
+  assert.equal(appendReadinessLabel(roll), true);
+  assert.equal(roll.options.rotulo, "ANIMAIS - PRONTIDÃO");
+  assert.equal(appendReadinessLabel(roll), true);
+  assert.equal(roll.options.rotulo, "ANIMAIS - PRONTIDÃO");
+});
+
+test("adds only Prontidão when a roll has no original title", () => {
+  const roll = { options: {} };
+  assert.equal(appendReadinessLabel(roll), true);
+  assert.equal(roll.options.rotulo, "PRONTIDÃO");
+});
+
+test("does not alter a roll without mutable OP2 options", () => {
+  assert.equal(appendReadinessLabel(null), false);
+  assert.equal(appendReadinessLabel({}), false);
 });

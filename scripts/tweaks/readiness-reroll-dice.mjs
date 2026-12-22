@@ -10,6 +10,34 @@
 const SYSTEM_ID = "ordem-paranormal-2e";
 const PATCH_MARKER = Symbol.for("paranormal-tweaks.readiness-reroll-animation");
 
+/**
+ * Mark the existing chat-card title when Prontidão actually re-rolls a die.
+ * The OP2 chat template reads roll.options.rotulo for its header badge.
+ */
+export function appendReadinessLabel(roll, label = "PRONTIDÃO") {
+  if (!roll?.options || typeof roll.options !== "object") return false;
+
+  const current = String(roll.options.rotulo ?? "").trim();
+  const suffix = String(label ?? "PRONTIDÃO").trim().toLocaleUpperCase();
+  if (!suffix) return false;
+
+  if (!current) {
+    roll.options.rotulo = suffix;
+    return true;
+  }
+
+  const normalizedCurrent = current.toLocaleUpperCase();
+  if (normalizedCurrent.endsWith(` - ${suffix}`) || normalizedCurrent === suffix) return true;
+
+  roll.options.rotulo = `${current} - ${suffix}`;
+  return true;
+}
+
+function localizedReadinessLabel() {
+  const label = globalThis.game?.i18n?.localize?.("OP2.PosRolagem.Prontidao");
+  return String(label || "Prontidão").toLocaleUpperCase(globalThis.game?.i18n?.lang || undefined);
+}
+
 export function installReadinessRerollDiceAnimation(OP2RollClass = globalThis.game?.op2?.OP2Roll) {
   if (globalThis.game?.system?.id !== SYSTEM_ID) return false;
 
@@ -44,6 +72,7 @@ export function installReadinessRerollDiceAnimation(OP2RollClass = globalThis.ga
 
     termo.results[0].result = novo.total;
     this._total = this.resultado.total;
+    appendReadinessLabel(this, localizedReadinessLabel());
     return this;
   };
 
