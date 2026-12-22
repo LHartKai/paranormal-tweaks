@@ -11,6 +11,7 @@ const GROUPS = {
   skills: { id: "skills", name: "Perícias", type: "system" },
   tests: { id: "tests", name: "Testes", type: "system" },
   conditions: { id: "conditions", name: "Condições", type: "system" },
+  utilities: { id: "utilities", name: "Utilidades", type: "system" },
 
   abilities: { id: "abilities", name: "Habilidades", type: "system" },
 
@@ -245,6 +246,7 @@ function OP2SystemManagerFactory(coreApi) {
         ["skills", groups.general.skills],
         ["tests", groups.general.tests],
         ["conditions", groups.general.conditions],
+        ["utilities", groups.general.utilities],
 
         ["abilities", groups.abilities.items],
         ["equipment", groups.inventory.equipment],
@@ -309,6 +311,31 @@ function OP2SystemManagerFactory(coreApi) {
         case "chat-item": {
           const item = actor.items.get(actionData.itemId);
           if (item) await sendResourceItem(actor, item);
+          return;
+        }
+
+        case "store-bonus-die": {
+          if (!Array.isArray(actor.system.estado?.bonus)) return;
+
+          const bonus = await foundry.applications.api.DialogV2.prompt({
+            window: { title: localize("OP2.Condicao2.PorDado", "Guardar Dado") },
+            content: '<div class="form-group"><select name="dado">' +
+              ["d4", "d6", "d8", "d10", "d12"].map((die) => '<option value="' + die + '">' + die + "</option>").join("") +
+              '</select><input type="text" name="rotulo" placeholder="' +
+              localize("OP2.Relacao.Rotulo", "Rótulo") + '"></div>',
+            ok: {
+              callback: (_event, button) => ({
+                dado: button.form.elements.dado.value,
+                rotulo: button.form.elements.rotulo.value.trim(),
+              }),
+            },
+            rejectClose: false,
+          });
+          if (!bonus) return;
+
+          const currentBonus = actor.system.estado?.bonus;
+          if (!Array.isArray(currentBonus)) return;
+          await actor.update({ "system.estado.bonus": [...currentBonus, bonus] });
           return;
         }
 
@@ -550,6 +577,7 @@ function OP2SystemManagerFactory(coreApi) {
               { ...GROUPS.skills, nestId: "general_skills" },
               { ...GROUPS.tests, nestId: "general_tests" },
               { ...GROUPS.conditions, nestId: "general_conditions" },
+              { ...GROUPS.utilities, nestId: "general_utilities" },
             ],
           },
           {

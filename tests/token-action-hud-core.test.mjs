@@ -29,6 +29,7 @@ function actor(overrides = {}) {
       },
       estado: {
         pavor: "",
+        bonus: [],
         condicoes: new Set(),
         perseguicao: {
           avanco: 0,
@@ -148,6 +149,21 @@ test("Geral exposes tests and pavor, while access challenges have their own sect
     undefined,
   ]);
   assert.deepEqual(groups.general.conditions.map((entry) => entry.system.kind), ["condition-pavor"]);
+});
+
+test("Geral exposes Guardar Dado under Utilidades only for characters with bonus storage", () => {
+  const characterGroups = buildHudActionGroups(actor());
+  assert.deepEqual(characterGroups.general.utilities.map((entry) => ({
+    name: entry.name,
+    kind: entry.system.kind,
+  })), [{ name: "Guardar Dado", kind: "store-bonus-die" }]);
+
+  const npc = actor({ type: "npc" });
+  assert.deepEqual(buildHudActionGroups(npc).general.utilities, []);
+
+  const legacyCharacter = actor();
+  delete legacyCharacter.system.estado.bonus;
+  assert.deepEqual(buildHudActionGroups(legacyCharacter).general.utilities, []);
 });
 
 test("combat actions are separated by phase category and never filtered by the current phase", () => {

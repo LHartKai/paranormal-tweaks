@@ -29,6 +29,7 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
   let legacyRollModeReads = 0;
   let investigationRenderCount = 0;
   let investigationTab = null;
+  let dialogPromptConfig = null;
   const investigationApp = {
     render() {
       investigationRenderCount += 1;
@@ -41,7 +42,14 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
 
   globalThis.foundry = {
     applications: {
-      api: {},
+      api: {
+        DialogV2: {
+          async prompt(config) {
+            dialogPromptConfig = config;
+            return { dado: "d8", rotulo: "Plano" };
+          },
+        },
+      },
       ux: {
         TextEditor: {
           implementation: {
@@ -145,6 +153,11 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
       "access-challenges",
       "relationships",
     ]);
+    const general = defaults.layout.find((entry) => entry.id === "general");
+    assert.deepEqual(general.groups.map((entry) => entry.id), [
+      "attributes", "skills", "tests", "conditions", "utilities",
+    ]);
+    assert.equal(general.groups.find((entry) => entry.id === "utilities").nestId, "general_utilities");
     const investigation = defaults.layout.find((entry) => entry.id === "investigation");
     assert.equal(investigation.groups.length, 1);
     assert.equal(investigation.groups[0].id, "investigation-actions");
@@ -160,8 +173,12 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
         atributos: { fisico: {} },
         pericias: { atletismo: {} },
         aptidoes: {},
+        estado: { pavor: "", bonus: [] },
       },
       items: [{ id: "item-1", type: "equipamento", name: "Lanterna" }],
+      async update(changes) {
+        this.updated = changes;
+      },
     };
     actionHandler.actor = actor;
     await actionHandler.buildSystemActions();
@@ -169,6 +186,9 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
     assert.ok(actionHandler.built.some((entry) => entry.group.id === "skills"));
     assert.ok(actionHandler.built.some((entry) => entry.group.id === "equipment"));
     assert.ok(actionHandler.built.some((entry) => entry.group.id === "combat-general"));
+    const utilities = actionHandler.built.find((entry) => entry.group.id === "utilities");
+    assert.ok(utilities);
+    assert.deepEqual(utilities.actions.map((entry) => entry.system.kind), ["store-bonus-die"]);
     assert.equal(actionHandler.built.some((entry) => entry.group.id === "abilities-use"), false);
     assert.equal(actionHandler.built.some((entry) => entry.group.id === "inventory-use"), false);
     assert.equal(actionHandler.built.some((entry) => entry.group.id === "investigation-use"), false);
@@ -247,6 +267,16 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
     await investigationRollHandler.handleActionClick({}, {});
     assert.equal(investigationRenderCount, 1);
     assert.deepEqual(investigationTab, { tab: "desafios", group: "principal" });
+
+    const storeDieHandler = manager.getRollHandler("core");
+    storeDieHandler.actor = actor;
+    storeDieHandler.action = { system: { kind: "store-bonus-die" } };
+    await storeDieHandler.handleActionClick({}, {});
+    assert.equal(dialogPromptConfig.window.title, "Guardar Dado");
+    assert.match(dialogPromptConfig.content, /d4[\s\S]*d6[\s\S]*d8[\s\S]*d10[\s\S]*d12/);
+    assert.deepEqual(actor.updated, {
+      "system.estado.bonus": [{ dado: "d8", rotulo: "Plano" }],
+    });
 
     hudEnabled = false;
     const disabledHandler = manager.getActionHandler();

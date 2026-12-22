@@ -94,7 +94,7 @@ The module synchronizes the numeric stack in both directions: changes to the Pav
 
 The optional **Token Action HUD Core 2.1+** adapter registers the Ordem Paranormal 2 action groups for supported player characters and NPCs. It uses the system's exposed `game.op2` APIs instead of reimplementing the system's tests, attacks or scene actions.
 
-The HUD organizes available actions into **Geral**, **Habilidades**, **Inventário**, **Investigação**, **Combate**, **Furtividade**, **Perseguição**, **Desafios de Acesso** and **Relações**. The actions adapt to the current OP2 mode and active action scene, including the modern and beta Vigília combat flows.
+The HUD organizes available actions into **Geral**, **Habilidades**, **Inventário**, **Investigação**, **Combate**, **Furtividade**, **Perseguição**, **Desafios de Acesso** and **Relações**. The actions adapt to the current OP2 mode and active action scene, including the modern and beta Vigília combat flows. Under **Geral → Utilidades**, characters also get **Guardar Dado**: choose a bonus die from d4 to d12 and optionally label it. The stored die is added to the character's OP2 bonus-dice list and can be selected in a later test.
 
 Test rolls respect the system's quick-roll/dialog preference. Descriptions for abilities, equipment and tools are sent as chat cards using Foundry's current roll visibility mode; the card's **Usar** action is available to its author and delegates item use to the system's combat action.
 

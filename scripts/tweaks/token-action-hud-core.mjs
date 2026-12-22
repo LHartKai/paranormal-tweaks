@@ -275,6 +275,14 @@ export function buildHudActionGroups(actor, {
     })]
     : [];
 
+  const utilities = actor.type === "personagem" && Array.isArray(actor.system.estado?.bonus)
+    ? [makeAction({
+      id: "utility:store-bonus-die",
+      name: "Guardar Dado",
+      kind: "store-bonus-die",
+    })]
+    : [];
+
   const abilities = chatItemActions(actor, "habilidade");
   const equipment = chatItemActions(actor, "equipamento");
   const tools = chatItemActions(actor, "ferramenta");
@@ -407,7 +415,7 @@ export function buildHudActionGroups(actor, {
     : [];
 
   return {
-    general: { attributes, skills, tests, conditions },
+    general: { attributes, skills, tests, conditions, utilities },
     abilities: { items: abilities },
     inventory: { equipment, tools },
     investigation,
