@@ -255,13 +255,16 @@ export async function clearPavorStatusCounter(effect, moduleId = "paranormal-twe
   const counter = effect.statusCounter;
   const dataSource = counter?.dataSource
     ?? (effect.flags?.statuscounter?.value !== undefined ? "flags.statuscounter.value" : null);
-  if (typeof dataSource !== "string" || !dataSource.startsWith("flags.statuscounter.")) {
-    return false;
-  }
+  if (typeof dataSource !== "string") return false;
 
   const parts = dataSource.split(".");
+  const root = parts[0];
   const leaf = parts.pop();
-  if (!leaf || parts.some((part) => !part || part === "__proto__" || part === "prototype" || part === "constructor")) {
+  if (!["flags", "system"].includes(root)
+    || parts.length === 0
+    || !leaf
+    || parts.some((part) => !part || part === "__proto__" || part === "prototype" || part === "constructor")
+    || ["__proto__", "prototype", "constructor"].includes(leaf)) {
     return false;
   }
 
