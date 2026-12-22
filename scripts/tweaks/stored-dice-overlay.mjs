@@ -40,6 +40,12 @@ export function storedDiceFromActor(actor) {
   });
 }
 
+/** Prefer the first integer found in the OP2 label; otherwise show the die size. */
+export function storedDieDisplayValue({ dado, rotulo }) {
+  const labelNumber = String(rotulo ?? "").match(/\\d+/)?.[0];
+  return labelNumber ?? String(dado ?? "").replace(/^d/i, "");
+}
+
 function storedDiceSignature(dice) {
   return JSON.stringify(dice.map(({ dado, rotulo }) => [dado, rotulo]));
 }
@@ -214,9 +220,11 @@ function makeStoredDieBadge(die, index, color, size) {
   shape.endFill();
   badge.addChild(shape);
 
-  const label = new globalThis.PIXI.Text(die.dado.slice(1), {
+  const displayValue = storedDieDisplayValue(die);
+  const fontScale = displayValue.length > 2 ? Math.max(0.65, 2 / displayValue.length) : 1;
+  const label = new globalThis.PIXI.Text(displayValue, {
     fontFamily: style.fontFamily,
-    fontSize: style.fontSize,
+    fontSize: style.fontSize * fontScale,
     fontWeight: style.fontWeight,
     fill: "#ffffff",
     align: "center",
