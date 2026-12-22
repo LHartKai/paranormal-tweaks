@@ -19,7 +19,7 @@ It runs alongside it and uses Foundry hooks and narrowly-scoped compatibility ad
 
 The GM can open **Configurar funcionalidades** in the module settings. The window groups independent world-level switches into three tabs:
 
-- **Efeitos Visuais:** Blind Roll with Ghost Dice for injury/trauma/nonlethal rolls; the duplicate-animation fix for hideout tests.
+- **Efeitos Visuais:** Blind Roll with Ghost Dice for injury/trauma/nonlethal rolls; the duplicate-animation fix for hideout tests; visual dice for the character's saved bonus pool below canvas tokens.
 - **Efeitos Sonoros:** delay the critical-success bell and critical-failure/disaster sound until Dice So Nice completes. This controls timing only; the OP2 sound settings still determine whether sounds play.
 - **Tweaks:** OP2/Foundry Status Effect synchronization, OP2 form layout normalization, PV/PD bar dragging, preservation of original creature names in action scenes, DT Controlada pelo Mestre, and Token Action HUD integration.
 
@@ -39,6 +39,15 @@ When Dice So Nice is active, the OP2 critical-success bell and critical-failure/
 
 On editable Ordem Paranormal 2 character and NPC sheets, PV and PD keep their existing tally buttons: clicking a pip still sets the value (and clicking the currently selected pip still decreases it by one). A pointer drag across the same pips now previews the new value continuously and writes it once when released. Dragging to the left of the first pip sets the resource to zero. The feature uses the `renderActorSheetV2` hook and updates only `system.recursos.<pv|pd>.value`; it does not alter maximum values or system sheet templates.
 
+### Stored bonus dice below tokens
+
+The **Exibir dados guardados abaixo dos Tokens** visual feature reads the character's native
+`system.estado.bonus` array and draws one OP2-shaped die beneath each represented token.
+Die shape and typography follow the system's `.op2-dado` styling; the row stays centered
+below the token as it moves or changes size. The system remains the only source of truth:
+this feature does not add, remove, consume, roll, or persist dice, and it does not change
+the character sheet or test behavior. The feature can be disabled independently in the
+**Efeitos Visuais** tab.
 ### OP2 form layout
 
 Normalizes Ordem Paranormal 2 application forms so labels, inputs, help text and fieldset legends do not overlap. Item sheets use responsive field grids, and the event editor keeps its header, numeric controls and rich-text area within the available window width. The tweak injects scoped CSS only for OP2 application windows; it does not modify system templates or document data.
