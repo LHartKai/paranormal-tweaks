@@ -207,7 +207,11 @@ export function registerBlindFallTableRolls() {
       const labels = fallTableTitleLabels((key) => game.i18n.localize(key));
       if (!isFallTableResultMessage({ flags, content, rolls, systemId: SYSTEM_ID, titleLabels: labels })) return;
 
-      const gmUserIds = uniqueUserIds([...(game.users ?? [])], true);
+      // Chat whispers must retain every GM ID, including users who are offline now.
+      // The animation payload keeps its separate active-client recipient lists.
+      const gmUserIds = [...new Set([...(game.users ?? [])]
+        .filter((user) => user?.isGM === true && typeof user.id === "string" && user.id.length > 0)
+        .map((user) => user.id))];
       const dice3dModule = game.modules?.get?.(DICE_SO_NICE_ID);
       const animationStarted = supportsGhostDiceApi({
         active: dice3dModule?.active === true,
