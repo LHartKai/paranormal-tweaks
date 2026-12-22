@@ -70,7 +70,7 @@ export function registerStoredDiceRemovalHotkey(keybindings = globalThis.game?.k
 
   keybindings.register(MODULE_ID, STORED_DICE_REMOVAL_ACTION, {
     name: "Remover dado guardado",
-    hint: "Segure a tecla configurada e clique em um dado guardado abaixo do token para removê-lo.",
+    hint: "Segure a hotkey configurada e clique no dado guardado. Se nenhuma tecla estiver configurada, clique diretamente no dado para removê-lo.",
     editable: [{ key: "AltLeft", logicalKey: "Alt" }],
     onDown: () => setStoredDiceRemovalHotkeyPressed(true),
     onUp: () => setStoredDiceRemovalHotkeyPressed(false),

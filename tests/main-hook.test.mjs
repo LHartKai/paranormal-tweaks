@@ -25,11 +25,12 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
   };
 
   class MockApplicationV2 {}
-  const mockRollClass = {
-    paraComponentes(_components, options) {
+  class MockOP2Roll {
+    static paraComponentes(_components, options) {
       return { options: { ...options } };
-    },
-  };
+    }
+    async rerrolarDado() { return this; }
+  }
 
   globalThis.foundry = {
     applications: {
@@ -60,7 +61,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
       },
     },
     op2: {
-      OP2Roll: mockRollClass,
+      OP2Roll: MockOP2Roll,
       vigilia: { testeDeEsconderijo() {} },
     },
     i18n: {
@@ -84,6 +85,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(registeredSettings.has("paranormal-tweaks.hideoutDiceFix"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.storedDiceTokenOverlay"), true);
     assert.equal(registeredKeybindings.has("paranormal-tweaks.removeStoredDie"), true);
+    assert.equal(MockOP2Roll.prototype.rerrolarDado.name, "rerrolarDadoComAnimacao");
     assert.equal(registeredSettings.has("paranormal-tweaks.conditionStatusSync"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.resourceValueAdjustment"), true);
     assert.equal(typeof onceHooks.get("tokenActionHudCoreApiReady")?.[0], "function");
