@@ -33,3 +33,47 @@ test("drag gesture thresholds and hit radius are positive", () => {
   assert.ok(RESOURCE_DRAG_THRESHOLD > 0);
   assert.ok(RESOURCE_DRAG_HIT_RADIUS > RESOURCE_DRAG_THRESHOLD);
 });
+
+test("closing a sheet cancels the active drag and removes all document listeners", () => {
+  const removed = [];
+  const documentRef = {
+    removeEventListener: (...args) => removed.push(args),
+  };
+  const classesRemoved = [];
+  const restored = [];
+  const bar = {
+    classList: { remove: (...args) => classesRemoved.push(args) },
+    closest: () => ({
+      querySelector: () => ({ set value(value) { restored.push(value); } }),
+    }),
+  };
+  const button = {
+    dataset: { valor: "1" },
+    classList: { toggle() {} },
+  };
+  const state = {
+    drag: {
+      onMove() {},
+      onUp() {},
+      onCancel() {},
+      bar,
+      buttons: [button],
+      startValue: 7,
+      dragging: true,
+    },
+    suppressNextClick: true,
+    suppressTimer: null,
+  };
+
+  assert.equal(cancelResourceDragState(state, documentRef), true);
+  assert.equal(state.drag, null);
+  assert.equal(state.suppressNextClick, false);
+  assert.deepEqual(removed.map(([name, _callback, capture]) => [name, capture]), [
+    ["pointermove", true],
+    ["pointerup", true],
+    ["pointercancel", true],
+  ]);
+  assert.deepEqual(classesRemoved, [["op2-tracos--arrastando"]]);
+  assert.deepEqual(restored, [7]);
+});
+
