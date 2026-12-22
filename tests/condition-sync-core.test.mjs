@@ -15,6 +15,8 @@ import {
   statusMappingKeysForState,
   pavorCounterPresentation,
   pavorDieFromCounterValue,
+  clearPavorStatusCounter,
+  removedStatusIdsFromMappings,
   statusCounterValueFromChange,
   setPavorStatusCounter,
 } from "../scripts/tweaks/condition-sync-core.mjs";
