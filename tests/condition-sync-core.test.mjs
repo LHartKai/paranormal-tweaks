@@ -302,6 +302,32 @@ test("initial reconciliation imports active mapped state effects without clearin
 });
 
 
+test("clears a Pavor counter stored in a configured custom flag data source", async () => {
+  const effect = {
+    disabled: false,
+    flags: {
+      "paranormal-tweaks": { pavorCounter: true },
+      customCounters: { pavorStack: 3 },
+    },
+    statusCounter: { dataSource: "flags.customCounters.pavorStack" },
+    async update(changes) {
+      for (const [path, value] of Object.entries(changes)) {
+        const parts = path.split(".");
+        let target = this;
+        for (const part of parts.slice(0, -1)) target = target[part] ??= {};
+        const leaf = parts.at(-1);
+        if (leaf.startsWith("-=")) delete target[leaf.slice(2)];
+        else target[leaf] = value;
+      }
+    },
+  };
+
+  assert.equal(await clearPavorStatusCounter(effect), true);
+  assert.equal(effect.flags.customCounters.pavorStack, undefined);
+  assert.equal(effect.flags["paranormal-tweaks"].pavorCounter, undefined);
+  assert.equal(effect.disabled, false);
+});
+
 test("writes the Pavor stack value without changing Status Icon Counters visibility", async () => {
   const values = [];
   const updates = [];
