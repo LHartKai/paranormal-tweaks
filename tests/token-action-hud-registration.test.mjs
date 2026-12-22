@@ -124,7 +124,8 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
       ["investigation-help", "investigation-recap", "investigation-share"],
     );
     assert.ok(manager.getRollHandler("core") instanceof BaseRollHandler);
-    assert.equal(persistentHooks.get("renderChatMessage")?.length, 1);
+    assert.equal(persistentHooks.get("renderChatMessageHTML")?.length, 1);
+    assert.equal(persistentHooks.get("renderChatMessage"), undefined);
 
     const utilityActions = actionHandler.built.find((entry) => entry.group.id === "utilities");
     assert.ok(utilityActions);
