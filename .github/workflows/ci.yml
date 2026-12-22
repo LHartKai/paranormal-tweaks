@@ -34,6 +34,7 @@ jobs:
         run: |
           node --check scripts/main.js
           node --check scripts/tweaks/resource-bar-drag.mjs
+          node --check scripts/tweaks/stored-dice-overlay.mjs
           node --check scripts/tweaks/action-scene-original-names.mjs
           node --check scripts/tweaks/deferred-critical-sounds.mjs
           node --check scripts/tweaks/hideout-dice.mjs
