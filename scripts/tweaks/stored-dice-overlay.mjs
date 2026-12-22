@@ -13,7 +13,73 @@ export const STORED_DICE_OVERLAY_KEY = "_ptStoredDiceOverlay";
 const STORED_DICE_PATH = "system.estado.bonus";
 const DIE_KEYS = new Set(["d4", "d6", "d8", "d10", "d12", "d20"]);
 const DIE_STYLE_CACHE = new Map();
+const STORED_DICE_REMOVAL_ACTION = "removeStoredDie";
+const removalQueues = new WeakMap();
 let BASE_DIE_SIZE = null;
+let storedDiceRemovalHotkeyPressed = false;
+
+export function isStoredDiceRemovalHotkeyPressed() {
+  return storedDiceRemovalHotkeyPressed;
+}
+
+function setStoredDiceRemovalHotkeyPressed(pressed) {
+  storedDiceRemovalHotkeyPressed = pressed === true;
+}
+
+/**
+ * Register a configurable hold-to-remove key in Foundry's native Controls menu.
+ * The default is Left Alt; users can rebind it through Configure Controls.
+ */
+export function registerStoredDiceRemovalHotkey(keybindings = globalThis.game?.keybindings) {
+  if (typeof keybindings?.register !== "function") return false;
+
+  keybindings.register(MODULE_ID, STORED_DICE_REMOVAL_ACTION, {
+    name: "Remover dado guardado",
+    hint: "Segure a tecla configurada e clique em um dado guardado abaixo do token para removê-lo.",
+    editable: [{ key: "AltLeft", logicalKey: "Alt" }],
+    onDown: () => setStoredDiceRemovalHotkeyPressed(true),
+    onUp: () => setStoredDiceRemovalHotkeyPressed(false),
+    repeat: false,
+    restricted: false,
+  });
+
+  globalThis.window?.addEventListener?.("blur", () => setStoredDiceRemovalHotkeyPressed(false));
+  return true;
+}
+
+/** Remove exactly the clicked native OP2 bonus entry, only for an actor the user owns. */
+export async function removeStoredDieFromActor(actor, storedDie) {
+  if (actor?.type !== "personagem" || actor.isOwner !== true) return false;
+  const bonus = actor.system?.estado?.bonus;
+  if (!Array.isArray(bonus)) return false;
+
+  const matches = (entry) => (
+    validDie(entry?.dado) === validDie(storedDie?.dado)
+    && String(entry?.rotulo ?? "").trim() === String(storedDie?.rotulo ?? "").trim()
+  );
+  if (!validDie(storedDie?.dado)) return false;
+
+  const previous = removalQueues.get(actor) ?? Promise.resolve();
+  const operation = Promise.resolve(previous).catch(() => undefined).then(async () => {
+    const current = actor.system?.estado?.bonus;
+    if (!Array.isArray(current)) return false;
+
+    let index = Number.isInteger(storedDie.index) ? storedDie.index : -1;
+    if (index < 0 || !matches(current[index])) index = current.findIndex(matches);
+    if (index < 0) return false;
+
+    const nextBonus = current.filter((_entry, entryIndex) => entryIndex !== index);
+    await actor.update({ [STORED_DICE_PATH]: nextBonus });
+    return true;
+  });
+
+  removalQueues.set(actor, operation);
+  try {
+    return await operation;
+  } finally {
+    if (removalQueues.get(actor) === operation) removalQueues.delete(actor);
+  }
+}
 
 function validDie(value) {
   const die = String(value ?? "").trim().toLowerCase();
@@ -205,11 +271,36 @@ function colorNumber(color) {
   return Number.isFinite(value) ? value : 0x9b3d48;
 }
 
-function makeStoredDieBadge(die, index, color, size) {
+function makeStoredDieBadge(die, index, color, size, actor) {
   const badge = new globalThis.PIXI.Container();
-  badge.eventMode = "none";
+  badge.eventMode = actor?.isOwner === true ? "static" : "none";
+  badge.cursor = actor?.isOwner === true ? "pointer" : "default";
   badge.position.set(index * (size + 3), 0);
   badge.name = die.rotulo || die.dado;
+  badge._ptStoredDie = { dado: die.dado, rotulo: die.rotulo, index: die.index };
+
+  if (actor?.isOwner === true) {
+    badge.on("pointertap", (event) => {
+      if (!isStoredDiceRemovalHotkeyPressed()) return;
+      const nativeEvent = event?.nativeEvent ?? event?.originalEvent ?? event?.data?.originalEvent;
+      const button = nativeEvent?.button ?? event?.button ?? 0;
+      if (button !== 0) return;
+
+      // Consume only the modified click. Ordinary clicks remain available to the canvas.
+      event?.stopPropagation?.();
+      nativeEvent?.preventDefault?.();
+      void removeStoredDieFromActor(actor, die).then((removed) => {
+        if (!removed) refreshStoredDiceOverlays(actor);
+      }).catch((error) => {
+        console.error(`[${MODULE_ID}] Could not remove a stored bonus die.`, {
+          actorUuid: actor.uuid,
+          die,
+          error,
+        });
+        globalThis.ui?.notifications?.error?.("Não foi possível remover o dado guardado.");
+      });
+    });
+  }
 
   const GraphicsClass = globalThis.PIXI.LegacyGraphics ?? globalThis.PIXI.Graphics;
   const shape = new GraphicsClass();
@@ -319,10 +410,10 @@ export function renderStoredDiceOverlay(token) {
     overlay._ptActorUuid = actor.uuid ?? null;
     overlay._ptDiceSignature = storedDiceSignature(dice);
     overlay.eventMode = "passive";
-    overlay.interactiveChildren = false;
+    overlay.interactiveChildren = true;
 
     dice.forEach((die, index) => {
-      overlay.addChild(makeStoredDieBadge(die, index, color, size));
+      overlay.addChild(makeStoredDieBadge(die, index, color, size, actor));
     });
 
     globalThis.canvas.tokens.addChild(overlay);
@@ -362,6 +453,8 @@ export function refreshStoredDiceOverlays(actor = null, { repositionOnly = false
 
 export function registerStoredDiceOverlay() {
   if (globalThis.game?.system?.id !== SYSTEM_ID) return false;
+
+  registerStoredDiceRemovalHotkey();
 
   Hooks.on("drawToken", (token) => renderStoredDiceOverlay(token));
   Hooks.on("refreshToken", (token) => {

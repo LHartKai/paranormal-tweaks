@@ -50,8 +50,10 @@ The **Exibir dados guardados abaixo dos Tokens** visual feature reads the charac
 Die shape and typography follow the system's `.op2-dado` styling; the row stays centered
 below the token as it moves or changes size. The system remains the only source of truth:
 this feature does not add, remove, consume, roll, or persist dice, and it does not change
-the character sheet or test behavior. The feature can be disabled independently in the
-**Efeitos Visuais** tab.
+the character sheet or test behavior. Owners can remove an individual stored die by holding
+the configurable **Remover dado guardado** key and clicking its overlay badge. The default is
+Left Alt; rebind it in Foundry's **Configure Controls** panel. The feature can be disabled
+independently in the **Efeitos Visuais** tab.
 ### OP2 form layout
 
 Normalizes Ordem Paranormal 2 application forms so labels, inputs, help text and fieldset legends do not overlap. Item sheets use responsive field grids, and the event editor keeps its header, numeric controls and rich-text area within the available window width. The tweak injects scoped CSS only for OP2 application windows; it does not modify system templates or document data.

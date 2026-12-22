@@ -41,8 +41,12 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
   };
   globalThis.CONFIG = { statusEffects: {} };
   globalThis.ui = { notifications: { info() {}, error() {} } };
+  const registeredKeybindings = new Map();
   globalThis.game = {
     system: { id: SYSTEM_ID },
+    keybindings: {
+      register: (namespace, action, config) => registeredKeybindings.set(namespace + "." + action, config),
+    },
     modules: { get: (id) => (id === "dice-so-nice" ? { active: true, version: "6.4.5" } : undefined) },
     settings: {
       register: (moduleId, key, config) => {
@@ -79,6 +83,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(registeredSettings.has("paranormal-tweaks.enableTokenActionHud"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.hideoutDiceFix"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.storedDiceTokenOverlay"), true);
+    assert.equal(registeredKeybindings.has("paranormal-tweaks.removeStoredDie"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.conditionStatusSync"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.resourceValueAdjustment"), true);
     assert.equal(typeof onceHooks.get("tokenActionHudCoreApiReady")?.[0], "function");

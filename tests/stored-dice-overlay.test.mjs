@@ -6,6 +6,9 @@ import {
   storedDiceFromActor,
   storedDieDisplayValue,
   storedDiceOverlayPosition,
+  isStoredDiceRemovalHotkeyPressed,
+  registerStoredDiceRemovalHotkey,
+  removeStoredDieFromActor,
 } from "../scripts/tweaks/stored-dice-overlay.mjs";
 
 test("reads the native OP2 bonus dice without changing their order or labels", () => {
@@ -149,4 +152,78 @@ test("stored dice overlay refresh does not reorder the token canvas layer", asyn
     if (originalGetComputedStyle === undefined) delete globalThis.getComputedStyle;
     else globalThis.getComputedStyle = originalGetComputedStyle;
   }
+});
+
+
+test("registers a configurable hold-to-remove hotkey with Left Alt as the default", () => {
+  let registration;
+  const keybindings = {
+    register: (namespace, action, config) => {
+      registration = { namespace, action, config };
+    },
+  };
+
+  assert.equal(registerStoredDiceRemovalHotkey(keybindings), true);
+  assert.equal(registration.namespace, "paranormal-tweaks");
+  assert.equal(registration.action, "removeStoredDie");
+  assert.deepEqual(registration.config.editable, [{ key: "AltLeft", logicalKey: "Alt" }]);
+
+  registration.config.onDown();
+  assert.equal(isStoredDiceRemovalHotkeyPressed(), true);
+  registration.config.onUp();
+  assert.equal(isStoredDiceRemovalHotkeyPressed(), false);
+});
+
+test("removes the clicked bonus entry from the native OP2 bonus array", async () => {
+  const bonus = [
+    { dado: "d4", rotulo: "Relação" },
+    { dado: "d8", rotulo: "Plano" },
+    { dado: "d6", rotulo: "Crucifixo" },
+  ];
+  const updates = [];
+  const actor = {
+    type: "personagem",
+    isOwner: true,
+    system: { estado: { bonus: [...bonus] } },
+    async update(changes) {
+      updates.push(changes);
+      this.system.estado.bonus = changes["system.estado.bonus"];
+    },
+  };
+
+  assert.equal(await removeStoredDieFromActor(actor, { dado: "d8", rotulo: "Plano", index: 1 }), true);
+  assert.deepEqual(actor.system.estado.bonus, [
+    { dado: "d4", rotulo: "Relação" },
+    { dado: "d6", rotulo: "Crucifixo" },
+  ]);
+  assert.deepEqual(Object.keys(updates[0]), ["system.estado.bonus"]);
+});
+
+test("does not remove a bonus die when the actor is not owned by the current user", async () => {
+  let updateCount = 0;
+  const actor = {
+    type: "personagem",
+    isOwner: false,
+    system: { estado: { bonus: [{ dado: "d6", rotulo: "Plano" }] } },
+    async update() { updateCount += 1; },
+  };
+
+  assert.equal(await removeStoredDieFromActor(actor, { dado: "d6", rotulo: "Plano", index: 0 }), false);
+  assert.equal(updateCount, 0);
+  assert.equal(actor.system.estado.bonus.length, 1);
+});
+
+test("resolves a clicked bonus entry if its array index shifted before the click is processed", async () => {
+  const actor = {
+    type: "personagem",
+    isOwner: true,
+    system: { estado: { bonus: [
+      { dado: "d4", rotulo: "Outro" },
+      { dado: "d8", rotulo: "Plano" },
+    ] } },
+    async update(changes) { this.system.estado.bonus = changes["system.estado.bonus"]; },
+  };
+
+  assert.equal(await removeStoredDieFromActor(actor, { dado: "d8", rotulo: "Plano", index: 0 }), true);
+  assert.deepEqual(actor.system.estado.bonus, [{ dado: "d4", rotulo: "Outro" }]);
 });

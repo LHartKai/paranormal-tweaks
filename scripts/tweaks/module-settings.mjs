@@ -41,7 +41,7 @@ export const FEATURE_CATEGORIES = Object.freeze([
       {
         id: "storedDiceTokenOverlay",
         name: "Exibir dados guardados abaixo dos Tokens",
-        hint: "Representa abaixo do Token os dados de system.estado.bonus do personagem, sem alterar o estado ou as regras do OP2.",
+        hint: "Representa abaixo do Token os dados de system.estado.bonus. Para remover um dado, segure a hotkey configurada em Configurar Controles (padrão: Alt esquerdo) e clique nele.",
         default: true,
       },
     ],
