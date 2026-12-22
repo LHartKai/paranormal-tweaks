@@ -82,10 +82,13 @@ export async function applyRelativeResourceInput(sheet, input) {
     return { handled: true, success: false, value: currentValue, reason: "invalid-result" };
   }
 
+  const previousInput = input.value;
+  input.value = String(nextValue);
   try {
     await sheet.actor.update({ [descriptor.path]: nextValue });
     return { handled: true, success: true, value: nextValue, path: descriptor.path };
   } catch (error) {
+    input.value = previousInput;
     return { handled: true, success: false, value: currentValue, reason: "update-failed", error };
   }
 }
@@ -122,7 +125,12 @@ function restoreRelativeTextInput(input, original) {
 /** Convert relative entries before Foundry's submitOnChange listener sees them. */
 function onResourceFieldChange(state, event) {
   const input = event.target?.closest?.(RESOURCE_VALUE_INPUT_SELECTOR);
-  if (!input || !state.element.contains(input) || state.pendingInputs.has(input)) return;
+  if (!input || !state.element.contains(input)) return;
+  if (state.pendingInputs.has(input)) {
+    event.preventDefault?.();
+    event.stopImmediatePropagation?.();
+    return;
+  }
 
   const parsed = parseResourceAdjustmentInput(input.value);
   if (parsed.kind === "absolute") return;
