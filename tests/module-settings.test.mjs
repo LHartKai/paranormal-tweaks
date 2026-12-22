@@ -116,6 +116,7 @@ test("feature lookup preserves existing defaults and respects each explicit worl
     settingsValues: {
       blindFallTableRolls: false,
       hideoutDiceFix: true,
+      storedDiceTokenOverlay: false,
       deferredCriticalSounds: false,
       conditionStatusSync: false,
       op2FormLayout: true,
@@ -128,6 +129,7 @@ test("feature lookup preserves existing defaults and respects each explicit worl
   try {
     assert.equal(isFeatureEnabled("blindFallTableRolls"), false);
     assert.equal(isFeatureEnabled("hideoutDiceFix"), true);
+    assert.equal(isFeatureEnabled("storedDiceTokenOverlay"), false);
     assert.equal(isFeatureEnabled("deferredCriticalSounds"), false);
     assert.equal(isFeatureEnabled("conditionStatusSync"), false);
     assert.equal(isFeatureEnabled("op2FormLayout"), true);
