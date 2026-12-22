@@ -56,3 +56,94 @@ test("resource drag listens to both Foundry application close hooks", () => {
     delete globalThis.Hooks;
   }
 });
+
+
+test("closing an ActorSheet cancels active document pointer listeners", () => {
+  const hooks = new Map();
+  const listeners = new Map();
+  const removed = [];
+  const elementListeners = new Map();
+
+  globalThis.Hooks = {
+    on(name, callback) {
+      const callbacks = hooks.get(name) ?? [];
+      callbacks.push(callback);
+      hooks.set(name, callbacks);
+    },
+  };
+  globalThis.game = {
+    system: { id: "ordem-paranormal-2e" },
+    settings: { get: () => true },
+  };
+  globalThis.document = {
+    addEventListener(name, callback, capture) {
+      listeners.set(name, { callback, capture });
+    },
+    removeEventListener(name, callback, capture) {
+      removed.push({ name, callback, capture });
+      listeners.delete(name);
+    },
+  };
+
+  const button = {
+    dataset: { recurso: "pv", valor: "1" },
+    style: {},
+    disabled: false,
+    closest(selector) {
+      if (selector === ".op2-traco") return this;
+      if (selector === ".op2-tracos") return bar;
+      return null;
+    },
+  };
+  const bar = {
+    style: {},
+    classList: { add() {}, remove() {}, toggle() {} },
+    querySelectorAll() { return [button]; },
+    getBoundingClientRect() {
+      return { left: 0, top: 0, right: 40, bottom: 20 };
+    },
+  };
+  const element = {
+    isConnected: true,
+    dataset: {},
+    querySelector() { return button; },
+    querySelectorAll() { return [bar]; },
+    addEventListener(name, callback) { elementListeners.set(name, callback); },
+    contains(candidate) { return candidate === bar; },
+  };
+  const sheet = {
+    element,
+    isEditable: true,
+    actor: {
+      system: { recursos: { pv: { value: 1 } } },
+      async update() {},
+    },
+  };
+
+  try {
+    registerResourceBarDrag();
+    hooks.get("renderActorSheetV2")[0](sheet, element);
+    elementListeners.get("pointerdown")({
+      isPrimary: true,
+      button: 0,
+      pointerId: 7,
+      clientX: 20,
+      clientY: 10,
+      target: button,
+    });
+
+    assert.equal(listeners.size, 3);
+    hooks.get("closeApplicationV2")[0](sheet);
+
+    assert.equal(listeners.size, 0);
+    assert.deepEqual(removed.map((entry) => entry.name).sort(), [
+      "pointercancel",
+      "pointermove",
+      "pointerup",
+    ]);
+  } finally {
+    delete globalThis.Hooks;
+    delete globalThis.game;
+    delete globalThis.document;
+  }
+});

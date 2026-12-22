@@ -477,3 +477,103 @@ test("removing Pavor through a zero counter value cannot be reconciled back to d
     delete globalThis.game;
   }
 });
+
+
+test("canvasReady reconciles only actors from the newly viewed scene", async () => {
+  const onceHooks = new Map();
+  const eventHooks = new Map();
+  const settings = {
+    conditionStatusMapping: { caido: "prone" },
+    stateStatusMapping: {},
+  };
+
+  globalThis.Hooks = {
+    once(name, callback) {
+      const callbacks = onceHooks.get(name) ?? [];
+      callbacks.push(callback);
+      onceHooks.set(name, callbacks);
+    },
+    on(name, callback) {
+      const callbacks = eventHooks.get(name) ?? [];
+      callbacks.push(callback);
+      eventHooks.set(name, callbacks);
+    },
+  };
+  globalThis.foundry = {
+    applications: {
+      api: {
+        ApplicationV2: class {},
+        HandlebarsApplicationMixin: (Base) => class extends Base {},
+      },
+    },
+  };
+  globalThis.CONFIG = { statusEffects: { prone: {} } };
+  globalThis.ui = { notifications: { info() {} } };
+
+  const makeActor = (uuid) => ({
+    uuid,
+    documentName: "Actor",
+    type: "npc",
+    system: { estado: { condicoes: ["caido"] } },
+    effects: [],
+    toggles: [],
+    async toggleStatusEffect(statusId, options) {
+      this.toggles.push({ statusId, ...options });
+    },
+  });
+  const worldActor = makeActor("Actor.world");
+  const sceneActor = makeActor("Scene.scene-1.Token.token-1.Actor.synthetic");
+
+  globalThis.game = {
+    system: { id: SYSTEM_ID },
+    user: { id: "gm-1", isGM: true },
+    users: [{ id: "gm-1", isGM: true }],
+    actors: [worldActor],
+    modules: { get: () => ({ active: false }) },
+    settings: {
+      register(_moduleId, key, config) {
+        if (!(key in settings)) settings[key] = config.default;
+      },
+      registerMenu() {},
+      get(_moduleId, key) { return settings[key]; },
+      async set(_moduleId, key, value) { settings[key] = value; },
+    },
+    i18n: {
+      lang: "pt-BR",
+      translations: { OP2: { Condicao: { caido: "Caído" } } },
+      localize: (key) => key,
+    },
+  };
+  globalThis.canvas = { tokens: { placeables: [{ actor: sceneActor }] } };
+
+  const flushActorQueue = async () => {
+    for (let index = 0; index < 5; index += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+  };
+
+  try {
+    const { registerConditionStatusSync } = await import(
+      "../scripts/tweaks/condition-status-sync.mjs?canvas-only-reconciliation-test"
+    );
+    registerConditionStatusSync();
+    for (const callback of onceHooks.get("ready") ?? []) callback();
+    await flushActorQueue();
+
+    assert.equal(worldActor.toggles.length, 1);
+    assert.equal(sceneActor.toggles.length, 1);
+
+    for (const callback of eventHooks.get("canvasReady") ?? []) callback();
+    await flushActorQueue();
+
+    assert.equal(worldActor.toggles.length, 1, "world actors should not be reconciled again on scene change");
+    assert.equal(sceneActor.toggles.length, 2, "the newly viewed scene's synthetic actors should be reconciled");
+  } finally {
+    delete globalThis.Hooks;
+    delete globalThis.foundry;
+    delete globalThis.CONFIG;
+    delete globalThis.ui;
+    delete globalThis.game;
+    delete globalThis.canvas;
+  }
+});

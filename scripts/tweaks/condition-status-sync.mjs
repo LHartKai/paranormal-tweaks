@@ -306,22 +306,37 @@ async function reconcileActor(actor, mappings = getMappings(), stateMappings = g
   await applyOP2ConditionsToNative(actor, mappings, stateMappings);
 }
 
-async function reconcileAllActors() {
-  if (!isFeatureEnabled("conditionStatusSync") || !game.user?.isGM || !isTargetSystem()) return;
+function collectActorsForReconciliation({ includeWorldActors = true } = {}) {
   const actors = new Map();
-  for (const actor of game.actors ?? []) {
-    if (isSupportedActor(actor)) actors.set(actor.uuid, actor);
+  if (includeWorldActors) {
+    for (const actor of game.actors ?? []) {
+      if (isSupportedActor(actor)) actors.set(actor.uuid, actor);
+    }
   }
-  // Include synthetic actors for tokens in the currently viewed scene.
+  // Synthetic token actors exist only for the currently viewed scene.
   for (const token of globalThis.canvas?.tokens?.placeables ?? []) {
     const actor = token.actor;
     if (isSupportedActor(actor)) actors.set(actor.uuid, actor);
   }
+  return [...actors.values()];
+}
+
+async function reconcileActorList(actors) {
   const mappings = getMappings();
   const stateMappings = getStateMappings();
-  for (const actor of actors.values()) {
+  for (const actor of actors) {
     await queueActor(actor, () => reconcileActor(actor, mappings, stateMappings));
   }
+}
+
+async function reconcileAllActors() {
+  if (!isFeatureEnabled("conditionStatusSync") || !game.user?.isGM || !isTargetSystem()) return;
+  await reconcileActorList(collectActorsForReconciliation());
+}
+
+async function reconcileCanvasActors() {
+  if (!isFeatureEnabled("conditionStatusSync") || !game.user?.isGM || !isTargetSystem()) return;
+  await reconcileActorList(collectActorsForReconciliation({ includeWorldActors: false }));
 }
 
 function userInitiatedHere(userId) {
@@ -333,14 +348,18 @@ function rememberEffect(effect) {
   effectSnapshots.set(effect.uuid, statusIdsForEffect(effect));
 }
 
+function rememberCanvasEffects() {
+  for (const token of globalThis.canvas?.tokens?.placeables ?? []) {
+    for (const effect of token.actor?.effects ?? []) rememberEffect(effect);
+  }
+}
+
 function rememberAllEffects() {
   effectSnapshots.clear();
   for (const actor of game.actors ?? []) {
     for (const effect of actor.effects ?? []) rememberEffect(effect);
   }
-  for (const token of globalThis.canvas?.tokens?.placeables ?? []) {
-    for (const effect of token.actor?.effects ?? []) rememberEffect(effect);
-  }
+  rememberCanvasEffects();
 }
 
 function onCreateActiveEffect(effect, _options, userId) {
@@ -875,7 +894,8 @@ export function registerConditionStatusSync() {
 
     if (game.user?.isGM) void reconcileAllActors();
     Hooks.on("canvasReady", () => {
-      if (game.user?.isGM) void reconcileAllActors();
+      rememberCanvasEffects();
+      if (game.user?.isGM) void reconcileCanvasActors();
     });
     Hooks.on(FEATURE_CHANGED_HOOK, (feature, enabled) => {
       if (feature !== "conditionStatusSync" || enabled !== true) return;
@@ -888,15 +908,7 @@ export function registerConditionStatusSync() {
 
 async function reconcileAllActorsWithMappings(mappings) {
   if (!isFeatureEnabled("conditionStatusSync") || !game.user?.isGM || !isTargetSystem()) return;
-  const actors = new Map();
-  for (const actor of game.actors ?? []) {
-    if (isSupportedActor(actor)) actors.set(actor.uuid, actor);
-  }
-  for (const token of globalThis.canvas?.tokens?.placeables ?? []) {
-    const actor = token.actor;
-    if (isSupportedActor(actor)) actors.set(actor.uuid, actor);
-  }
-  for (const actor of actors.values()) {
+  for (const actor of collectActorsForReconciliation()) {
     await queueActor(actor, () => reconcileActor(actor, mappings));
   }
 }
