@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add **Controle de PV e PD Aprimorados**: use `+N` or `-N` in PV/PD current and maximum fields to add or subtract values, while unsigned numbers continue to set absolute values.
+
 - Add **Prontidão Visual Clarity**: animate the replacement die with Dice So Nice and wait for completion before updating the OP2 result; append the localized **- PRONTIDÃO** suffix to the original test title after a successful re-roll.
 
 - Add **Geral → Utilidades → Guardar Dado** to Token Action HUD for player characters, reusing the OP2 stored-bonus format and its d4–d12 selection plus optional label.
