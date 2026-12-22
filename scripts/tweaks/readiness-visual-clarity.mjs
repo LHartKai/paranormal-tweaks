@@ -32,8 +32,9 @@ export function appendReadinessLabel(roll, label = localizedReadinessLabel()) {
 
 function localizedReadinessLabel() {
   const gameRef = globalThis.game;
-  const localized = gameRef?.i18n?.localize?.("OP2.PosRolagem.Prontidao");
-  const label = String(localized || "Prontidão");
+  const key = "OP2.PosRolagem.Prontidao";
+  const localized = gameRef?.i18n?.localize?.(key);
+  const label = String(localized && localized !== key ? localized : "Prontidão");
   const locale = gameRef?.i18n?.lang;
   return locale ? label.toLocaleUpperCase(locale) : label.toLocaleUpperCase();
 }
