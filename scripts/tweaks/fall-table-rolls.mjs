@@ -348,11 +348,12 @@ export function registerBlindFallTableRolls() {
       message.updateSource(messageData);
     });
 
-    Hooks.on("createChatMessage", (message) => {
-      void relayTrustedBlindRollMessage(message).catch((error) => {
+    Hooks.on("createChatMessage", (message) => (
+      relayTrustedBlindRollMessage(message).catch((error) => {
         console.error("[paranormal-tweaks] Could not authenticate and relay Blind Roll Ghost Dice.", error);
-      });
-    });
+        return false;
+      })
+    ));
 
     if (game.users?.activeGM?.id === game.user?.id) {
       void ensureActiveGmSigningKey().catch((error) => {
