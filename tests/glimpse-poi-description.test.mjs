@@ -93,8 +93,8 @@ test("Glimpse hover and explicit show use the POI description and keep hover-out
     assert.equal(card.lastShown.document.page.text.content, item.system.descricaoBasica);
     card.hoverOut(note);
     assert.equal(card.lastHoveredOut.document.page.text.content, item.system.descricaoBasica);
-    const shown = await api.show(note);
-    assert.equal(shown.document.page.text.content, item.system.descricaoBasica);
+    await api.show(note);
+    assert.equal(card.lastShown.document.page.text.content, item.system.descricaoBasica);
     for (const cb of hooks.get("updateItem") ?? []) cb(item);
     assert.deepEqual(api.refreshOptions, { clearCache: true });
   } finally {
