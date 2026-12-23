@@ -9,6 +9,7 @@ import { registerResourceValueAdjustment } from "./tweaks/resource-value-adjustm
 import { registerActionSceneOriginalNames } from "./tweaks/action-scene-original-names.mjs";
 import { registerDeferredCriticalSounds } from "./tweaks/deferred-critical-sounds.mjs";
 import { registerReadinessVisualClarity } from "./tweaks/readiness-visual-clarity.mjs";
+import { registerGlimpsePoiDescription } from "./tweaks/glimpse-poi-description.mjs";
 import { isFeatureEnabled } from "./tweaks/module-settings.mjs";
 import {
   isHideoutVigiliaCard,
@@ -27,6 +28,7 @@ Hooks.once("init", registerResourceValueAdjustment);
 Hooks.once("init", registerActionSceneOriginalNames);
 Hooks.once("init", registerDeferredCriticalSounds);
 Hooks.once("init", registerReadinessVisualClarity);
+Hooks.once("init", registerGlimpsePoiDescription);
 Hooks.once("init", registerParanormalTweaksSettings);
 Hooks.once("init", registerBlindFallTableRolls);
 Hooks.once("init", registerMasterControlledDt);
