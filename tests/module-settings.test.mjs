@@ -53,7 +53,7 @@ function installFoundryMocks({ settingsValues = {} } = {}) {
   };
 }
 
-test("the settings screen groups every module feature into the three requested tabs", () => {
+test("the settings screen groups every module feature into four requested tabs", () => {
   const ids = FEATURE_CATEGORIES.flatMap((category) => category.features.map((feature) => feature.id));
   assert.deepEqual(FEATURE_CATEGORIES.map((category) => category.label), [
     "Efeitos Visuais",
