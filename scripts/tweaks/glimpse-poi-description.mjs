@@ -145,13 +145,10 @@ function installGlimpseAdapter(api) {
     pendingHoverNotes.add(note);
     const initial = hoverIn(note);
     resolvePointOfInterest(uuid).then(item => {
-      if (pendingByNote.get(note) !== token || note.destroyed) {
-        pendingHoverNotes.delete(note);
-        return;
-      }
+      if (pendingByNote.get(note) !== token) return;
       pendingByNote.delete(note);
       pendingHoverNotes.delete(note);
-      if (!isFeatureEnabled(FEATURE_ID) || !item) return;
+      if (note.destroyed || !isFeatureEnabled(FEATURE_ID) || !item) return;
       const adapted = createPoiDescriptionNote(note, item);
       activeByNote.set(note, adapted);
       hoverOut(note);
