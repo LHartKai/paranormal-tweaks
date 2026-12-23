@@ -85,12 +85,15 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(registeredSettings.has("paranormal-tweaks.hideoutDiceFix"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.readinessVisualClarity"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.resourceValueAdjustment"), true);
+    assert.equal(registeredSettings.has("paranormal-tweaks.glimpsePoiDescription"), true);
     assert.equal(mockRollClass.prototype[Symbol.for("paranormal-tweaks.readiness-visual-clarity")], true);
     assert.equal(mockRollClass[Symbol.for("paranormal-tweaks.op2-attribute-roll-card-label")], true);
     assert.equal(registeredSettings.has("paranormal-tweaks.conditionStatusSync"), false);
     assert.equal(registeredSettings.has("paranormal-tweaks.conditionStatusMapping"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.stateStatusMapping"), true);
     assert.equal(typeof onceHooks.get("tokenActionHudCoreApiReady")?.[0], "function");
+    assert.equal(typeof eventHooks.get("glimpseReady")?.[0], "function");
+    assert.equal(typeof eventHooks.get("updateItem")?.[0], "function");
 
     const beforeCreateHooks = eventHooks.get("preCreateChatMessage") ?? [];
     assert.equal(beforeCreateHooks.length, 3);
