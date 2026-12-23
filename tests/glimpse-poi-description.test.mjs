@@ -6,11 +6,11 @@ import {
 } from "../scripts/tweaks/glimpse-poi-description.mjs";
 
 const SYSTEM = "ordem-paranormal-2e";
-function makeNote(entryId = null) {
+function makeNote(entryId = null, markerUuid = "Item.poi-1") {
   const doc = {
     uuid: "Scene.scene-1.Note.note-1", entryId, entry: null, pageId: null,
     label: "Depósito", x: 100, y: 200, texture: { src: "icons/svg/mystery-man.svg" },
-    flags: { [SYSTEM]: { marcador: "Item.poi-1" } },
+    flags: { [SYSTEM]: { marcador: markerUuid } },
     getFlag: (scope, key) => doc.flags?.[scope]?.[key] ?? null,
   };
   return { id: "note-1", document: doc, destroyed: false, isPreview: false };
@@ -127,7 +127,7 @@ test("a linked Journal Entry, another Item type and a disabled setting use nativ
     const linked = makeNote("JournalEntry.journal-1");
     card.hoverIn(linked);
     assert.equal(card.lastShown, linked);
-    const challenge = makeNote();
+    const challenge = makeNote(null, "Item.challenge-1");
     card.hoverIn(challenge);
     await new Promise(resolve => setTimeout(resolve, 0));
     assert.equal(card.lastShown, challenge);
