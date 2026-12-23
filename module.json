@@ -1,7 +1,7 @@
 {
   "id": "paranormal-tweaks",
   "title": "Paranormal Tweaks",
-  "description": "Ordem Paranormal 2: delayed critical/disaster sounds; draggable PV/PD bars; Token Action HUD; DT Controlada pelo Mestre; Blind Roll com Ghost Dice; correções de layout e compatibilidade.",
+  "description": "Ordem Paranormal 2: ajustes de rolagens e PV/PD, Token Action HUD, integração Glimpse, DT Controlada pelo Mestre e correções de compatibilidade.",
   "version": "0.5.0",
   "authors": [
     {
@@ -29,6 +29,10 @@
       },
       {
         "id": "token-action-hud-core",
+        "type": "module"
+      },
+      {
+        "id": "glimpse-map-notes",
         "type": "module"
       }
     ]
