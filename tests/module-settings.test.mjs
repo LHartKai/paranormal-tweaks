@@ -58,6 +58,7 @@ test("the settings screen groups every module feature into the three requested t
   assert.deepEqual(FEATURE_CATEGORIES.map((category) => category.label), [
     "Efeitos Visuais",
     "Efeitos Sonoros",
+    "Integrações",
     "Tweaks",
   ]);
   assert.deepEqual(new Set(ids), new Set(Object.keys(FEATURE_SETTINGS)));
@@ -124,6 +125,7 @@ test("feature lookup preserves existing defaults and respects each explicit worl
       actionSceneOriginalNames: true,
       enableTokenActionHud: false,
       masterControlledDt: true,
+      glimpsePoiDescription: false,
     },
   });
   try {
@@ -137,6 +139,7 @@ test("feature lookup preserves existing defaults and respects each explicit worl
     assert.equal(isFeatureEnabled("actionSceneOriginalNames"), true);
     assert.equal(isFeatureEnabled("tokenActionHud"), false);
     assert.equal(isFeatureEnabled("masterControlledDt"), true);
+    assert.equal(isFeatureEnabled("glimpsePoiDescription"), false);
     assert.equal(isFeatureEnabled("unknownFeature"), true);
   } finally {
     mock.restore();
