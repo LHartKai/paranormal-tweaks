@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add an optional Glimpse: Map Note Preview integration that reads a POI's player-facing Descrição Básica for unlinked OP2 map markers; preserve native Journal Entry content and all OP2 reveal rules.
+- Group Token Action HUD and Glimpse under a dedicated **Integrações** settings tab while preserving the existing Token Action HUD setting key.
+
 - Add **Controle de PV e PD Aprimorados**: use `+N` or `-N` in PV/PD current and maximum fields to add or subtract values, while unsigned numbers continue to set absolute values.
 
 - Extend **Correção de layout dos formulários do OP2** to display localized names (Físico, Mente and Emoção) on standalone attribute-roll cards instead of unresolved `OP2.PERICIAS.*` translation keys; leave paired tests and custom titles unchanged.
