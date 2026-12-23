@@ -17,6 +17,7 @@ export const FEATURE_SETTINGS = Object.freeze({
   actionSceneOriginalNames: "actionSceneOriginalNames",
   tokenActionHud: "enableTokenActionHud",
   masterControlledDt: "masterControlledDt",
+  glimpsePoiDescription: "glimpsePoiDescription",
 });
 
 export const FEATURE_CATEGORIES = Object.freeze([
@@ -59,6 +60,25 @@ export const FEATURE_CATEGORIES = Object.freeze([
     ],
   },
   {
+    id: "integrations",
+    label: "Integrações",
+    description: "Conexões opcionais com outros módulos do Foundry VTT.",
+    features: [
+      {
+        id: "tokenActionHud",
+        name: "Integração com Token Action HUD",
+        hint: "Adiciona grupos de ações e comandos do Ordem Paranormal 2 ao Token Action HUD Core.",
+        default: true,
+      },
+      {
+        id: "glimpsePoiDescription",
+        name: "Integração com Glimpse: Map Note Preview",
+        hint: "Usa a Descrição Básica do Ponto de Interesse como texto do cartão Glimpse quando o marcador do OP2 não tem Journal Entry selecionado. Não altera notas vinculadas a diários.",
+        default: true,
+      },
+    ],
+  },
+  {
     id: "tweaks",
     label: "Tweaks",
     description: "Ative ou desative individualmente as integrações e ajustes de interface.",
@@ -92,12 +112,6 @@ export const FEATURE_CATEGORIES = Object.freeze([
         name: "DT Controlada pelo Mestre",
         hint: "Oculta dos jogadores as DTs herdadas do padrão e os resultados comuns de testes com DT própria.",
         default: false,
-      },
-      {
-        id: "tokenActionHud",
-        name: "Integração com Token Action HUD",
-        hint: "Adiciona grupos de ações e comandos do Ordem Paranormal 2 ao Token Action HUD Core.",
-        default: true,
       },
     ],
   },
