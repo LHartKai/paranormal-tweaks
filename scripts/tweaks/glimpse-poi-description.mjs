@@ -16,7 +16,9 @@ const adaptedNoteOrigins = new WeakMap();
 const adaptedNoteSet = new WeakSet();
 const pendingByNote = new WeakMap();
 const activeByNote = new WeakMap();
+const pendingHoverNotes = new Set();
 const installedCards = new WeakSet();
+let cancelPendingHover = () => {};
 let glimpseApi = null;
 
 /** UUID of the POI linked to an unlinked OP2 map marker. */
@@ -101,7 +103,14 @@ async function resolvePointOfInterest(uuid) {
 
 function hideAdaptedCard() {
   const note = glimpseApi?.card?.note;
-  if (note && adaptedNoteOrigins.has(note)) glimpseApi.hide?.({ immediate: true });
+  if (note && (adaptedNoteOrigins.has(note) || pointOfInterestUuid(note))) {
+    glimpseApi.hide?.({ immediate: true });
+  }
+  for (const pending of pendingHoverNotes) {
+    pendingByNote.delete(pending);
+    cancelPendingHover(pending);
+  }
+  pendingHoverNotes.clear();
 }
 
 function installGlimpseAdapter(api) {
@@ -116,6 +125,7 @@ function installGlimpseAdapter(api) {
 
   const hoverIn = card.hoverIn.bind(card);
   const hoverOut = card.hoverOut.bind(card);
+  cancelPendingHover = hoverOut;
 
   // Keep Glimpse's normal hover timing, positioning and hide behavior.
   card.hoverIn = note => {
@@ -132,10 +142,16 @@ function installGlimpseAdapter(api) {
 
     const token = {};
     pendingByNote.set(note, token);
+    pendingHoverNotes.add(note);
     const initial = hoverIn(note);
     resolvePointOfInterest(uuid).then(item => {
-      if (pendingByNote.get(note) !== token || note.destroyed || !item) return;
+      if (pendingByNote.get(note) !== token || note.destroyed) {
+        pendingHoverNotes.delete(note);
+        return;
+      }
       pendingByNote.delete(note);
+      pendingHoverNotes.delete(note);
+      if (!isFeatureEnabled(FEATURE_ID) || !item) return;
       const adapted = createPoiDescriptionNote(note, item);
       activeByNote.set(note, adapted);
       hoverOut(note);
@@ -146,7 +162,8 @@ function installGlimpseAdapter(api) {
 
   card.hoverOut = note => {
     pendingByNote.delete(note);
-    const adapted = activeByNote.get(note);
+    pendingHoverNotes.delete(note);
+    const adapted = isFeatureEnabled(FEATURE_ID) ? activeByNote.get(note) : null;
     activeByNote.delete(note);
     return hoverOut(adapted ?? note);
   };
@@ -159,6 +176,7 @@ function installGlimpseAdapter(api) {
       const uuid = pointOfInterestUuid(note);
       if (!uuid) return show(note);
       const item = await resolvePointOfInterest(uuid);
+      if (!isFeatureEnabled(FEATURE_ID)) return show(note);
       return show(item ? createPoiDescriptionNote(note, item) : note);
     };
   }
