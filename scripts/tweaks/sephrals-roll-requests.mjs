@@ -226,6 +226,47 @@ function resultDegree(outcome, success) {
   return null;
 }
 
+/**
+ * Read OP2's RA/RB from a live OP2Roll result when available, or reconstruct
+ * them from serialized DiceTerm results. The latter matters when another client
+ * receives the chat message as a plain Roll: custom getters such as .resultado
+ * are not guaranteed to survive serialization.
+ */
+export function readOp2RollReadings(roll, systemResult = roll?.resultado) {
+  const directRa = Number(systemResult?.ra);
+  const directRb = Number(systemResult?.rb);
+  if (Number.isFinite(directRa) && Number.isFinite(directRb)) {
+    return { ra: directRa, rb: directRb };
+  }
+
+  const terms = Array.isArray(roll?.dice)
+    ? roll.dice
+    : (Array.isArray(roll?.terms) ? roll.terms.filter(term => Number.isFinite(Number(term?.faces))) : []);
+  const components = roll?.options?.componentes ?? roll?.componentes ?? [];
+  if (!terms.length) {
+    return {
+      ra: Number.isFinite(directRa) ? directRa : null,
+      rb: Number.isFinite(directRb) ? directRb : null,
+    };
+  }
+
+  const dice = terms.map((term, index) => ({
+    value: Number(term?.results?.[0]?.result),
+    active: term?.results?.[0]?.active !== false,
+    pavor: components[index]?.tipo === "pavor",
+  })).filter(die => Number.isFinite(die.value));
+
+  const pavor = dice.find(die => die.pavor);
+  const considered = dice.filter(die => !die.pavor && (
+    die.active || (pavor && die.value < pavor.value)
+  ));
+  const values = considered.map(die => die.value);
+  return {
+    ra: Number.isFinite(directRa) ? directRa : (values.length ? Math.max(...values) : null),
+    rb: Number.isFinite(directRb) ? directRb : (values.length ? Math.min(...values) : null),
+  };
+}
+
 export function evaluateOp2RollMessage(message, request = {}, {
   masterControlledDt = false,
   manualDt = isManualDtMessage(message),
@@ -237,17 +278,14 @@ export function evaluateOp2RollMessage(message, request = {}, {
     ?? null;
   const total = Number(systemResult?.total ?? roll?.total);
 
-  const ra = Number(systemResult?.ra);
-  const rb = Number(systemResult?.rb);
+  const { ra, rb } = readOp2RollReadings(roll, systemResult);
   const critical = systemResult?.critico === true || outcome === "critico";
   const disaster = systemResult?.falhaCritica === true || outcome === "falha-critica";
 
   if (!Number.isFinite(total)) {
     return {
       total: null, natural: null, success: null, degree: null,
-      ra: Number.isFinite(ra) ? ra : null,
-      rb: Number.isFinite(rb) ? rb : null,
-      critical, disaster, hideOutcomeFromPlayers: false,
+      ra, rb, critical, disaster, hideOutcomeFromPlayers: false,
     };
   }
 
@@ -275,8 +313,8 @@ export function evaluateOp2RollMessage(message, request = {}, {
     natural: null,
     success,
     degree: resultDegree(outcome, success),
-    ra: Number.isFinite(ra) ? ra : null,
-    rb: Number.isFinite(rb) ? rb : null,
+    ra,
+    rb,
     critical,
     disaster,
     hideOutcomeFromPlayers,
