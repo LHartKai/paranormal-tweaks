@@ -278,7 +278,7 @@ body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .message-con
 /* The SRR heading uses the same title-label shape as native OP2 .op2-tag.
    Keep this unlayered and narrowly scoped: Foundry/system CSS layers otherwise
    can win against the layered OP2 tag rules. */
-body.pt-srr-op2-mode-moderno .chat-message.srr-message .srr-card-head strong.op2-tag {
+body.pt-srr-op2-mode-moderno .chat-message.srr-message .srr-card-head strong,
   display: inline-block;
   width: fit-content;
   padding: 0.15em 0.55em 0.2em;
@@ -293,7 +293,7 @@ body.pt-srr-op2-mode-moderno .chat-message.srr-message .srr-card-head strong.op2
   clip-path: polygon(0 6%, 100% 0, 99% 88%, 1% 100%);
 }
 
-body.pt-srr-op2-mode-vigilia .chat-message.srr-message .srr-card-head strong.op2-tag {
+body.pt-srr-op2-mode-vigilia .chat-message.srr-message .srr-card-head strong {
   display: inline-block;
   width: fit-content;
   padding: 0.15em 1.5em 0.2em;
@@ -342,11 +342,6 @@ body.pt-srr-op2-mode-vigilia .theme-light .srr-app .srr-body,
   box-shadow: inset 0 0 0 1px rgb(27 35 40 / 0.035);
 }
 
-:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-card {
-  border-color: rgb(26 21 18 / 0.14);
-  border-left-color: #a8281a;
-  box-shadow: inset 0 0 0 1px rgb(26 21 18 / 0.035);
-}
 `;
 
 export function resolveOp2Mode(gameRef = globalThis.game) {
