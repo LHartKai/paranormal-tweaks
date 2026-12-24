@@ -172,20 +172,20 @@ test("exposes independently editable chat message, card, row and button colors",
   assert.match(css, /--srr-ribbon: #303132;/);
   assert.match(css, /--srr-chat-row-background: #404142;/);
   assert.match(css, /--srr-chat-button-background: #505152;/);
-  assert.match(css, /body\\.pt-op2-palette-overrides \\.chat-message\\.op2/);
-  assert.match(css, /body\\.pt-op2-palette-overrides \\.chat-message\\.op2\\.srr-message \\.srr-card/);
+  assert.match(css, /body\.pt-op2-palette-overrides \.chat-message\\.op2/);
+  assert.match(css, /body\.pt-op2-palette-overrides \.chat-message\\.op2\\.srr-message \.srr-card/);
 });
 
 test("does not mistake Foundry's permanent chat-log theme-light class for the active light theme", () => {
   const css = buildPaletteTokensCss(makePreset());
-  assert.doesNotMatch(css, /body\\.pt-op2-palette-overrides \\.theme-light \\.op2/);
-  assert.doesNotMatch(css, /body\\.pt-op2-palette-overrides \\.theme-light \\.srr-card/);
-  assert.match(css, /:root\\[data-theme="light"\\]/);
-  assert.match(css, /\\.srr-app\\.theme-light/);
+  assert.doesNotMatch(css, /body\.pt-op2-palette-overrides \.theme-light \\.op2/);
+  assert.doesNotMatch(css, /body\.pt-op2-palette-overrides \.theme-light \.srr-card/);
+  assert.match(css, /:root\[data-theme="light"\]/);
+  assert.match(css, /\.srr-app\.theme-light/);
 
   const custom = buildCustomPaletteCss(makePreset());
-  assert.doesNotMatch(custom, /body\\.pt-op2-custom-palette \\.theme-light \\.srr-card/);
-  assert.match(custom, /body\\.pt-op2-custom-palette \\.chat-message\\.op2/);
+  assert.doesNotMatch(custom, /body\.pt-op2-custom-palette \.theme-light \.srr-card/);
+  assert.match(custom, /body\.pt-op2-custom-palette \.chat-message\\.op2/);
 });
 
 test("applies the native Vigília visual class without changing the world's actual mode", () => {
