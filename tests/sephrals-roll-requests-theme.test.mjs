@@ -241,6 +241,8 @@ function makeResultCardDom() {
   outcome.append = (...nodes) => outcome.children.push(...nodes);
   const row = {
     dataset: {entryId: "entry-1"},
+    children: [],
+    append(...nodes) { this.children.push(...nodes); },
     querySelector: (selector) => selector === ".srr-entry-result" ? cell : null,
   };
   const root = {
@@ -272,7 +274,7 @@ test("adds RA/RB while suppressing ordinary success/failure for players under Ma
   }), 1);
   assert.equal(dom.genericIcon.removed, true);
   assert.equal(dom.genericText.removed, true);
-  const details = dom.cell.children.find(child => child.className === "pt-srr-op2-result-details");
+  const details = dom.row.children.find(child => child.className === "pt-srr-op2-result-details");
   assert.ok(details);
   assert.deepEqual(details.children.map(child => child.textContent), ["RA 6", "RB 2"]);
   assert.equal(dom.outcome.children.some(child => child.className?.includes("pt-srr-op2-outcome")), false);
@@ -302,7 +304,7 @@ test("shows critical and disaster labels even when ordinary verdict visibility i
     const badge = dom.outcome.children.find(child => child.className?.includes(expectedClass));
     assert.ok(badge);
     assert.equal(badge.children[1].textContent, expectedLabel);
-    const details = dom.cell.children.find(child => child.className === "pt-srr-op2-result-details");
+    const details = dom.row.children.find(child => child.className === "pt-srr-op2-result-details");
     assert.deepEqual(details.children.map(child => child.textContent), ["RA 8", "RB 6"]);
   }
 });
