@@ -12,6 +12,7 @@ import { registerReadinessVisualClarity } from "./tweaks/readiness-visual-clarit
 import { registerGlimpsePoiDescription } from "./tweaks/glimpse-poi-description.mjs";
 import { registerSephralsRollRequests } from "./tweaks/sephrals-roll-requests.mjs";
 import { registerSephralsRollRequestsTheme } from "./tweaks/sephrals-roll-requests-theme.mjs";
+import { registerOp2ColorPaletteSettings } from "./tweaks/op2-color-palettes.mjs";
 
 import { registerSephralsRollRequestsSceneControl } from "./tweaks/sephrals-roll-requests-controls.mjs";
 import { registerSephralsRollRequestsEntryPointRemoval } from "./tweaks/sephrals-roll-requests-entry-points.mjs";
@@ -37,6 +38,7 @@ Hooks.once("init", registerDeferredCriticalSounds);
 Hooks.once("init", registerReadinessVisualClarity);
 Hooks.once("init", registerGlimpsePoiDescription);
 Hooks.once("init", registerParanormalTweaksSettings);
+Hooks.once("init", registerOp2ColorPaletteSettings);
 Hooks.once("init", registerBlindFallTableRolls);
 Hooks.once("init", registerMasterControlledDt);
 Hooks.once("init", registerTokenActionHud);
