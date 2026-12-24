@@ -6,6 +6,7 @@ import {
   decorateSephralsRollRequestsProfiles,
   decorateSephralsRollRequestsResultDetails,
   decorateSephralsRollRequestsWindow,
+  scheduleSephralsRollRequestsResultRefresh,
   registerSephralsRollRequestsTheme,
   resolveOp2Mode,
   SEPHRALS_ROLL_REQUESTS_THEME_CSS,
@@ -144,6 +145,8 @@ test("registers the setting hook and updates the theme immediately when toggled"
     assert.equal(styles.size, 1);
     assert.equal(typeof listeners.get("paranormalTweaksFeatureSettingChanged"), "function");
     assert.equal(typeof listeners.get("renderChatMessageHTML"), "function");
+    assert.equal(typeof listeners.get("updateChatMessage"), "function");
+    assert.equal(typeof listeners.get("sephrals-roll-requests.result"), "function");
     assert.equal(typeof listeners.get("renderApplicationV2"), "function");
     assert.equal(typeof listeners.get("renderApplication"), "function");
 
@@ -162,6 +165,43 @@ test("registers the setting hook and updates the theme immediately when toggled"
     if (previousGame === undefined) delete globalThis.game;
     else globalThis.game = previousGame;
   }
+});
+
+test("reapplies result details after Sephral's Roll Requests updates a card", () => {
+  const addedRootClasses = [];
+  const addedTitleClasses = [];
+  const title = { classList: { add: (...names) => addedTitleClasses.push(...names) } };
+  const card = {
+    querySelector: selector => selector === ".srr-card-head strong" ? title : null,
+  };
+  const root = {
+    dataset: {messageId: "request-card-1"},
+    classList: {
+      contains: name => ["chat-message", "srr-message"].includes(name),
+      add: (...names) => addedRootClasses.push(...names),
+    },
+    querySelector: selector => selector === ".srr-card" ? card : null,
+    querySelectorAll: () => [],
+  };
+  const message = {
+    id: "request-card-1",
+    flags: {"sephrals-roll-requests": {request: {entries: [], results: {}}}},
+  };
+  const callbacks = [];
+  const gameRef = {messages: {get: id => id === message.id ? message : null}, user: {isGM: false}};
+  const documentRef = {querySelectorAll: () => [root]};
+  const scheduled = scheduleSephralsRollRequestsResultRefresh(
+    {messageId: message.id},
+    {gameRef, documentRef, requestFrame: callback => callbacks.push(callback), enqueue: callback => callbacks.push(callback)},
+  );
+
+  assert.equal(scheduled, true);
+  assert.equal(callbacks.length, 1);
+  callbacks.shift()();
+  assert.equal(callbacks.length, 1, "the second frame waits for the chat DOM update");
+  callbacks.shift()();
+  assert.deepEqual(addedRootClasses, ["op2"]);
+  assert.deepEqual(addedTitleClasses, ["op2-tag", "op2-tag--pequena"]);
 });
 
 test("marks Roll Requests chat envelopes as OP2 and adds the native title tag", () => {
@@ -442,6 +482,10 @@ test("themes the Request Rolls window like the OP2 Investigation panel in both m
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-rollgroup:nth-child\(2\) h3 > i \{\s*color: #6ba6ec/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-rollgroup:nth-child\(3\) h3 > i \{\s*color: #86b943/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card-head > i,\s*body\.pt-srr-op2-mode-moderno \.srr-rollgroup h3 > i \{\s*color: var\(--srr-accent\)/);
+});
+
+test("matches the native OP2 card's left rail", () => {
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.chat-message\.op2\.srr-message \.srr-card \{[\s\S]*?border-left: 3px solid var\(--op2-linha-forte\)/);
 });
 
 test("reuses the native OP2 chat envelope tokens for Moderno cards", () => {
