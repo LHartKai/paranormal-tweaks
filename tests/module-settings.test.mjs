@@ -75,13 +75,19 @@ test("optional module integrations are visible and enabled only when their depen
   try {
     assert.equal(isFeatureAvailable("tokenActionHud"), false);
     assert.equal(isFeatureAvailable("glimpsePoiDescription"), false);
-    assert.equal(isFeatureAvailable("blindFallTableRolls"), false);
+    assert.equal(isFeatureAvailable("blindFallTableRolls"), true);
+    assert.equal(isFeatureAvailable("readinessVisualClarity"), true);
+    assert.equal(isFeatureAvailable("hideoutDiceFix"), false);
     assert.equal(isFeatureEnabled("tokenActionHud"), false);
     assert.equal(isFeatureEnabled("glimpsePoiDescription"), false);
-    assert.equal(isFeatureEnabled("blindFallTableRolls"), false);
+    assert.equal(isFeatureEnabled("blindFallTableRolls"), true);
 
     const context = featureSettingsContext("integrations");
-    assert.deepEqual(context.categories.map((category) => category.id), ["tweaks"]);
+    assert.deepEqual(context.categories.map((category) => category.id), ["visual", "tweaks"]);
+    const visual = context.categories.find((category) => category.id === "visual");
+    assert.equal(visual.features.find((feature) => feature.id === "blindFallTableRolls").name, "Blind Roll (sem Ghost Dice)");
+    assert.equal(visual.features.some((feature) => feature.id === "hideoutDiceFix"), false);
+    assert.equal(visual.features.some((feature) => feature.id === "readinessVisualClarity"), true);
     assert.equal(context.categories[0].active, true);
   } finally {
     mock.restore();
