@@ -233,6 +233,12 @@ test("registers the palette dropdown and editor in the standard Foundry module s
     assert.equal(presetsSetting.type, Object);
     assert.equal(presetsSetting.scope, "user");
 
+    const editorSetting = registered.get(MODULE_ID + ".op2ColorPaletteEditor");
+    assert.ok(editorSetting, "the submenu must have its matching backing setting");
+    assert.equal(editorSetting.scope, "user");
+    assert.equal(editorSetting.config, false);
+    assert.equal(editorSetting.type, Object);
+
     const editor = menus.get(MODULE_ID + ".op2ColorPaletteEditor");
     assert.ok(editor);
     assert.equal(editor.restricted, false);
