@@ -283,6 +283,12 @@ function makeResultCardDom() {
     dataset: {entryId: "entry-1"},
     children: [],
     append(...nodes) { this.children.push(...nodes); },
+    querySelectorAll(selector) {
+      if (selector === ".pt-srr-op2-result-details") {
+        return this.children.filter(child => child.className === "pt-srr-op2-result-details");
+      }
+      return [];
+    },
     querySelector: (selector) => selector === ".srr-entry-result" ? cell : null,
   };
   const root = {
@@ -318,6 +324,13 @@ test("adds RA/RB while suppressing ordinary success/failure for players under Ma
   assert.ok(details);
   assert.deepEqual(details.children.map(child => child.textContent), ["RA 6", "RB 2"]);
   assert.equal(dom.outcome.children.some(child => child.className?.includes("pt-srr-op2-outcome")), false);
+
+  // A result update/reroll must replace, not duplicate, the second line.
+  assert.equal(decorateSephralsRollRequestsResultDetails(message, dom.root, {
+    gameRef: {user: {isGM: false}},
+    documentRef: dom.documentRef,
+  }), 1);
+  assert.equal(dom.row.children.filter(child => child.className === "pt-srr-op2-result-details").length, 1);
 });
 
 test("shows critical and disaster labels even when ordinary verdict visibility is disabled", () => {
