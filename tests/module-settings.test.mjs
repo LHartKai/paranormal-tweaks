@@ -5,13 +5,17 @@ import {
   FEATURE_CHANGED_HOOK,
   FEATURE_SETTINGS,
   featureSettingsContext,
+  isFeatureAvailable,
   isFeatureEnabled,
   registerParanormalTweaksSettings,
 } from "../scripts/tweaks/module-settings.mjs";
 
 const MODULE_ID = "paranormal-tweaks";
 
-function installFoundryMocks({ settingsValues = {} } = {}) {
+function installFoundryMocks({
+  settingsValues = {},
+  activeModules = ["dice-so-nice", "token-action-hud-core", "glimpse-map-notes"],
+} = {}) {
   const registered = new Map();
   const menus = new Map();
   const calls = [];
@@ -23,6 +27,7 @@ function installFoundryMocks({ settingsValues = {} } = {}) {
 
   globalThis.game = {
     system: { id: "ordem-paranormal-2e" },
+    modules: { get: (id) => activeModules.includes(id) ? { active: true } : undefined },
     settings: {
       register: (moduleId, key, config) => registered.set(moduleId + "." + key, config),
       registerMenu: (moduleId, key, config) => menus.set(moduleId + "." + key, config),
@@ -63,6 +68,38 @@ test("the settings screen groups every module feature into four requested tabs",
   ]);
   assert.deepEqual(new Set(ids), new Set(Object.keys(FEATURE_SETTINGS)));
   assert.equal(ids.length, Object.keys(FEATURE_SETTINGS).length);
+});
+
+test("optional module integrations are visible and enabled only when their dependency is active", () => {
+  const mock = installFoundryMocks({ activeModules: [] });
+  try {
+    assert.equal(isFeatureAvailable("tokenActionHud"), false);
+    assert.equal(isFeatureAvailable("glimpsePoiDescription"), false);
+    assert.equal(isFeatureAvailable("blindFallTableRolls"), false);
+    assert.equal(isFeatureEnabled("tokenActionHud"), false);
+    assert.equal(isFeatureEnabled("glimpsePoiDescription"), false);
+    assert.equal(isFeatureEnabled("blindFallTableRolls"), false);
+
+    const context = featureSettingsContext("integrations");
+    assert.deepEqual(context.categories.map((category) => category.id), ["tweaks"]);
+    assert.equal(context.categories[0].active, true);
+  } finally {
+    mock.restore();
+  }
+});
+
+test("each optional integration becomes available independently when its own module is active", () => {
+  const mock = installFoundryMocks({ activeModules: ["glimpse-map-notes"] });
+  try {
+    assert.equal(isFeatureAvailable("glimpsePoiDescription"), true);
+    assert.equal(isFeatureAvailable("tokenActionHud"), false);
+    assert.equal(isFeatureAvailable("deferredCriticalSounds"), false);
+    const context = featureSettingsContext("integrations");
+    const integrations = context.categories.find((category) => category.id === "integrations");
+    assert.deepEqual(integrations.features.map((feature) => feature.id), ["glimpsePoiDescription"]);
+  } finally {
+    mock.restore();
+  }
 });
 
 test("registers every feature as an individual world setting hidden from the default settings list", () => {
