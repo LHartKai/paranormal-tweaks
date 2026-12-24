@@ -501,7 +501,7 @@ export function buildCustomPaletteCss(preset) {
     "/* Custom Roll Requests palette: " + normalized.name.replace(/[^\p{L}\p{N} _-]/gu, "") + " */",
     darkSelectors + " {\n" + paletteDeclarations(normalized.colors.dark) + "\n}",
     lightSelectors + " {\n" + paletteDeclarations(normalized.colors.light) + "\n}",
-    root + " .srr-card { border-color: var(--srr-chat-card-border); border-left-color: var(--srr-chat-card-rail); background-color: var(--srr-chat-card-background); background-image: radial-gradient(ellipse 60% 40% at 20% 15%, var(--srr-accent-soft), transparent 70%); box-shadow: inset 0 0 0 1px var(--srr-soft); }",
+    root + " .srr-app .srr-card { border-color: var(--srr-chat-card-border); border-left-color: var(--srr-chat-card-rail); background-color: var(--srr-chat-card-background); background-image: radial-gradient(ellipse 60% 40% at 20% 15%, var(--srr-accent-soft), transparent 70%); box-shadow: inset 0 0 0 1px var(--srr-soft); }",
     root + " .chat-message.op2.srr-message .srr-card { background-color: var(--srr-chat-card-background) !important; border-color: var(--srr-chat-card-border) !important; border-left-color: var(--srr-chat-card-rail) !important; color: var(--srr-message-text) !important; }",
     root + " .chat-message.op2 { background: var(--srr-message-background) !important; color: var(--srr-message-text) !important; border-color: var(--srr-message-border) !important; }",
     root + " .chat-message.op2 .message-header, " + root + " .chat-message.op2 .message-sender, " + root + " .chat-message.op2 .message-metadata, " + root + " .chat-message.op2 .flavor-text { color: var(--srr-message-meta) !important; }",
