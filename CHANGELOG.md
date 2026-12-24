@@ -4,7 +4,7 @@
 
 - Add an optional Sephral's Roll Requests adapter for OP2 Attributes, Skills and Aptitudes; execute requests through the native OP2 test API and preserve secret-DT and critical-result behavior.
 - Add an adaptive Sephral's Roll Requests theme that follows the OP2 world mode, switching the request window and chat cards between the Moderno red/ink palette and the Vigília charcoal/silver/bone identity.
-- Match Roll Requests chat cards to the corresponding OP2 light palette when Foundry uses its light interface.
+- Match the full Roll Requests chat-message envelope to the OP2 light palette, including dark readable sender/content text and muted metadata in Moderno, and the corresponding Vigília colors.
 - Restore the Roll Requests scene-control tool when its native registration is missing, while respecting the SRR Scene Control setting and avoiding duplicate controls.
 
 - Use a Ponto de Interesse Item's artwork as the Glimpse card image when the map note has no Glimpse image configured; keep an explicitly configured Glimpse image as the priority.
