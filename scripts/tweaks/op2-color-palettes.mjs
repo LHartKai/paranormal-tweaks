@@ -292,9 +292,9 @@ export function resolvePaletteSelection(selection, gameRef = globalThis.game, fa
 
 function paletteDeclarations(colors) {
   return [
-    /* Ordem Paranormal 2 */
+    /* Sephral's Roll Requests / shared OP2 UI tokens */
     "--srr-paper: " + colors.paper + ";",
-    "--srr-card: " + colors.surface + ";",
+    "--srr-card: " + colors.cardBackground + ";",
     "--srr-field: " + colors.field + ";",
     "--srr-window-header: " + colors.windowHeader + ";",
     "--srr-ink: " + colors.text + ";",
@@ -302,6 +302,21 @@ function paletteDeclarations(colors) {
     "--srr-line: color-mix(in srgb, " + colors.border + " 28%, transparent);",
     "--srr-soft: color-mix(in srgb, " + colors.border + " 9%, transparent);",
     "--srr-line-strong: color-mix(in srgb, " + colors.borderStrong + " 48%, transparent);",
+    "--srr-message-background: " + colors.messageBackground + ";",
+    "--srr-message-text: " + colors.messageText + ";",
+    "--srr-message-meta: " + colors.messageMeta + ";",
+    "--srr-message-border: " + colors.messageBorder + ";",
+    "--srr-chat-card-background: " + colors.cardBackground + ";",
+    "--srr-chat-card-border: " + colors.cardBorder + ";",
+    "--srr-chat-card-rail: " + colors.cardRail + ";",
+    "--srr-chat-row-background: " + colors.rowBackground + ";",
+    "--srr-chat-row-text: " + colors.rowText + ";",
+    "--srr-chat-row-border: " + colors.rowBorder + ";",
+    "--srr-chat-button-background: " + colors.buttonBackground + ";",
+    "--srr-chat-button-text: " + colors.buttonText + ";",
+    "--srr-chat-button-border: " + colors.buttonBorder + ";",
+    "--srr-chat-button-hover-background: " + colors.buttonHoverBackground + ";",
+    "--srr-chat-button-hover-text: " + colors.buttonHoverText + ";",
     "--srr-accent: " + colors.accent + ";",
     "--srr-accent-soft: color-mix(in srgb, " + colors.accent + " 18%, transparent);",
     "--srr-on-accent: " + colors.accentText + ";",
@@ -323,7 +338,7 @@ function paletteDeclarations(colors) {
     "--srr-profile-vigilante: " + colors.profileVigilante + ";",
     "--srr-radius: 3px;",
 
-    /* Ordem Paranormal 2 — shared design tokens */
+    /* Ordem Paranormal 2 design tokens */
     "--op2-preto: " + colors.paper + ";",
     "--op2-painel: " + colors.surface + ";",
     "--op2-painel-alto: " + colors.field + ";",
@@ -361,6 +376,23 @@ function paletteDeclarations(colors) {
     "--op2-dialog-vinho: color-mix(in srgb, " + colors.accentDark + " 42%, " + colors.paper + ");",
     "--op2-dialog-borda: color-mix(in srgb, " + colors.accent + " 55%, " + colors.paper + ");",
 
+    /* Explicit chat tokens: envelope, inner card, rows and controls */
+    "--op2-chat-message-background: " + colors.messageBackground + ";",
+    "--op2-chat-message-text: " + colors.messageText + ";",
+    "--op2-chat-message-meta: " + colors.messageMeta + ";",
+    "--op2-chat-message-border: " + colors.messageBorder + ";",
+    "--op2-chat-card-background: " + colors.cardBackground + ";",
+    "--op2-chat-card-border: " + colors.cardBorder + ";",
+    "--op2-chat-card-rail: " + colors.cardRail + ";",
+    "--op2-chat-row-background: " + colors.rowBackground + ";",
+    "--op2-chat-row-text: " + colors.rowText + ";",
+    "--op2-chat-row-border: " + colors.rowBorder + ";",
+    "--op2-chat-button-background: " + colors.buttonBackground + ";",
+    "--op2-chat-button-text: " + colors.buttonText + ";",
+    "--op2-chat-button-border: " + colors.buttonBorder + ";",
+    "--op2-chat-button-hover-background: " + colors.buttonHoverBackground + ";",
+    "--op2-chat-button-hover-text: " + colors.buttonHoverText + ";",
+
     /* Broadcast / OBS overlay */
     "--op2-transmissao-pv: " + colors.transmissionPv + ";",
     "--op2-transmissao-pd: " + colors.transmissionPd + ";",
@@ -379,39 +411,58 @@ function paletteDeclarations(colors) {
     "--op2-guia-rolagem: " + colors.transmissionGuide + ";",
   ].join("\n");
 }
+
 export function buildPaletteTokensCss(preset) {
   const normalized = normalizePreset(preset?.id ?? "preview", preset);
   if (!normalized) return "";
   const root = "body.pt-op2-palette-overrides";
+
+  // The OP2 chat is intentionally dark even though Foundry marks its chat-log
+  // container with .theme-light. Never infer the chat palette from that class.
   const darkSelectors = [
     root + " .op2",
     root + " .op2-transmissao",
     root + " .srr-app",
     root + " .srr-app .srr-body",
-    root + " .srr-card",
+    root + " .srr-app .srr-card",
+    root + " .chat-message.op2",
+    root + " .chat-message.op2 .op2-card",
     root + " .chat-message.op2.srr-message .srr-card",
   ].join(",\n");
+
+  // Only a real Foundry light-theme root or a theme-light application selects
+  // light colors. A descendant .theme-light is not sufficient: chat-log has it
+  // permanently, including while the rest of Foundry is in dark mode.
   const lightSelectors = [
-    ':root[data-theme="light"] ' + root + " .op2",
+    ':root[data-theme="light"] ' + root + " .op2:not(.chat-message.op2):not(.op2-card)",
     ':root[data-theme="light"] ' + root + " .op2-transmissao",
     ':root[data-theme="light"] ' + root + " .srr-app",
     ':root[data-theme="light"] ' + root + " .srr-app .srr-body",
-    ':root[data-theme="light"] ' + root + " .srr-card",
-    ':root[data-theme="light"] ' + root + " .chat-message.op2.srr-message .srr-card",
-    root + " .theme-light .op2",
-    root + " .theme-light .op2-transmissao",
+    ':root[data-theme="light"] ' + root + " .srr-app .srr-card",
     root + " .op2.theme-light",
     root + " .op2-transmissao.theme-light",
     root + " .srr-app.theme-light",
     root + " .srr-app.theme-light .srr-body",
-    root + " .theme-light .srr-card",
-    ".theme-light " + root + " .op2",
-    ".theme-light " + root + " .op2-transmissao",
-    ".theme-light " + root + " .srr-card",
+    root + " .srr-app.theme-light .srr-card",
   ].join(",\n");
+
   return [
     darkSelectors + " {\n" + paletteDeclarations(normalized.colors.dark) + "\n}",
     lightSelectors + " {\n" + paletteDeclarations(normalized.colors.light) + "\n}",
+
+    /* Native OP2 envelope and inner cards */
+    root + " .chat-message.op2 { background: var(--op2-chat-message-background) !important; border-color: var(--op2-chat-message-border) !important; color: var(--op2-chat-message-text) !important; }",
+    root + " .chat-message.op2 .message-header, " + root + " .chat-message.op2 .message-sender, " + root + " .chat-message.op2 .message-metadata, " + root + " .chat-message.op2 .flavor-text { color: var(--op2-chat-message-meta) !important; }",
+    root + " .chat-message.op2 .message-content { color: var(--op2-chat-message-text) !important; }",
+    root + " .chat-message.op2 .op2-card { background-color: var(--op2-chat-card-background) !important; border-color: var(--op2-chat-card-border) !important; color: var(--op2-chat-message-text) !important; }",
+
+    /* Sephral's Roll Requests outer message, inner card, result rows and buttons */
+    root + " .chat-message.op2.srr-message .srr-card { background-color: var(--op2-chat-card-background) !important; border-color: var(--op2-chat-card-border) !important; border-left-color: var(--op2-chat-card-rail) !important; color: var(--op2-chat-message-text) !important; }",
+    root + " .chat-message.op2.srr-message .srr-card .srr-entry { background-color: var(--op2-chat-row-background); border-color: var(--op2-chat-row-border); color: var(--op2-chat-row-text); }",
+    root + " .chat-message.op2.srr-message .srr-card .srr-entry .srr-entry-name, " + root + " .chat-message.op2.srr-message .srr-card .srr-entry .srr-entry-meta { color: var(--op2-chat-row-text); }",
+    root + " .chat-message.op2.srr-message .srr-card button.pt-srr-op2-ghost-button, " + root + " .chat-message.op2 button.op2-botao { background: var(--op2-chat-button-background) !important; border-color: var(--op2-chat-button-border) !important; color: var(--op2-chat-button-text) !important; }",
+    root + " .chat-message.op2.srr-message .srr-card button.pt-srr-op2-ghost-button:hover, " + root + " .chat-message.op2 button.op2-botao:hover:not(:disabled) { background: var(--op2-chat-button-hover-background) !important; border-color: var(--op2-chat-button-hover-background) !important; color: var(--op2-chat-button-hover-text) !important; }",
+
     root + " .op2 .op2-tag { color: var(--op2-faixa-texto) !important; }",
     root + " .op2 .op2-tag--perfil select { color: var(--op2-faixa-texto) !important; }",
     root + " .op2-confronto__veredito--defesa { color: var(--op2-defesa); }",
@@ -432,21 +483,33 @@ export function buildCustomPaletteCss(preset) {
   const normalized = normalizePreset(preset?.id ?? "preview", preset);
   if (!normalized) return "";
   const root = "body.pt-op2-custom-palette";
-  const darkSelectors = [root + " .srr-app", root + " .srr-app .srr-body", root + " .srr-card"].join(",\n");
+  const darkSelectors = [
+    root + " .srr-app",
+    root + " .srr-app .srr-body",
+    root + " .srr-app .srr-card",
+    root + " .chat-message.op2.srr-message .srr-card",
+  ].join(",\n");
   const lightSelectors = [
     ':root[data-theme="light"] ' + root + " .srr-app",
     ':root[data-theme="light"] ' + root + " .srr-app .srr-body",
-    ':root[data-theme="light"] ' + root + " .srr-card",
+    ':root[data-theme="light"] ' + root + " .srr-app .srr-card",
     root + " .srr-app.theme-light",
     root + " .srr-app.theme-light .srr-body",
-    root + " .theme-light .srr-card",
-    ".theme-light " + root + " .srr-card",
+    root + " .srr-app.theme-light .srr-card",
   ].join(",\n");
   return [
     "/* Custom Roll Requests palette: " + normalized.name.replace(/[^\p{L}\p{N} _-]/gu, "") + " */",
     darkSelectors + " {\n" + paletteDeclarations(normalized.colors.dark) + "\n}",
     lightSelectors + " {\n" + paletteDeclarations(normalized.colors.light) + "\n}",
-    root + " .srr-card { border-color: var(--srr-line); border-left-color: var(--srr-accent); background-color: var(--srr-card); background-image: radial-gradient(ellipse 60% 40% at 20% 15%, var(--srr-accent-soft), transparent 70%); box-shadow: inset 0 0 0 1px var(--srr-soft); }",
+    root + " .srr-card { border-color: var(--srr-chat-card-border); border-left-color: var(--srr-chat-card-rail); background-color: var(--srr-chat-card-background); background-image: radial-gradient(ellipse 60% 40% at 20% 15%, var(--srr-accent-soft), transparent 70%); box-shadow: inset 0 0 0 1px var(--srr-soft); }",
+    root + " .chat-message.op2.srr-message .srr-card { background-color: var(--srr-chat-card-background) !important; border-color: var(--srr-chat-card-border) !important; border-left-color: var(--srr-chat-card-rail) !important; color: var(--srr-message-text) !important; }",
+    root + " .chat-message.op2 { background: var(--srr-message-background) !important; color: var(--srr-message-text) !important; border-color: var(--srr-message-border) !important; }",
+    root + " .chat-message.op2 .message-header, " + root + " .chat-message.op2 .message-sender, " + root + " .chat-message.op2 .message-metadata, " + root + " .chat-message.op2 .flavor-text { color: var(--srr-message-meta) !important; }",
+    root + " .srr-card .srr-entry { background-color: var(--srr-chat-row-background); color: var(--srr-chat-row-text); border-color: var(--srr-chat-row-border); }",
+    root + " .chat-message.op2.srr-message .srr-card .srr-entry[data-perfil] .srr-roll { background: var(--pt-srr-profile-fill, var(--srr-chat-button-background)); border-color: var(--pt-srr-profile-fill, var(--srr-chat-button-border)); color: var(--srr-chat-button-text); }",
+    root + " .srr-card .srr-entry[data-perfil=\"executor\"], " + root + " .srr-app .srr-tile[data-perfil=\"executor\"] { --pt-srr-profile-fill: var(--srr-profile-executor); --pt-srr-profile-line: var(--srr-profile-executor); }",
+    root + " .srr-card .srr-entry[data-perfil=\"analista\"], " + root + " .srr-app .srr-tile[data-perfil=\"analista\"] { --pt-srr-profile-fill: var(--srr-profile-analyst); --pt-srr-profile-line: var(--srr-profile-analyst); }",
+    root + " .srr-card .srr-entry[data-perfil=\"vigilante\"], " + root + " .srr-app .srr-tile[data-perfil=\"vigilante\"] { --pt-srr-profile-fill: var(--srr-profile-vigilante); --pt-srr-profile-line: var(--srr-profile-vigilante); }",
     root + " .srr-app .window-content { background: var(--srr-paper); color: var(--srr-ink); }",
     root + " .srr-app .window-header { background: var(--srr-window-header); color: var(--srr-ink); border-color: var(--srr-line-strong); }",
     root + " .srr-app .window-header .window-title, " + root + " .srr-app .window-header .header-control { color: var(--srr-ink); }",
@@ -459,11 +522,8 @@ export function buildCustomPaletteCss(preset) {
     root + " .srr-app .srr-rq-top, " + root + " .srr-app .srr-rq-foot { border-color: var(--srr-line); }",
     root + " .srr-card .pt-srr-op2-result-details dt { color: var(--srr-muted); }",
     root + " .srr-card .pt-srr-op2-result-details dd { color: var(--srr-ink); }",
-    root + " .srr-card .srr-entry[data-perfil=\"executor\"], " + root + " .srr-app .srr-tile[data-perfil=\"executor\"] { --pt-srr-profile-fill: var(--srr-profile-executor); --pt-srr-profile-line: var(--srr-profile-executor); }",
-    root + " .srr-card .srr-entry[data-perfil=\"analista\"], " + root + " .srr-app .srr-tile[data-perfil=\"analista\"] { --pt-srr-profile-fill: var(--srr-profile-analyst); --pt-srr-profile-line: var(--srr-profile-analyst); }",
-    root + " .srr-card .srr-entry[data-perfil=\"vigilante\"], " + root + " .srr-app .srr-tile[data-perfil=\"vigilante\"] { --pt-srr-profile-fill: var(--srr-profile-vigilante); --pt-srr-profile-line: var(--srr-profile-vigilante); }",
-    root + " .chat-message.op2.srr-message .srr-card { --op2-texto: var(--srr-ink); --op2-texto-fraco: var(--srr-muted); --op2-superficie: var(--srr-card); --op2-superficie-alta: var(--srr-field); --op2-linha: var(--srr-line); --op2-linha-forte: var(--srr-line-strong); --op2-acento: var(--srr-accent); --op2-sobre-acento: var(--srr-on-accent); --op2-sucesso: var(--srr-pass); --op2-perigo: var(--srr-fail); --op2-vermelho: var(--srr-fail); --op2-vermelho-claro: var(--srr-fail); }",
-    root + " .chat-message.srr-message .srr-card-head strong { background: var(--srr-ribbon); background-image: none; color: var(--srr-ribbon-text) !important; text-shadow: none; box-shadow: inset 0 1px 0 var(--srr-soft); }",
+    root + " .chat-message.op2.srr-message .srr-card .srr-entry[data-perfil] { border-left-color: var(--srr-chat-row-border); }",
+    root + " .chat-message.op2.srr-message .srr-card .srr-entry .srr-roll:hover, " + root + " .chat-message.op2.srr-message .srr-card .srr-entry .srr-roll:focus-visible { filter: brightness(1.08); }",
     root + " .srr-card .pt-srr-op2-outcome { color: var(--srr-accent); border-color: var(--srr-accent); }",
     root + " .srr-card .pt-srr-op2-outcome--success { color: var(--srr-pass); border-color: var(--srr-pass); }",
     root + " .srr-card .pt-srr-op2-outcome--failure, " + root + " .srr-card .pt-srr-op2-outcome--disaster { color: var(--srr-fail); border-color: var(--srr-fail); }",
