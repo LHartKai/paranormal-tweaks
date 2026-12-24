@@ -520,23 +520,38 @@ body.pt-srr-op2-mode-vigilia .srr-card .srr-entry.is-rolled {
 
 /* OP2 result details: RA/RB stay visible with the total; exceptional outcomes
    are distinct from ordinary success/failure, whose visibility follows the DT rule. */
+/* Match the native .op2-card__leituras hierarchy and contrast exactly:
+   muted display labels, readable mono values, with mode-aware OP2 tokens. */
 .srr-card .pt-srr-op2-result-details {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
+  display: flex;
   flex: 1 0 100%;
+  align-items: baseline;
+  gap: var(--op2-e3);
   min-width: 0;
-  margin-left: 2.2rem;
-  margin-top: -0.18rem;
-  color: var(--srr-muted);
-  font-family: var(--op2-fonte-mono, "Courier New", monospace);
-  font-size: 0.78em;
-  line-height: 1.25;
+  margin: var(--op2-e2) 0 0 2.2rem;
+  padding: 0;
 }
 
-.srr-card .pt-srr-op2-result-details > span {
+.srr-card .pt-srr-op2-result-details > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
   white-space: nowrap;
+}
+
+.srr-card .pt-srr-op2-result-details dt {
+  margin: 0;
+  color: var(--op2-texto-fraco);
+  font-family: var(--op2-fonte-display);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+}
+
+.srr-card .pt-srr-op2-result-details dd {
+  margin: 0;
+  color: var(--op2-texto);
+  font-family: var(--op2-fonte-mono);
+  font-size: 0.9rem;
 }
 
 .srr-card .pt-srr-op2-outcome {
@@ -879,19 +894,23 @@ export function decorateSephralsRollRequestsResultDetails(message, html, {
     const rb = Number(result.rb);
     const readings = [];
     if (result.ra !== null && result.ra !== undefined && result.ra !== "" && Number.isFinite(ra)) {
-      readings.push(`RA ${ra}`);
+      readings.push(["RA", ra]);
     }
     if (result.rb !== null && result.rb !== undefined && result.rb !== "" && Number.isFinite(rb)) {
-      readings.push(`RB ${rb}`);
+      readings.push(["RB", rb]);
     }
     if (readings.length) {
-      const details = documentRef?.createElement?.("span");
+      const details = documentRef?.createElement?.("dl");
       if (details) {
         details.className = "pt-srr-op2-result-details";
-        for (const reading of readings) {
-          const value = documentRef.createElement("span");
-          value.textContent = reading;
-          details.append(value);
+        for (const [label, reading] of readings) {
+          const pair = documentRef.createElement("div");
+          const term = documentRef.createElement("dt");
+          term.textContent = label;
+          const value = documentRef.createElement("dd");
+          value.textContent = String(reading);
+          pair.append(term, value);
+          details.append(pair);
         }
         row.append?.(details);
       }
