@@ -3,12 +3,14 @@ import assert from "node:assert/strict";
 import {
   applySephralsRollRequestsTheme,
   decorateSephralsRollRequestsCard,
+  decorateSephralsRollRequestsButtons,
   decorateSephralsRollRequestsProfiles,
   decorateSephralsRollRequestsResultDetails,
   decorateSephralsRollRequestsWindow,
   scheduleSephralsRollRequestsResultRefresh,
   registerSephralsRollRequestsTheme,
   resolveOp2Mode,
+  resolveProfileDocument,
   SEPHRALS_ROLL_REQUESTS_THEME_CSS,
   THEME_STYLE_ID,
 } from "../scripts/tweaks/sephrals-roll-requests-theme.mjs";
@@ -378,6 +380,80 @@ test("does not reveal RA/RB or exceptional outcomes when SRR does not show the t
   assert.equal(dom.outcome.children.length, 0);
 });
 
+test("resolves linked actors and unlinked token actors if only the world collections are available", () => {
+  const analyst = {id: "analyst-id", system: {perfil: "analista"}};
+  const vigilante = {system: {perfil: "vigilante"}};
+  const token = {documentName: "Token", actor: vigilante};
+  const gameRef = {
+    actors: {get: id => id === "analyst-id" ? analyst : null},
+    scenes: {
+      get: id => id === "scene-id"
+        ? {tokens: {get: tokenId => tokenId === "token-id" ? token : null}}
+        : null,
+    },
+  };
+
+  assert.equal(resolveProfileDocument("Actor.analyst-id", {gameRef, fromUuidSync: null}), analyst);
+  assert.equal(
+    resolveProfileDocument("Scene.scene-id.Token.token-id", {gameRef, fromUuidSync: null}),
+    token,
+  );
+});
+
+test("Vigília clears all per-profile markers and uses its official body class as mode authority", () => {
+  const rows = [
+    {dataset: {entryId: "exec", perfil: "executor"}},
+    {dataset: {entryId: "analyst", perfil: "analista"}},
+    {dataset: {entryId: "vigilante", perfil: "vigilante"}},
+  ];
+  const root = {
+    classList: {contains: name => ["chat-message", "srr-message"].includes(name)},
+    querySelectorAll: selector => selector === ".srr-entry[data-entry-id]" ? rows : [],
+  };
+  const message = {flags: {"sephrals-roll-requests": {request: {
+    entries: [
+      {id: "exec", actorUuid: "Actor.executor"},
+      {id: "analyst", actorUuid: "Actor.analyst"},
+      {id: "vigilante", actorUuid: "Actor.vigilante"},
+    ],
+  }}}};
+  const documentRef = {body: {classList: {contains: name => name === "op2-vigilia"}}};
+  const gameRef = {settings: {get: () => "moderno"}};
+
+  assert.equal(resolveOp2Mode(gameRef, documentRef), "vigilia");
+  assert.equal(decorateSephralsRollRequestsProfiles(message, root, {
+    gameRef, documentRef,
+    resolveUuid: () => { throw new Error("Vigília must not resolve profile colors"); },
+  }), 0);
+  assert.deepEqual(rows.map(row => row.dataset.perfil), [undefined, undefined, undefined]);
+});
+
+test("applies OP2 ghost-button styles to choice and utility buttons, not primary Roll buttons", () => {
+  const buttons = Array.from({length: 4}, () => {
+    const names = new Set();
+    return {
+      classList: {
+        add: (...values) => values.forEach(value => names.add(value)),
+      },
+      hasClass: name => names.has(name),
+    };
+  });
+  const card = {
+    querySelectorAll: selector => selector === [
+      ".srr-choice-row .srr-roll",
+      ".srr-rest",
+      ".srr-dmg-apply",
+      ".srr-dmg-undo",
+    ].join(", ") ? buttons : [],
+  };
+
+  assert.equal(decorateSephralsRollRequestsButtons(card), 4);
+  for (const button of buttons) {
+    assert.equal(button.hasClass("op2-botao"), true);
+    assert.equal(button.hasClass("pt-srr-op2-ghost-button"), true);
+  }
+});
+
 test("colors each result row from its actor profile, including unlinked tokens", () => {
   const rows = [
     { dataset: { entryId: "exec" } },
@@ -467,6 +543,12 @@ test("applies OP2 profile colors only in Moderno mode", () => {
     ));
   }
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card \.srr-entry\[data-perfil\] \{\s*border-left-color: var\(--pt-srr-profile-line\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--pt-srr-profile-fill: var\(--op2-perfil-analista\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--pt-srr-profile-line: var\(--op2-perfil-analista-claro\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--pt-srr-profile-fill: var\(--op2-perfil-vigilante\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--pt-srr-profile-fill: var\(--op2-perfil-executor\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-card \.srr-entry(?:\.is-success)? \{[\s\S]*?border-left-color: var\(--op2-linha-forte\)/);
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-entry\[data-perfil=/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card \.srr-entry\[data-perfil\] \.srr-roll \{[\s\S]*?background: var\(--pt-srr-profile-fill\)/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card \.srr-entry\[data-perfil\] \.srr-fail \{\s*color: var\(--pt-srr-profile-line\)/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-moderno \.srr-entry\[data-perfil="analista"\][\s\S]*?--pt-srr-profile-line: #24589e/);
@@ -501,6 +583,13 @@ test("themes the Request Rolls window like the OP2 Investigation panel in both m
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card-head > i,\s*body\.pt-srr-op2-mode-moderno \.srr-rollgroup h3 > i \{\s*color: var\(--srr-accent\)/);
 });
 
+test("uses native OP2 hover and pressed colors for secondary chat buttons", () => {
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-card button\.pt-srr-op2-ghost-button \{[\s\S]*?background: var\(--op2-superficie-alta\);[\s\S]*?border: 1px solid var\(--op2-linha-forte\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /button\.pt-srr-op2-ghost-button:hover:not\(:disabled\)[\s\S]*?border-color: var\(--op2-vermelho\);[\s\S]*?color: var\(--op2-vermelho-claro\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /button\.pt-srr-op2-ghost-button:active:not\(:disabled\)[\s\S]*?color: var\(--op2-vermelho-claro\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /button\.pt-srr-op2-ghost-button:focus-visible[\s\S]*?outline: 2px solid var\(--op2-vermelho-claro\)/);
+});
+ 
 test("matches the native OP2 card's left rail", () => {
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.chat-message\.op2\.srr-message \.srr-card \{[\s\S]*?border-left: 3px solid var\(--op2-linha-forte\)/);
 });
