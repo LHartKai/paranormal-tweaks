@@ -113,7 +113,7 @@ test("installed-but-inactive optional modules expose settings without activating
     const context = featureSettingsContext("integrations");
     const integrations = context.categories.find((category) => category.id === "integrations");
     assert.deepEqual(integrations.features.map((feature) => feature.id), ["glimpsePoiDescription"]);
-    assert.match(integrations.features[0].hint, /ative Glimpse: Map Note Preview/);
+    assert.match(integrations.features[0].hint, /Ative Glimpse: Map Note Preview/);
   } finally {
     mock.restore();
   }
