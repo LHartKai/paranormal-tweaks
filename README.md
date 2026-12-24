@@ -11,14 +11,16 @@ It runs alongside it and uses Foundry hooks and narrowly-scoped compatibility ad
 - Foundry VTT 13+ (verified target: 14)
 - [Ordem Paranormal 2e](https://github.com/SergioSJS/ordem-paranormal-2e-fvtt) 0.11.2+
 - Status Icon Counters is optional; it displays the Pavor die level as a stack count on its mapped status icon.
-- Dice So Nice is optional; Blind Roll cards remain GM-only without it, while Ghost Dice requires Dice So Nice 5.0 or newer.
-- Glimpse: Map Note Preview is optional; the POI description adapter activates only when Glimpse is installed and active (Glimpse currently targets Foundry V14+).
+- Dice So Nice is optional. Its dependent controls (Blind Roll with Ghost Dice, the hideout duplicate-animation fix, Prontidão re-roll animation and deferred critical/disaster sounds) appear only while Dice So Nice is active; Ghost Dice requires Dice So Nice 5.0 or newer.
+- Token Action HUD Core is optional. Its OP2 action groups and resource-use integration appear only while Token Action HUD Core is active.
+- Glimpse: Map Note Preview is optional. Its POI description/image integration appears only while Glimpse is active (Glimpse currently targets Foundry V14+).
+- None of Dice So Nice, Token Action HUD Core or Glimpse is a required module dependency. Their related controls are hidden while the corresponding module is inactive; the remaining Paranormal Tweaks features continue to work.
 
 ## Included tweaks
 
 ## Modular feature settings
 
-The GM can open **Configurar funcionalidades** in the module settings. The window groups independent world-level switches into four tabs:
+The GM can open **Configurar funcionalidades** in the module settings. The window groups independent world-level switches into up to four tabs. Tabs and controls for optional integrations appear only when their corresponding module is active; empty tabs are hidden. Previously saved choices are retained if an optional module is deactivated and become effective again when it is reactivated.
 
 - **Efeitos Visuais:** Blind Roll with Ghost Dice for injury/trauma/nonlethal rolls; the duplicate-animation fix for hideout tests; and Prontidão Visual Clarity for animated, correctly ordered re-rolls and clearly labeled cards.
 - **Efeitos Sonoros:** delay the critical-success bell and critical-failure/disaster sound until Dice So Nice completes. This controls timing only; the OP2 sound settings still determine whether sounds play.
@@ -98,7 +100,7 @@ The module synchronizes the numeric stack in both directions: changes to the Pav
 
 ### Glimpse: Map Note Preview integration
 
-When **Glimpse: Map Note Preview** is active and the Paranormal Tweaks integration is enabled, hovering an Ordem Paranormal 2 map marker linked to a **Ponto de Interesse** displays the item's player-facing **Descrição Básica** as the Glimpse card text if the marker has no Journal Entry selected. A marker with a Journal Entry continues to use Glimpse's normal journal/page content. Access Challenges and unrelated notes are not adapted.
+When **Glimpse: Map Note Preview** is active and the Paranormal Tweaks integration is enabled, hovering an Ordem Paranormal 2 map marker linked to a **Ponto de Interesse** displays the item's player-facing **Descrição Básica** as the Glimpse card text if the marker has no Journal Entry selected. When the note has no image configured in Glimpse, the card also uses the POI Item's own artwork (`img`) as its image. An image explicitly configured in Glimpse takes priority. A marker with a Journal Entry continues to use Glimpse's normal journal/page content. Access Challenges and unrelated notes are not adapted.
 
 The adapter reads the marker's OP2 Item UUID and gives Glimpse a transient text-page view of `system.descricaoBasica`. It does not create, link, or modify Journal Entries, map Notes or Items. The GM-only **Descrição Contextual**, investigation information rows and tool reactions are not used. The marker's existing OP2 visibility/reveal rules remain authoritative: the card does not make an unrevealed marker visible. Updating the POI refreshes its currently open Glimpse card.
 
