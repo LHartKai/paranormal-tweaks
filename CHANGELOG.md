@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Add an optional Sephral's Roll Requests adapter for OP2 Attributes, Skills and Aptitudes; execute requests through the native OP2 test API and preserve secret-DT and critical-result behavior.
+- Add an adaptive Sephral's Roll Requests theme that follows the OP2 world mode, switching the request window and chat cards between the Moderno red/ink palette and the Vigília charcoal/silver/bone identity.
 
 - Use a Ponto de Interesse Item's artwork as the Glimpse card image when the map note has no Glimpse image configured; keep an explicitly configured Glimpse image as the priority.
 - Make Dice So Nice, Token Action HUD Core and Glimpse integrations optional at runtime. Hide their feature controls while the corresponding module is inactive and skip their adapters without affecting the rest of Paranormal Tweaks.
