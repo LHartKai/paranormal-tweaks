@@ -23,12 +23,18 @@ It runs alongside it and uses Foundry hooks and narrowly-scoped compatibility ad
 
 The GM can open **Configurar funcionalidades** in the module settings. The window groups independent world-level switches into up to four tabs. Tabs and controls for optional integrations appear when their corresponding module is installed; empty tabs are hidden. An installed-but-inactive module leaves its control visible with an activation notice, but the integration itself is inert. Previously saved choices are retained if an optional module is deactivated and become effective again when it is reactivated.
 
-- **Efeitos Visuais:** Blind Roll for injury/trauma/nonlethal rolls (with Ghost Dice animation when Dice So Nice is active); the optional hideout duplicate-animation fix; and Prontidão Visual Clarity, which labels re-rolls and adds the 3D animation when Dice So Nice is active.
+- **Efeitos Visuais:** Unificação estética do chat; Blind Roll for injury/trauma/nonlethal rolls (with Ghost Dice animation when Dice So Nice is active); the optional hideout duplicate-animation fix; and Prontidão Visual Clarity, which labels re-rolls and adds the 3D animation when Dice So Nice is active.
 - **Efeitos Sonoros:** delay the critical-success bell and critical-failure/disaster sound until Dice So Nice completes. This controls timing only; the OP2 sound settings still determine whether sounds play.
 - **Integrações:** Token Action HUD; the optional Glimpse: Map Note Preview adapter, which uses a POI’s player-facing Descrição Básica when its OP2 map marker has no Journal Entry; and Sephral's Roll Requests, including its separately configurable adaptive OP2 theme.
 - **Tweaks:** OP2 form layout normalization, PV/PD bar dragging, **Controle de PV e PD Aprimorados**, preservation of original creature names in action scenes, and DT Controlada pelo Mestre.
 
 The two GM-only Status Effect mapping windows are configured separately from these switches: **Vincular condições OP2 e Status Effects** and **Vincular Pavor, Lesões e Traumas**. Only entries that have an assigned native Status Effect synchronize; leaving a mapping empty means that entry does not synchronize. There is intentionally no master toggle for this integration. Existing setting keys for Blind Roll, Token Action HUD and DT Controlada pelo Mestre are preserved, so existing worlds retain their saved choices. The OP2 system's own visual/audio settings remain independent of this module's switches.
+
+### Unificação estética do chat
+
+The **Unificação estética do chat** world setting applies the OP2 system's native `.op2` marker to every chat message envelope, not only OP2 or Sephral's Roll Requests cards. The system's own chat stylesheet then supplies the message background, border, sender/metadata typography and inherited text color. Because the OP2 tokens are mode-aware, all chat envelopes follow **Moderno** or **Vigília** automatically, including the matching Foundry light/dark palette.
+
+The setting affects the outer message envelope; it does not rewrite another module's card HTML or replace its inner controls. Native OP2 cards and the Roll Requests integration keep their own internal rendering. The setting is enabled by default and can be switched off from **Configurar funcionalidades → Efeitos Visuais**. Turning it off removes only the `.op2` class added by this setting; native OP2/Sephral envelope markers are preserved.
 
 ### Original creature names in action scenes
 
