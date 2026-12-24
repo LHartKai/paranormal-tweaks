@@ -17,6 +17,7 @@ export const FEATURE_SETTINGS = Object.freeze({
   actionSceneOriginalNames: "actionSceneOriginalNames",
   tokenActionHud: "enableTokenActionHud",
   masterControlledDt: "masterControlledDt",
+  glimpsePoiDescription: "glimpsePoiDescription",
 });
 
 export const FEATURE_CATEGORIES = Object.freeze([
@@ -36,6 +37,7 @@ export const FEATURE_CATEGORIES = Object.freeze([
         name: "Corrigir animação duplicada de Furtividade",
         hint: "Impede que o Dice So Nice anime novamente no chat o mesmo teste que o sistema já animou diretamente.",
         default: true,
+        requires: ["dice-so-nice"],
       },
       {
         id: "readinessVisualClarity",
@@ -55,6 +57,28 @@ export const FEATURE_CATEGORIES = Object.freeze([
         name: "Adiar sons de crítico e desastre",
         hint: "Toca o sino de crítico e o som dissonante de desastre depois que a animação do Dice So Nice termina. Não desativa os sons do sistema.",
         default: true,
+        requires: ["dice-so-nice"],
+      },
+    ],
+  },
+  {
+    id: "integrations",
+    label: "Integrações",
+    description: "Conexões opcionais com outros módulos do Foundry VTT.",
+    features: [
+      {
+        id: "tokenActionHud",
+        name: "Integração com Token Action HUD",
+        hint: "Adiciona grupos de ações e comandos do Ordem Paranormal 2 ao Token Action HUD Core.",
+        default: true,
+        requires: ["token-action-hud-core"],
+      },
+      {
+        id: "glimpsePoiDescription",
+        name: "Integração com Glimpse: Map Note Preview",
+        hint: "Usa a Descrição Básica do Ponto de Interesse como texto do cartão Glimpse quando o marcador do OP2 não tem Journal Entry selecionado. Não altera notas vinculadas a diários.",
+        default: true,
+        requires: ["glimpse-map-notes"],
       },
     ],
   },
@@ -93,12 +117,6 @@ export const FEATURE_CATEGORIES = Object.freeze([
         hint: "Oculta dos jogadores as DTs herdadas do padrão e os resultados comuns de testes com DT própria.",
         default: false,
       },
-      {
-        id: "tokenActionHud",
-        name: "Integração com Token Action HUD",
-        hint: "Adiciona grupos de ações e comandos do Ordem Paranormal 2 ao Token Action HUD Core.",
-        default: true,
-      },
     ],
   },
 ]);
@@ -109,7 +127,26 @@ const FEATURE_DEFINITIONS = new Map(
   ),
 );
 
-export function isFeatureEnabled(feature) {
+export function isFeatureAvailable(feature) {
+  const definition = FEATURE_DEFINITIONS.get(feature);
+  if (!definition?.requires?.length) return true;
+
+  const modules = globalThis.game?.modules;
+  // Installed-but-inactive modules still expose a setting so the GM can
+  // configure the integration before enabling the external module.
+  return definition.requires.every((moduleId) => Boolean(modules?.get?.(moduleId)));
+}
+
+export function areFeatureDependenciesActive(feature) {
+  const definition = FEATURE_DEFINITIONS.get(feature);
+  if (!definition?.requires?.length) return true;
+
+  const modules = globalThis.game?.modules;
+  return definition.requires.every((moduleId) => modules?.get?.(moduleId)?.active === true);
+}
+
+/** Read the GM's saved switch, independently of runtime dependency availability. */
+export function isFeatureSettingEnabled(feature) {
   const key = FEATURE_SETTINGS[feature];
   if (!key) return true;
 
@@ -123,19 +160,55 @@ export function isFeatureEnabled(feature) {
   return FEATURE_DEFINITIONS.get(feature)?.default ?? true;
 }
 
+/** Runtime guard: a saved switch cannot activate an adapter without its dependency. */
+export function isFeatureEnabled(feature) {
+  return areFeatureDependenciesActive(feature) && isFeatureSettingEnabled(feature);
+}
+
 export function featureSettingsContext(activeTab = "visual") {
-  const active = FEATURE_CATEGORIES.some((category) => category.id === activeTab)
+  const categories = FEATURE_CATEGORIES
+    .map((category) => ({
+      ...category,
+      features: category.features
+        .filter((feature) => isFeatureAvailable(feature.id))
+        .map((feature) => {
+          const display = { ...feature, enabled: isFeatureSettingEnabled(feature.id) };
+          // Blind result visibility is useful without Dice So Nice; only its
+          // Ghost Dice presentation is added when that module is active.
+          const diceSoNiceActive = globalThis.game?.modules?.get?.("dice-so-nice")?.active === true;
+          if (feature.id === "blindFallTableRolls" && !diceSoNiceActive) {
+            display.name = "Blind Roll (sem Ghost Dice)";
+            display.hint = "Oculta os cards de Lesão, Trauma e Dano Não Letal dos jogadores. A animação Ghost Dice é adicionada quando Dice So Nice estiver ativo.";
+          }
+          if (feature.id === "readinessVisualClarity" && !diceSoNiceActive) {
+            display.hint = "Identifica o uso de Prontidão no título e preserva o rerrol nativo. Com Dice So Nice ativo, também anima o dado substituto e aguarda a animação.";
+          }
+
+          const inactiveDependencies = (feature.requires ?? [])
+            .filter((moduleId) => globalThis.game?.modules?.get?.(moduleId)?.active !== true);
+          if (inactiveDependencies.length) {
+            const names = {
+              "dice-so-nice": "Dice So Nice",
+              "token-action-hud-core": "Token Action HUD Core",
+              "glimpse-map-notes": "Glimpse: Map Note Preview",
+            };
+            const labels = inactiveDependencies.map((moduleId) => names[moduleId] ?? moduleId);
+            display.hint += " Para usar esta integração, ative: " + labels.join(", ") + ".";
+          }
+          return display;
+        }),
+    }))
+    // Do not show empty tabs when all their optional integrations are absent.
+    .filter((category) => category.features.length > 0);
+
+  const active = categories.some((category) => category.id === activeTab)
     ? activeTab
-    : FEATURE_CATEGORIES[0].id;
+    : categories[0]?.id;
 
   return {
-    categories: FEATURE_CATEGORIES.map((category) => ({
+    categories: categories.map((category) => ({
       ...category,
       active: category.id === active,
-      features: category.features.map((feature) => ({
-        ...feature,
-        enabled: isFeatureEnabled(feature.id),
-      })),
     })),
   };
 }

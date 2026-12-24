@@ -3,6 +3,7 @@ import { FEATURE_CHANGED_HOOK, isFeatureEnabled } from "./module-settings.mjs";
 
 const MODULE_ID = "paranormal-tweaks";
 const SYSTEM_ID = "ordem-paranormal-2e";
+const TOKEN_ACTION_HUD_ID = "token-action-hud-core";
 const REQUIRED_CORE_MODULE_VERSION = "2.1";
 const RESOURCE_TEMPLATE = "systems/" + SYSTEM_ID + "/templates/chat/recurso.hbs";
 
@@ -719,7 +720,8 @@ function registerResourceUseButton() {
  * is present. We never patch Core or the upstream Ordem Paranormal system.
  */
 export function registerTokenActionHud() {
-  if (game.system?.id !== SYSTEM_ID) return;
+  if (game.system?.id !== SYSTEM_ID) return false;
+  if (game.modules?.get?.(TOKEN_ACTION_HUD_ID)?.active !== true) return false;
   registerResourceUseButton();
 
   Hooks.once("tokenActionHudCoreApiReady", (coreModule) => {

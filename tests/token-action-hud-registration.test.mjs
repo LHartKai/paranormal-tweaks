@@ -93,7 +93,10 @@ test("Token Action HUD adapter registers through the Core public hook", async ()
   class BaseRollHandler {}
   globalThis.game = {
     system: { id: "ordem-paranormal-2e" },
-    modules: new Map([["paranormal-tweaks", { id: "paranormal-tweaks" }]]),
+    modules: new Map([
+      ["paranormal-tweaks", { id: "paranormal-tweaks" }],
+      ["token-action-hud-core", { id: "token-action-hud-core", active: true }],
+    ]),
     i18n: {
       localize: (_key) => _key,
       format: (key, values) => `${key} ${values.ator} ${values.item}`,

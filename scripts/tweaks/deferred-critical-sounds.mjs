@@ -149,6 +149,8 @@ function wrapOp2EffectsHandler(callback, getTocar) {
  */
 export function registerDeferredCriticalSounds() {
   if (game.system?.id !== SYSTEM_ID) return false;
+  // This adapter exists only to synchronize OP2 sound timing with Dice So Nice.
+  if (game.modules?.get?.(DICE_SO_NICE_ID)?.active !== true) return false;
 
   let tocar = null;
   import(EFFECTS_MODULE_PATH)
