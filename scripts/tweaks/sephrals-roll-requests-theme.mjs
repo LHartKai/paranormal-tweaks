@@ -415,70 +415,70 @@ body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .srr-card-he
     #4c6874;
 }
 
-/* Character identity follows the OP2 profile, not the request's result state.
-   Use the official Moderno profile fills; retain readable light/dark line tints. */
-.srr-entry[data-perfil="executor"],
-.srr-tile[data-perfil="executor"] {
+/* Profile-specific colors belong to Moderno only. Vigília keeps its
+   unified beta palette for all characters, regardless of their Perfil. */
+body.pt-srr-op2-mode-moderno .srr-entry[data-perfil="executor"],
+body.pt-srr-op2-mode-moderno .srr-tile[data-perfil="executor"] {
   --pt-srr-profile-fill: #c8321e;
   --pt-srr-profile-line: #e0472f;
 }
-.srr-entry[data-perfil="analista"],
-.srr-tile[data-perfil="analista"] {
+body.pt-srr-op2-mode-moderno .srr-entry[data-perfil="analista"],
+body.pt-srr-op2-mode-moderno .srr-tile[data-perfil="analista"] {
   --pt-srr-profile-fill: #367dde;
   --pt-srr-profile-line: #6ba6ec;
 }
-.srr-entry[data-perfil="vigilante"],
-.srr-tile[data-perfil="vigilante"] {
+body.pt-srr-op2-mode-moderno .srr-entry[data-perfil="vigilante"],
+body.pt-srr-op2-mode-moderno .srr-tile[data-perfil="vigilante"] {
   --pt-srr-profile-fill: #4b7d20;
   --pt-srr-profile-line: #86b943;
 }
 
-.srr-card .srr-entry[data-perfil] {
+body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] {
   border-left-color: var(--pt-srr-profile-line);
 }
 
-.srr-card .srr-entry[data-perfil] .srr-roll {
+body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .srr-roll {
   color: #fff;
   background: var(--pt-srr-profile-fill);
   border-color: var(--pt-srr-profile-fill);
 }
 
-.srr-card .srr-entry[data-perfil] .srr-roll:hover,
-.srr-card .srr-entry[data-perfil] .srr-roll:focus-visible {
+body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .srr-roll:hover,
+body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .srr-roll:focus-visible {
   filter: brightness(1.12);
 }
 
-.srr-card .srr-entry[data-perfil] .srr-fail {
+body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .srr-fail {
   color: var(--pt-srr-profile-line);
 }
 
-.srr-app .srr-tile[data-perfil] {
+body.pt-srr-op2-mode-moderno .srr-app .srr-tile[data-perfil] {
   border-left: 3px solid var(--pt-srr-profile-line);
   padding-left: 5px;
 }
 
-.srr-card .srr-entry[data-perfil] .pt-srr-op2-outcome--disaster {
+body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .pt-srr-op2-outcome--disaster {
   color: var(--pt-srr-profile-line);
 }
 
-:root[data-theme="light"] .srr-entry[data-perfil="executor"],
-:root[data-theme="light"] .srr-tile[data-perfil="executor"],
-.theme-light .srr-entry[data-perfil="executor"],
-.theme-light .srr-tile[data-perfil="executor"] {
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-entry[data-perfil="executor"],
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-tile[data-perfil="executor"],
+body.pt-srr-op2-mode-moderno .theme-light .srr-entry[data-perfil="executor"],
+body.pt-srr-op2-mode-moderno .theme-light .srr-tile[data-perfil="executor"] {
   --pt-srr-profile-line: #aa271d;
 }
 
-:root[data-theme="light"] .srr-entry[data-perfil="analista"],
-:root[data-theme="light"] .srr-tile[data-perfil="analista"],
-.theme-light .srr-entry[data-perfil="analista"],
-.theme-light .srr-tile[data-perfil="analista"] {
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-entry[data-perfil="analista"],
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-tile[data-perfil="analista"],
+body.pt-srr-op2-mode-moderno .theme-light .srr-entry[data-perfil="analista"],
+body.pt-srr-op2-mode-moderno .theme-light .srr-tile[data-perfil="analista"] {
   --pt-srr-profile-line: #24589e;
 }
 
-:root[data-theme="light"] .srr-entry[data-perfil="vigilante"],
-:root[data-theme="light"] .srr-tile[data-perfil="vigilante"],
-.theme-light .srr-entry[data-perfil="vigilante"],
-.theme-light .srr-tile[data-perfil="vigilante"] {
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-entry[data-perfil="vigilante"],
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-tile[data-perfil="vigilante"],
+body.pt-srr-op2-mode-moderno .theme-light .srr-entry[data-perfil="vigilante"],
+body.pt-srr-op2-mode-moderno .theme-light .srr-tile[data-perfil="vigilante"] {
   --pt-srr-profile-line: #345818;
 }
 
