@@ -209,6 +209,9 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
   class MockApplicationV2 {}
   class MockDialogV2 {
     constructor(options) {
+      if (!Array.isArray(options.buttons) || options.buttons.length === 0) {
+        throw new Error("You must define at least one entry in config.buttons");
+      }
       this.options = options;
       this.element = element;
       this.rendered = false;
@@ -296,7 +299,12 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
     assert.equal(dialog.options.window.title, "Personalizar paleta de cores do sistema");
     assert.equal(dialog.options.position.width, 820);
     assert.equal(dialog.options.position.height, 760);
-    assert.deepEqual(dialog.options.buttons, []);
+    assert.deepEqual(dialog.options.buttons, [{
+      action: "close",
+      label: "Fechar",
+      icon: "fa-solid fa-xmark",
+      default: true,
+    }]);
     assert.equal(templateCalls.length, 1);
     assert.equal(templateCalls[0].path, "modules/paranormal-tweaks/templates/op2-palette-editor.hbs");
     assert.equal(templateCalls[0].context.baseMode, "moderno");
