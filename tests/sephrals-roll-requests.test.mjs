@@ -5,6 +5,7 @@ import {
   buildOp2RollGroups,
   createSephralsRollRequestsAdapter,
   evaluateOp2RollMessage,
+  readOp2RollReadings,
   sephralsAdapterImportUrl,
   registerSephralsRollRequests,
   applyMasterControlledDtToSephralsRequest,
@@ -208,6 +209,38 @@ test("Master Controlled DT leaves the default-DT dialog blank and editable", asy
 
   assert.equal(call.dt, undefined, "no default DT should be passed by the adapter");
   assert.equal(call.semDT, false, "OP2 should open the default dialog with its blank manual field");
+});
+
+test("recovers RA/RB from serialized OP2 dice when the custom result getter is absent", () => {
+  const roll = {
+    total: 8,
+    options: {
+      componentes: [
+        {tipo: "pericia"},
+        {tipo: "atributo"},
+        {tipo: "pavor"},
+        {tipo: "extra"},
+      ],
+    },
+    dice: [
+      {faces: 8, results: [{result: 6, active: true}]},
+      {faces: 6, results: [{result: 2, active: true}]},
+      {faces: 4, results: [{result: 3, active: true}]},
+      {faces: 10, results: [{result: 9, active: false}]},
+    ],
+  };
+
+  assert.deepEqual(readOp2RollReadings(roll, null), {ra: 6, rb: 2});
+  assert.deepEqual(
+    evaluateOp2RollMessage({
+      rolls: [roll],
+      flags: {[SYSTEM_ID]: {tipo: "teste", desfecho: "critico"}},
+    }, {dc: null, showDc: true}, {masterControlledDt: true}),
+    {
+      total: 8, natural: null, success: true, degree: "criticalSuccess",
+      ra: 6, rb: 2, critical: true, disaster: false, hideOutcomeFromPlayers: false,
+    },
+  );
 });
 
 test("Master Controlled DT still lets the player see a manually entered DT result", () => {
