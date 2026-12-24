@@ -23,6 +23,22 @@
       <input type="text" maxlength="48" data-palette-name value="{{presetName}}" placeholder="Ex.: Minha paleta paranormal">
     </label>
   </div>
+  <div class="pt-op2-palette-editor__actions pt-op2-palette-editor__actions--top">
+    <button type="button" data-palette-action="reset">
+      <i class="fa-solid fa-rotate-left"></i> Restaurar cores
+    </button>
+    <span>
+      <button type="button" data-palette-action="delete" {{#unless canUpdate}}disabled{{/unless}}>
+        <i class="fa-solid fa-trash"></i> Excluir preset
+      </button>
+      <button type="button" data-palette-action="update" {{#unless canUpdate}}disabled{{/unless}}>
+        <i class="fa-solid fa-floppy-disk"></i> Atualizar preset
+      </button>
+      <button type="button" class="pt-op2-palette-editor__primary" data-palette-action="save-new">
+        <i class="fa-solid fa-save"></i> Salvar preset
+      </button>
+    </span>
+  </div>
   <div class="pt-op2-palette-editor__tabs" role="tablist" aria-label="Esquema de cores">
     <button type="button" class="is-active" data-palette-tab="dark" aria-selected="true">Tema escuro</button>
     <button type="button" data-palette-tab="light" aria-selected="false">Tema claro</button>
@@ -71,20 +87,4 @@
   <p class="pt-op2-palette-editor__note">
     As cores são aplicadas aos elementos do sistema Ordem Paranormal 2 — fichas, janelas, diálogos, chat e transmissão/OBS — e à integração do Roll Requests. O modo real, as regras e as perícias não são alterados.
   </p>
-  <footer class="pt-op2-palette-editor__actions">
-    <button type="button" data-palette-action="reset">
-      <i class="fa-solid fa-rotate-left"></i> Restaurar cores da paleta-base
-    </button>
-    <span>
-      <button type="button" data-palette-action="delete" {{#unless canUpdate}}disabled{{/unless}}>
-        <i class="fa-solid fa-trash"></i> Excluir
-      </button>
-      <button type="button" data-palette-action="update" {{#unless canUpdate}}disabled{{/unless}}>
-        <i class="fa-solid fa-floppy-disk"></i> Atualizar preset
-      </button>
-      <button type="button" class="pt-op2-palette-editor__primary" data-palette-action="save-new">
-        <i class="fa-solid fa-plus"></i> Salvar como novo preset
-      </button>
-    </span>
-  </footer>
 </div>
