@@ -10,6 +10,7 @@
 - Add the OP2 title band to Roll Requests cards (red torn tag in Moderno, woven knot ribbon in Vigília); Vigília light mode uses its native petroleum-blue ribbon token.
 - Restore the Roll Requests scene-control tool when its native registration is missing, while respecting the SRR Scene Control setting and avoiding duplicate controls.
 - Color each Sephral's Roll Requests character row by its OP2 Perfil: the Roll button, failure icon and left identity bar use Executor red, Analista blue or Vigilante green; linked actors and unlinked tokens both resolve their own profile.
+- Show OP2 test totals with RA and RB on Sephral's Roll Requests cards, and add dedicated Crítico/Desastre markers that remain visible with a hidden DT. Ordinary Sucesso/Falha respects DT Controlada pelo Mestre and the manual-DT exception.
 
 - Use a Ponto de Interesse Item's artwork as the Glimpse card image when the map note has no Glimpse image configured; keep an explicitly configured Glimpse image as the priority.
 - Make Dice So Nice, Token Action HUD Core and Glimpse integrations optional at runtime. Hide their feature controls while the corresponding module is inactive and skip their adapters without affecting the rest of Paranormal Tweaks.
