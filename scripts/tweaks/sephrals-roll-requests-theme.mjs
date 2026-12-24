@@ -415,22 +415,22 @@ body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .srr-card-he
     #4c6874;
 }
 
-/* Profile-specific colors belong to Moderno only. Vigília keeps its
-   unified beta palette for all characters, regardless of their Perfil. */
+/* Profile-specific colors belong to Moderno only. Use the official OP2
+   profile tokens so Analista stays blue and Vigilante green. */
 body.pt-srr-op2-mode-moderno .srr-entry[data-perfil="executor"],
 body.pt-srr-op2-mode-moderno .srr-tile[data-perfil="executor"] {
-  --pt-srr-profile-fill: #c8321e;
-  --pt-srr-profile-line: #e0472f;
+  --pt-srr-profile-fill: var(--op2-perfil-executor);
+  --pt-srr-profile-line: var(--op2-perfil-executor-claro);
 }
 body.pt-srr-op2-mode-moderno .srr-entry[data-perfil="analista"],
 body.pt-srr-op2-mode-moderno .srr-tile[data-perfil="analista"] {
-  --pt-srr-profile-fill: #367dde;
-  --pt-srr-profile-line: #6ba6ec;
+  --pt-srr-profile-fill: var(--op2-perfil-analista);
+  --pt-srr-profile-line: var(--op2-perfil-analista-claro);
 }
 body.pt-srr-op2-mode-moderno .srr-entry[data-perfil="vigilante"],
 body.pt-srr-op2-mode-moderno .srr-tile[data-perfil="vigilante"] {
-  --pt-srr-profile-fill: #4b7d20;
-  --pt-srr-profile-line: #86b943;
+  --pt-srr-profile-fill: var(--op2-perfil-vigilante);
+  --pt-srr-profile-line: var(--op2-perfil-vigilante-claro);
 }
 
 body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] {
@@ -445,10 +445,14 @@ body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .srr-roll {
 
 body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .srr-roll:hover,
 body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .srr-roll:focus-visible {
-  filter: brightness(1.12);
+  background: var(--pt-srr-profile-fill);
+  border-color: var(--pt-srr-profile-line);
+  color: #fff;
+  filter: brightness(1.08);
 }
 
-body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .srr-fail {
+body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .srr-fail,
+body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .pt-srr-op2-outcome--disaster {
   color: var(--pt-srr-profile-line);
 }
 
@@ -457,29 +461,54 @@ body.pt-srr-op2-mode-moderno .srr-app .srr-tile[data-perfil] {
   padding-left: 5px;
 }
 
-body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .pt-srr-op2-outcome--disaster {
-  color: var(--pt-srr-profile-line);
+/* A row in Vigília never inherits the SRR green success / red failure rail.
+   The beta uses one neutral silver rail for every character and result state. */
+body.pt-srr-op2-mode-vigilia .srr-card .srr-entry,
+body.pt-srr-op2-mode-vigilia .srr-card .srr-entry.is-success,
+body.pt-srr-op2-mode-vigilia .srr-card .srr-entry.is-failure,
+body.pt-srr-op2-mode-vigilia .srr-card .srr-entry.is-rolled {
+  border-left-color: var(--op2-linha-forte);
 }
 
-:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-entry[data-perfil="executor"],
-:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-tile[data-perfil="executor"],
-body.pt-srr-op2-mode-moderno .theme-light .srr-entry[data-perfil="executor"],
-body.pt-srr-op2-mode-moderno .theme-light .srr-tile[data-perfil="executor"] {
-  --pt-srr-profile-line: #aa271d;
+/* Match secondary SRR actions to OP2's .op2-botao state treatment.
+   Primary per-character Roll buttons stay filled and retain Moderno profile colors. */
+.chat-message.op2.srr-message .srr-card button.pt-srr-op2-ghost-button {
+  padding: 0.35em 0.8em;
+  border: 1px solid var(--op2-linha-forte);
+  border-radius: var(--op2-raio);
+  background: var(--op2-superficie-alta);
+  color: var(--op2-texto);
+  box-shadow: none;
+  filter: none;
+  font-family: var(--op2-fonte-display);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  transform: none;
+  transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
 }
 
-:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-entry[data-perfil="analista"],
-:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-tile[data-perfil="analista"],
-body.pt-srr-op2-mode-moderno .theme-light .srr-entry[data-perfil="analista"],
-body.pt-srr-op2-mode-moderno .theme-light .srr-tile[data-perfil="analista"] {
-  --pt-srr-profile-line: #24589e;
+.chat-message.op2.srr-message .srr-card button.pt-srr-op2-ghost-button:hover:not(:disabled),
+.chat-message.op2.srr-message .srr-card button.pt-srr-op2-ghost-button:focus-visible {
+  border-color: var(--op2-vermelho);
+  background: var(--op2-superficie-alta);
+  color: var(--op2-vermelho-claro);
+  box-shadow: none;
+  filter: none;
 }
 
-:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-entry[data-perfil="vigilante"],
-:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-tile[data-perfil="vigilante"],
-body.pt-srr-op2-mode-moderno .theme-light .srr-entry[data-perfil="vigilante"],
-body.pt-srr-op2-mode-moderno .theme-light .srr-tile[data-perfil="vigilante"] {
-  --pt-srr-profile-line: #345818;
+.chat-message.op2.srr-message .srr-card button.pt-srr-op2-ghost-button:active:not(:disabled) {
+  border-color: var(--op2-vermelho);
+  background: color-mix(in srgb, var(--op2-superficie-alta) 86%, var(--op2-vermelho) 14%);
+  color: var(--op2-vermelho-claro);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.24);
+  filter: none;
+  transform: translateY(1px);
+}
+
+.chat-message.op2.srr-message .srr-card button.pt-srr-op2-ghost-button:focus-visible {
+  outline: 2px solid var(--op2-vermelho-claro);
+  outline-offset: 2px;
 }
 
 /* Match the left rail of the native OP2 .op2-card exactly. */
