@@ -340,5 +340,5 @@ test("shows the save preset action before the palette color editor", async () =>
   assert.ok(saveButton > nameField, "the Save preset button must follow the preset name");
   assert.ok(saveButton < tabs, "the Save preset button must be visible before the theme tabs");
   assert.ok(saveButton < colors, "the Save preset button must be visible before the color editor");
-  assert.match(template, />\\s*<i class="fa-solid fa-save"><\\/i> Salvar preset/);
+  assert.ok(template.includes('<i class="fa-solid fa-save"></i> Salvar preset'));
 });
