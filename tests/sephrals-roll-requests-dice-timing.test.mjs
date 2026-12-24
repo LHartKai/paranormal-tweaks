@@ -85,8 +85,8 @@ test("wraps only Sephral's OP2 create/update answer handlers", async () => {
 
   function onCreate(message) {
     onCreateChatMessage(message);
-    if (!requestOf(message)) return;
     originalCallbacks.push("create");
+    if (!requestOf(message)) return;
   }
   function onUpdate(message) {
     onUpdateAnswer(message);
