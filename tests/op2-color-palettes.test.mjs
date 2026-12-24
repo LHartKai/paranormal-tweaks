@@ -176,6 +176,30 @@ test("exposes independently editable chat message, card, row and button colors",
   assert.match(css, /body\.pt-op2-palette-overrides \.chat-message\.op2\.srr-message \.srr-card/);
 });
 
+function normalizeLegacyPresetForTest() {
+  const legacy = makePreset("legacy-chat");
+  for (const scheme of ["dark", "light"]) {
+    for (const key of [
+      "messageBackground", "messageText", "messageMeta", "messageBorder",
+      "cardBackground", "cardBorder", "cardRail",
+      "rowBackground", "rowText", "rowBorder",
+      "buttonBackground", "buttonText", "buttonBorder",
+      "buttonHoverBackground", "buttonHoverText",
+    ]) delete legacy.colors[scheme][key];
+  }
+  return getSavedColorPresets(makeGame({ presets: { "legacy-chat": legacy } }))[0];
+}
+
+test("normalizes older presets with complete chat-layer defaults", () => {
+  const legacy = normalizeLegacyPresetForTest();
+  assert.match(legacy.colors.dark.messageBackground, /^#[0-9a-f]{6}$/i);
+  assert.match(legacy.colors.dark.cardBackground, /^#[0-9a-f]{6}$/i);
+  assert.match(legacy.colors.dark.rowBackground, /^#[0-9a-f]{6}$/i);
+  assert.match(legacy.colors.dark.buttonBackground, /^#[0-9a-f]{6}$/i);
+  assert.match(legacy.colors.light.messageBackground, /^#[0-9a-f]{6}$/i);
+  assert.notEqual(legacy.colors.dark.messageBackground, legacy.colors.light.messageBackground);
+});
+
 test("does not mistake Foundry's permanent chat-log theme-light class for the active light theme", () => {
   const css = buildPaletteTokensCss(makePreset());
   assert.doesNotMatch(css, /body\.pt-op2-palette-overrides \.theme-light \.op2/);
@@ -186,6 +210,9 @@ test("does not mistake Foundry's permanent chat-log theme-light class for the ac
   const custom = buildCustomPaletteCss(makePreset());
   assert.doesNotMatch(custom, /body\.pt-op2-custom-palette \.theme-light \.srr-card/);
   assert.match(custom, /body\.pt-op2-custom-palette \.chat-message\.op2/);
+  assert.match(custom, /body\.pt-op2-custom-palette \.srr-app \.srr-card \\{/);
+  assert.match(custom, /body\.pt-op2-custom-palette \.chat-message\.op2\.srr-message \.srr-card \\{ background-color: var\\(--srr-chat-card-background\\)/);
+  assert.doesNotMatch(custom, /body\.pt-op2-custom-palette \.chat-message\.op2\.srr-message \.srr-card \\{[^}]*background-image:/);
 });
 
 test("applies the native Vigília visual class without changing the world's actual mode", () => {
