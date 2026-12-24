@@ -129,8 +129,9 @@ export function buildOp2RollGroups({
 function resultDegree(outcome, success) {
   if (outcome === "critico") return "criticalSuccess";
   if (outcome === "falha-critica") return "criticalFailure";
-  if (outcome === "sucesso" || success === true) return "success";
-  if (outcome === "falha" || success === false) return "failure";
+  if (typeof success === "boolean") return success ? "success" : "failure";
+  if (outcome === "sucesso") return "success";
+  if (outcome === "falha") return "failure";
   return null;
 }
 
@@ -146,18 +147,20 @@ export function evaluateOp2RollMessage(message, request = {}) {
     return { total: null, natural: null, success: null, degree: null };
   }
 
-  let success = typeof systemResult?.sucesso === "boolean"
-    ? systemResult.sucesso
-    : null;
+  const hasRequestDc = request.dc !== null && request.dc !== undefined
+    && request.dc !== "" && Number.isFinite(Number(request.dc));
+  let success = null;
 
-  // A hidden DC is deliberately omitted from the native OP2 card. Its verdict is
-  // then calculated here against the GM's request, while preserving OP2 crits.
-  if (success === null && Number.isFinite(Number(request.dc)) && request.dc !== null && request.dc !== "") {
+  // The request card must judge against the GM's requested DT even if a player
+  // changed the DT in the native dialog. OP2 critical outcomes always take priority.
+  if (hasRequestDc) {
     success = outcome === "critico"
       ? true
       : outcome === "falha-critica"
         ? false
         : total >= Number(request.dc);
+  } else if (typeof systemResult?.sucesso === "boolean") {
+    success = systemResult.sucesso;
   }
 
   return {
