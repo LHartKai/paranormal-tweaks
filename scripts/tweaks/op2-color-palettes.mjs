@@ -722,6 +722,7 @@ function paletteEditorMethods(Base) {
         paletteGroups: PALETTE_COLOR_GROUPS.map((group) => ({
           id: group.id,
           label: group.label,
+          description: group.description,
           selected: group.id === this._activePaletteGroup,
         })),
         activeGroup: this._activePaletteGroup,
