@@ -501,6 +501,13 @@ export function buildPaletteTokensCss(preset) {
     root + " .op2-ficha .op2-traco--cheio { border-color: var(--op2-ficha-pv); background: var(--op2-ficha-pv); }",
     root + " .op2-ficha .op2-recurso:nth-child(2) .op2-traco--cheio { border-color: var(--op2-ficha-pd); background: var(--op2-ficha-pd); }",
 
+    /* Roll Requests group headings: use semantic groups, never sibling order. */
+    root + ' .srr-app .srr-rollgroup[data-group="attribute"] h3 > i { color: var(--srr-category-attribute) !important; }',
+    root + ' .srr-app .srr-rollgroup[data-group="skill"] h3 > i { color: var(--srr-category-skill) !important; }',
+    root + ' .srr-app .srr-rollgroup[data-group="formula"] h3 > i { color: var(--srr-category-formula) !important; }',
+    root + ' .srr-app .srr-rollgroup[data-group="skill"] h3 > span { color: var(--srr-ink) !important; }',
+    root + " .srr-app .srr-rollgroup h3 { border-color: var(--srr-line-strong); background: linear-gradient(90deg, var(--srr-accent-soft), transparent); color: var(--srr-ink); }",
+
     /* Native OP2 envelope and inner cards */
     root + " .chat-message.op2 { background: var(--op2-chat-message-background) !important; border: 1px solid var(--op2-chat-message-border) !important; outline: 1px solid color-mix(in srgb, var(--op2-chat-message-border) 24%, transparent) !important; color: var(--op2-chat-message-text) !important; }",
     root + " .chat-message.op2 .message-header, " + root + " .chat-message.op2 .message-sender, " + root + " .chat-message.op2 .message-metadata, " + root + " .chat-message.op2 .flavor-text { color: var(--op2-chat-message-meta) !important; }",
