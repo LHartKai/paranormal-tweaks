@@ -14,7 +14,8 @@ It runs alongside it and uses Foundry hooks and narrowly-scoped compatibility ad
 - Dice So Nice is optional. **Blind Roll** remains available without it (the setting is labelled “Blind Roll (sem Ghost Dice)”); its Ghost Dice animation is used when Dice So Nice 5.0+ is active. Prontidão keeps its text label and native re-roll without Dice So Nice, adding the 3D animation when available. The hideout duplicate-animation fix and deferred critical/disaster sounds are shown only while Dice So Nice is active.
 - Token Action HUD Core is optional. Its OP2 action groups and resource-use integration appear only while Token Action HUD Core is active.
 - Glimpse: Map Note Preview is optional. Its POI description/image integration appears only while Glimpse is active (Glimpse currently targets Foundry V14+).
-- None of Dice So Nice, Token Action HUD Core or Glimpse is a required module dependency. Controls for an integration are hidden only when its module is not installed. If the module is installed but inactive, the control remains visible with an activation notice; the integration itself stays inactive until the external module is enabled. The remaining Paranormal Tweaks features continue to work either way.
+- Sephral's Roll Requests is optional. When active, its request window can offer OP2 Attributes, Skills and Aptitudes while each roll still runs through the system's native test API and dialog.
+- None of Dice So Nice, Token Action HUD Core, Glimpse or Sephral's Roll Requests is a required module dependency. Controls for an integration are hidden only when its module is not installed. If the module is installed but inactive, the control remains visible with an activation notice; the integration itself stays inactive until the external module is enabled. The remaining Paranormal Tweaks features continue to work either way.
 
 ## Included tweaks
 
@@ -24,7 +25,7 @@ The GM can open **Configurar funcionalidades** in the module settings. The windo
 
 - **Efeitos Visuais:** Blind Roll for injury/trauma/nonlethal rolls (with Ghost Dice animation when Dice So Nice is active); the optional hideout duplicate-animation fix; and Prontidão Visual Clarity, which labels re-rolls and adds the 3D animation when Dice So Nice is active.
 - **Efeitos Sonoros:** delay the critical-success bell and critical-failure/disaster sound until Dice So Nice completes. This controls timing only; the OP2 sound settings still determine whether sounds play.
-- **Integrações:** Token Action HUD and the optional Glimpse: Map Note Preview adapter, which uses a POI’s player-facing Descrição Básica when its OP2 map marker has no Journal Entry.
+- **Integrações:** Token Action HUD the optional Glimpse: Map Note Preview adapter, which uses a POI’s player-facing Descrição Básica when its OP2 map marker has no Journal Entry; and the optional Sephral's Roll Requests adapter for OP2 Attributes, Skills and Aptitudes.
 - **Tweaks:** OP2 form layout normalization, PV/PD bar dragging, **Controle de PV e PD Aprimorados**, preservation of original creature names in action scenes, and DT Controlada pelo Mestre.
 
 The two GM-only Status Effect mapping windows are configured separately from these switches: **Vincular condições OP2 e Status Effects** and **Vincular Pavor, Lesões e Traumas**. Only entries that have an assigned native Status Effect synchronize; leaving a mapping empty means that entry does not synchronize. There is intentionally no master toggle for this integration. Existing setting keys for Blind Roll, Token Action HUD and DT Controlada pelo Mestre are preserved, so existing worlds retain their saved choices. The OP2 system's own visual/audio settings remain independent of this module's switches.
@@ -97,6 +98,16 @@ Pavor uses one mapped Status Effect for every die size. When [Status Icon Counte
 | d12 | 5 |
 
 The module synchronizes the numeric stack in both directions: changes to the Pavor die update the counter, and manual counter increments/decrements update the ficha's Pavor die. Counter visibility is entirely controlled by Status Icon Counters and its settings. If Status Icon Counters is not active, the chosen Pavor icon still follows the character's Pavor state, but the numeric stack is not displayed. The status mapping for Pavor is a single entry, not one entry per die size.
+
+### Sephral's Roll Requests integration
+
+When **Sephral's Roll Requests** is active and its switch is enabled, the request window offers the OP2 **Atributos**, **Perícias** and **Aptidões** available to the current game mode. The adapter also includes actor-specific NPC skills and custom Aptidões when the selected actors are shown in the request window. Player-character scopes include OP2 character actors; selected NPCs can be asked to roll as well.
+
+Every requested test is executed through the system's own `game.op2.rolarTeste` API. Players keep the native OP2 test dialog, including paired attributes, conditions, Pavor, stored dice and other system choices. NPC auto-rolls and GM quick rolls use the system's quick configuration. Roll Requests collects the resulting totals and applies its group, contest and visibility rules. Formula requests remain available through Roll Requests' generic formula adapter.
+
+A visible requested DT is passed to the OP2 test. For a secret DT, the integration sets the native test to **sem DT** so its own chat card does not expose a success/failure verdict; Roll Requests evaluates the hidden DT using the OP2 total and preserves the system's critical-success and critical-failure precedence. Advantage/disadvantage and saving-throw damage controls are not offered because OP2 does not define those generic Roll Requests categories.
+
+The integration is optional and adds no hard dependency. Since Roll Requests does not currently expose a public adapter-registration API, Paranormal Tweaks adds its OP2 adapter to the module's exported adapter registry at runtime. This is guarded by checks for the expected exports; if a future Roll Requests version changes that internal shape, the bridge is skipped safely and normal OP2 rolls continue to work.
 
 ### Glimpse: Map Note Preview integration
 
