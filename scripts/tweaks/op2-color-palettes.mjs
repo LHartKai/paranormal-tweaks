@@ -1344,7 +1344,7 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
     ".pt-op2-palette-editor__header{min-height:0!important;overflow:visible!important}",
     ".pt-op2-palette-editor__workspace{display:grid!important;grid-template-rows:auto auto minmax(0,1fr)!important;flex:initial!important;min-height:0!important;overflow:hidden!important}",
     ".pt-op2-palette-editor__colors-viewport{display:block!important;flex:initial!important;min-height:0!important;height:100%!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-gutter:stable!important}",
-    ".pt-op2-palette-editor__preview{display:flex!important;flex:initial!important;min-height:0!important;max-height:clamp(130px,22vh,205px)!important;overflow:hidden!important}",
+    ".pt-op2-palette-editor__preview{display:flex!important;flex:initial!important;min-height:0!important;max-height:clamp(165px,25vh,235px)!important;overflow:hidden!important}",
     ".pt-op2-palette-editor__preview-panel{display:block!important;max-height:none!important;min-height:0!important;overflow:visible!important}",
     ".pt-op2-palette-editor__preview-panel[hidden]{display:none!important}",
     ".pt-op2-palette-editor__preview-chat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}",
