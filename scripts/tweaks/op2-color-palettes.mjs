@@ -83,11 +83,11 @@ const BUILT_IN_COLORS = {
     dark: {
       paper:"#0d0908", surface:"#16100e", field:"#1e1614", windowHeader:"#1e1614",
       text:"#f2ede6", muted:"#8a7f79", border:"#f2ede6", accent:"#c8321e", accentText:"#ffffff",
-      success:"#6f9a4e", danger:"#e0472f", ribbon:"#c8321e", ribbonText:"#ffffff",
+      success:"#6f9a4e", danger:"#c8321e", ribbon:"#c8321e", ribbonText:"#ffffff",
       attribute:"#e0472f", skill:"#6ba6ec", formula:"#86b943", strength:"#e0472f",
       dexterity:"#6ba6ec", constitution:"#86b943", intelligence:"#6ba6ec",
-      wisdom:"#6ba6ec", charisma:"#86b943", profileExecutor:"#e0472f",
-      profileAnalyst:"#6ba6ec", profileVigilante:"#86b943",
+      wisdom:"#6ba6ec", charisma:"#86b943", profileExecutor:"#aa271d",
+      profileAnalyst:"#367dde", profileVigilante:"#4b7d20",
     },
     light: {
       paper:"#ece7df", surface:"#f4f0e9", field:"#fbf8f3", windowHeader:"#fbf8f3",
@@ -103,20 +103,20 @@ const BUILT_IN_COLORS = {
     dark: {
       paper:"#0e1315", surface:"#141b1d", field:"#1c2427", windowHeader:"#1c2427",
       text:"#eef0ec", muted:"#8b9594", border:"#d4d0c3", accent:"#a6a395", accentText:"#0e1315",
-      success:"#8ca875", danger:"#d47a6d", ribbon:"#5f5e57", ribbonText:"#ffffff",
+      success:"#6f9a4e", danger:"#c8321e", ribbon:"#5f5e57", ribbonText:"#ffffff",
       attribute:"#d4d0c3", skill:"#a6a395", formula:"#a6a395", strength:"#d4d0c3",
       dexterity:"#a6a395", constitution:"#a6a395", intelligence:"#a6a395",
-      wisdom:"#a6a395", charisma:"#a6a395", profileExecutor:"#d47a6d",
-      profileAnalyst:"#a6a395", profileVigilante:"#8ca875",
+      wisdom:"#a6a395", charisma:"#a6a395", profileExecutor:"#a6a395",
+      profileAnalyst:"#a6a395", profileVigilante:"#a6a395",
     },
     light: {
       paper:"#dde4e8", surface:"#e7ecef", field:"#f2f5f7", windowHeader:"#f2f5f7",
       text:"#1b2328", muted:"#56636b", border:"#1b2328", accent:"#2f5866", accentText:"#ffffff",
-      success:"#4f7a30", danger:"#a8281a", ribbon:"#4c6874", ribbonText:"#ffffff",
+      success:"#4f7a30", danger:"#c8321e", ribbon:"#4c6874", ribbonText:"#ffffff",
       attribute:"#2f5866", skill:"#2f5866", formula:"#2f5866", strength:"#2f5866",
       dexterity:"#2f5866", constitution:"#2f5866", intelligence:"#2f5866",
-      wisdom:"#2f5866", charisma:"#2f5866", profileExecutor:"#a8281a",
-      profileAnalyst:"#2f5866", profileVigilante:"#4f7a30",
+      wisdom:"#2f5866", charisma:"#2f5866", profileExecutor:"#2f5866",
+      profileAnalyst:"#2f5866", profileVigilante:"#2f5866",
     },
   },
 };
@@ -126,14 +126,14 @@ const DEFAULT_SYSTEM_COLORS = {
     dark: {
       borderStrong:"#f2ede6", windowBorder:"#8f2315",
       accentLight:"#e0472f", accentDark:"#8f2315", critical:"#e8b53a", defense:"#5f8fd0",
-      profileExecutorLight:"#e0472f", profileExecutorDark:"#8f2315",
-      profileAnalystLight:"#6ba6ec", profileAnalystDark:"#24589e",
-      profileVigilanteLight:"#86b943", profileVigilanteDark:"#345818",
+      profileExecutorLight:"#e0472f", profileExecutorDark:"#aa271d",
+      profileAnalystLight:"#6ba6ec", profileAnalystDark:"#367dde",
+      profileVigilanteLight:"#86b943", profileVigilanteDark:"#4b7d20",
     },
     light: {
       borderStrong:"#1a1512", windowBorder:"#7a1e12",
       accentLight:"#a8281a", accentDark:"#7a1e12", critical:"#8f6b12", defense:"#3c76b4",
-      profileExecutorLight:"#aa271d", profileExecutorDark:"#7a1e12",
+      profileExecutorLight:"#aa271d", profileExecutorDark:"#aa271d",
       profileAnalystLight:"#24589e", profileAnalystDark:"#24589e",
       profileVigilanteLight:"#345818", profileVigilanteDark:"#345818",
     },
@@ -141,7 +141,7 @@ const DEFAULT_SYSTEM_COLORS = {
   vigilia: {
     dark: {
       borderStrong:"#d4d0c3", windowBorder:"#6c6b62",
-      accentLight:"#d4d0c3", accentDark:"#6c6b62", critical:"#8f6b12", defense:"#a6a395",
+      accentLight:"#d4d0c3", accentDark:"#6c6b62", critical:"#e8b53a", defense:"#a6a395",
       profileExecutorLight:"#d4d0c3", profileExecutorDark:"#6c6b62",
       profileAnalystLight:"#d4d0c3", profileAnalystDark:"#6c6b62",
       profileVigilanteLight:"#d4d0c3", profileVigilanteDark:"#6c6b62",
@@ -186,8 +186,15 @@ function safeColor(value, fallback) {
   return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : fallback;
 }
 export function defaultPaletteColors(mode = "moderno") {
-  const source = BUILT_IN_COLORS[mode === "vigilia" ? "vigilia" : "moderno"];
-  return { dark: { ...source.dark }, light: { ...source.light } };
+  const normalizedMode = mode === "vigilia" ? "vigilia" : "moderno";
+  const source = BUILT_IN_COLORS[normalizedMode];
+  const colors = { dark: { ...source.dark }, light: { ...source.light } };
+  // The OP2 transmission stylesheet changes only the name color in Vigília.
+  if (normalizedMode === "vigilia") {
+    colors.dark.transmissionName = "#f0c060";
+    colors.light.transmissionName = "#f0c060";
+  }
+  return colors;
 }
 function normalizeColors(value, defaults) {
   return Object.fromEntries(COLOR_FIELD_IDS.map((field) => [field, safeColor(value?.[field], defaults[field])]));
