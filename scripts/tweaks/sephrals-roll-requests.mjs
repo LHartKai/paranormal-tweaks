@@ -233,9 +233,15 @@ function resultDegree(outcome, success) {
  * are not guaranteed to survive serialization.
  */
 export function readOp2RollReadings(roll, systemResult = roll?.resultado) {
-  const directRa = Number(systemResult?.ra);
-  const directRb = Number(systemResult?.rb);
-  if (Number.isFinite(directRa) && Number.isFinite(directRb)) {
+  const rawRa = systemResult?.ra;
+  const rawRb = systemResult?.rb;
+  const directRa = Number(rawRa);
+  const directRb = Number(rawRb);
+  const hasDirectRa = rawRa !== null && rawRa !== undefined && rawRa !== ""
+    && Number.isFinite(directRa);
+  const hasDirectRb = rawRb !== null && rawRb !== undefined && rawRb !== ""
+    && Number.isFinite(directRb);
+  if (hasDirectRa && hasDirectRb) {
     return { ra: directRa, rb: directRb };
   }
 
@@ -245,8 +251,8 @@ export function readOp2RollReadings(roll, systemResult = roll?.resultado) {
   const components = roll?.options?.componentes ?? roll?.componentes ?? [];
   if (!terms.length) {
     return {
-      ra: Number.isFinite(directRa) ? directRa : null,
-      rb: Number.isFinite(directRb) ? directRb : null,
+      ra: hasDirectRa ? directRa : null,
+      rb: hasDirectRb ? directRb : null,
     };
   }
 
@@ -262,8 +268,8 @@ export function readOp2RollReadings(roll, systemResult = roll?.resultado) {
   ));
   const values = considered.map(die => die.value);
   return {
-    ra: Number.isFinite(directRa) ? directRa : (values.length ? Math.max(...values) : null),
-    rb: Number.isFinite(directRb) ? directRb : (values.length ? Math.min(...values) : null),
+    ra: hasDirectRa ? directRa : (values.length ? Math.max(...values) : null),
+    rb: hasDirectRb ? directRb : (values.length ? Math.min(...values) : null),
   };
 }
 
