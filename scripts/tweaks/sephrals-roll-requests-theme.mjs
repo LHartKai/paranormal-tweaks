@@ -251,7 +251,7 @@ body.pt-srr-op2-mode-vigilia .srr-app .srr-body {
 }
 
 :root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-app .srr-body,
-.srr-app.theme-light body.pt-srr-op2-mode-moderno .srr-body {
+body.pt-srr-op2-mode-moderno .srr-app.theme-light .srr-body {
   --srr-paper: #ece7df;
   --srr-card: #f4f0e9;
   --srr-field: #fbf8f3;
