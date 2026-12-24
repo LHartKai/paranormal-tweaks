@@ -4,6 +4,7 @@ import {
   applySephralsRollRequestsTheme,
   decorateSephralsRollRequestsCard,
   decorateSephralsRollRequestsProfiles,
+  decorateSephralsRollRequestsResultDetails,
   decorateSephralsRollRequestsWindow,
   registerSephralsRollRequestsTheme,
   resolveOp2Mode,
@@ -189,6 +190,137 @@ test("marks Roll Requests chat envelopes as OP2 and adds the native title tag", 
   assert.equal(decorateSephralsRollRequestsCard({}, unrelated), false);
 });
 
+
+function makeFakeElement(tagName = "span") {
+  const element = {
+    tagName,
+    className: "",
+    textContent: "",
+    children: [],
+    removed: false,
+    classList: {
+      add(...names) {
+        const current = new Set(element.className.split(/\\s+/).filter(Boolean));
+        names.forEach(name => current.add(name));
+        element.className = [...current].join(" ");
+      },
+    },
+    append(...nodes) {
+      for (const node of nodes) if (node) this.children.push(node);
+    },
+    remove() { this.removed = true; },
+    setAttribute() {},
+  };
+  return element;
+}
+
+function makeResultCardDom() {
+  const genericIcon = makeFakeElement("i");
+  genericIcon.className = "srr-fail";
+  const genericText = makeFakeElement("small");
+  genericText.textContent = "Failure";
+  const outcome = makeFakeElement("span");
+  outcome.className = "srr-outcome";
+  const total = makeFakeElement("strong");
+  total.className = "srr-total";
+  total.closest = (selector) => selector === ".srr-outcome" ? outcome : null;
+  const cell = {
+    children: [outcome],
+    querySelector(selector) {
+      if (selector === ".srr-total") return total;
+      if (selector === ".srr-outcome") return outcome;
+      return null;
+    },
+    querySelectorAll(selector) {
+      if (selector === ".pt-srr-op2-result-details, .pt-srr-op2-outcome") return [];
+      if (selector === ".srr-pass, .srr-fail, .srr-outcome > small") return [genericIcon, genericText];
+      return [];
+    },
+  };
+  outcome.append = (...nodes) => outcome.children.push(...nodes);
+  const row = {
+    dataset: {entryId: "entry-1"},
+    querySelector: (selector) => selector === ".srr-entry-result" ? cell : null,
+  };
+  const root = {
+    classList: {contains: (name) => ["chat-message", "srr-message"].includes(name)},
+    querySelectorAll: (selector) => selector === ".srr-entry[data-entry-id]" ? [row] : [],
+  };
+  const documentRef = {
+    createElement: makeFakeElement,
+    createTextNode: (text) => ({textContent: text, nodeType: 3}),
+  };
+  return {root, row, cell, outcome, total, genericIcon, genericText, documentRef};
+}
+
+test("adds RA/RB while suppressing ordinary success/failure for players under Master Controlled DT", () => {
+  const dom = makeResultCardDom();
+  const message = {
+    flags: {"sephrals-roll-requests": {request: {
+      entries: [{id: "entry-1"}],
+      results: {"entry-1": {
+        total: 14, ra: 6, rb: 2, success: false, degree: "failure",
+        hideOutcomeFromPlayers: true,
+      }},
+    }}},
+  };
+
+  assert.equal(decorateSephralsRollRequestsResultDetails(message, dom.root, {
+    gameRef: {user: {isGM: false}},
+    documentRef: dom.documentRef,
+  }), 1);
+  assert.equal(dom.genericIcon.removed, true);
+  assert.equal(dom.genericText.removed, true);
+  const details = dom.outcome.children.find(child => child.className === "pt-srr-op2-result-details");
+  assert.ok(details);
+  assert.deepEqual(details.children.map(child => child.textContent), ["RA 6", "RB 2"]);
+  assert.equal(dom.outcome.children.some(child => child.className?.includes("pt-srr-op2-outcome")), false);
+});
+
+test("shows critical and disaster labels even when ordinary verdict visibility is disabled", () => {
+  for (const [exceptional, expectedLabel, expectedClass] of [
+    [{critical: true, disaster: false, degree: "criticalSuccess"}, "Crítico", "pt-srr-op2-outcome--critical"],
+    [{critical: false, disaster: true, degree: "criticalFailure"}, "Desastre", "pt-srr-op2-outcome--disaster"],
+  ]) {
+    const dom = makeResultCardDom();
+    const message = {
+      flags: {"sephrals-roll-requests": {request: {
+        entries: [{id: "entry-1"}],
+        results: {"entry-1": {
+          total: 18, ra: 8, rb: 6, success: exceptional.critical,
+          hideOutcomeFromPlayers: true, ...exceptional,
+        }},
+      }}},
+    };
+    assert.equal(decorateSephralsRollRequestsResultDetails(message, dom.root, {
+      gameRef: {user: {isGM: false}},
+      documentRef: dom.documentRef,
+    }), 1);
+    assert.equal(dom.genericIcon.removed, true);
+    assert.equal(dom.genericText.removed, true);
+    const badge = dom.outcome.children.find(child => child.className?.includes(expectedClass));
+    assert.ok(badge);
+    assert.equal(badge.children[1].textContent, expectedLabel);
+    const details = dom.outcome.children.find(child => child.className === "pt-srr-op2-result-details");
+    assert.deepEqual(details.children.map(child => child.textContent), ["RA 8", "RB 6"]);
+  }
+});
+
+test("does not reveal RA/RB or exceptional outcomes when SRR does not show the total", () => {
+  const dom = makeResultCardDom();
+  dom.cell.querySelector = () => null;
+  const message = {
+    flags: {"sephrals-roll-requests": {request: {
+      entries: [{id: "entry-1"}],
+      results: {"entry-1": {total: 18, ra: 8, rb: 6, critical: true}},
+    }}},
+  };
+  assert.equal(decorateSephralsRollRequestsResultDetails(message, dom.root, {
+    gameRef: {user: {isGM: false}},
+    documentRef: dom.documentRef,
+  }), 0);
+  assert.equal(dom.outcome.children.length, 0);
+});
 
 test("colors each result row from its actor profile, including unlinked tokens", () => {
   const rows = [
