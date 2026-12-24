@@ -177,7 +177,7 @@ const DEFAULT_TRANSMISSION_COLORS = {
 for (const mode of Object.keys(EDITOR_REFERENCE_COLORS)) {
   for (const scheme of ["dark", "light"]) {
     Object.assign(
-      BUILT_IN_COLORS[mode][scheme],
+      EDITOR_REFERENCE_COLORS[mode][scheme],
       DEFAULT_SYSTEM_COLORS[mode][scheme],
       DEFAULT_TRANSMISSION_COLORS,
     );
