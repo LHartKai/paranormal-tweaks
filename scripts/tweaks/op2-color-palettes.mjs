@@ -451,16 +451,16 @@ export function buildPaletteTokensCss(preset) {
     lightSelectors + " {\n" + paletteDeclarations(normalized.colors.light) + "\n}",
 
     /* Native OP2 envelope and inner cards */
-    root + " .chat-message.op2 { background: var(--op2-chat-message-background) !important; border-color: var(--op2-chat-message-border) !important; color: var(--op2-chat-message-text) !important; }",
+    root + " .chat-message.op2 { background: var(--op2-chat-message-background) !important; border: 1px solid var(--op2-chat-message-border) !important; outline: 1px solid color-mix(in srgb, var(--op2-chat-message-border) 24%, transparent) !important; color: var(--op2-chat-message-text) !important; }",
     root + " .chat-message.op2 .message-header, " + root + " .chat-message.op2 .message-sender, " + root + " .chat-message.op2 .message-metadata, " + root + " .chat-message.op2 .flavor-text { color: var(--op2-chat-message-meta) !important; }",
     root + " .chat-message.op2 .message-content { color: var(--op2-chat-message-text) !important; }",
-    root + " .chat-message.op2 .op2-card { background-color: var(--op2-chat-card-background) !important; border-color: var(--op2-chat-card-border) !important; color: var(--op2-chat-message-text) !important; }",
+    root + " .chat-message.op2 .op2-card { background-color: var(--op2-chat-card-background) !important; border: 1px solid var(--op2-chat-card-border) !important; color: var(--op2-chat-message-text) !important; }",
 
     /* Sephral's Roll Requests outer message, inner card, result rows and buttons */
-    root + " .chat-message.op2.srr-message .srr-card { background-color: var(--op2-chat-card-background) !important; border-color: var(--op2-chat-card-border) !important; border-left-color: var(--op2-chat-card-rail) !important; color: var(--op2-chat-message-text) !important; }",
-    root + " .chat-message.op2.srr-message .srr-card .srr-entry { background-color: var(--op2-chat-row-background); border-color: var(--op2-chat-row-border); color: var(--op2-chat-row-text); }",
+    root + " .chat-message.op2.srr-message .srr-card { background-color: var(--op2-chat-card-background) !important; border: 1px solid var(--op2-chat-card-border) !important; border-left: 3px solid var(--op2-chat-card-rail) !important; color: var(--op2-chat-message-text) !important; }",
+    root + " .chat-message.op2.srr-message .srr-card .srr-entry { background-color: var(--op2-chat-row-background) !important; border: 1px solid var(--op2-chat-row-border) !important; color: var(--op2-chat-row-text) !important; }",
     root + " .chat-message.op2.srr-message .srr-card .srr-entry .srr-entry-name, " + root + " .chat-message.op2.srr-message .srr-card .srr-entry .srr-entry-meta { color: var(--op2-chat-row-text); }",
-    root + " .chat-message.op2.srr-message .srr-card button.pt-srr-op2-ghost-button, " + root + " .chat-message.op2 button.op2-botao { background: var(--op2-chat-button-background) !important; border-color: var(--op2-chat-button-border) !important; color: var(--op2-chat-button-text) !important; }",
+    root + " .chat-message.op2.srr-message .srr-card button.pt-srr-op2-ghost-button, " + root + " .chat-message.op2 button.op2-botao { background: var(--op2-chat-button-background) !important; border: 1px solid var(--op2-chat-button-border) !important; color: var(--op2-chat-button-text) !important; }",
     root + " .chat-message.op2.srr-message .srr-card button.pt-srr-op2-ghost-button:hover, " + root + " .chat-message.op2 button.op2-botao:hover:not(:disabled) { background: var(--op2-chat-button-hover-background) !important; border-color: var(--op2-chat-button-hover-background) !important; color: var(--op2-chat-button-hover-text) !important; }",
 
     root + " .op2 .op2-tag { color: var(--op2-faixa-texto) !important; }",
@@ -612,6 +612,48 @@ function editorGroups(colors) {
 }
 function presetsToObject(presets) {
   return Object.fromEntries(presets.map((preset) => [preset.id, preset]));
+}
+
+export async function deleteSavedColorPreset(id, gameRef = globalThis.game) {
+  if (typeof id !== "string" || !id) return { deleted: false, reason: "invalid-id" };
+  if (typeof gameRef?.settings?.get !== "function" || typeof gameRef?.settings?.set !== "function") {
+    throw new Error("Foundry settings API is unavailable.");
+  }
+
+  const existing = getSavedColorPresets(gameRef);
+  if (!existing.some((preset) => preset.id === id)) {
+    return { deleted: false, reason: "not-found" };
+  }
+
+  const previousSelection = getPaletteSelection(gameRef);
+  const resetSelection = previousSelection === "custom:" + id;
+  const next = existing.filter((preset) => preset.id !== id);
+
+  try {
+    if (resetSelection) {
+      await gameRef.settings.set(MODULE_ID, PALETTE_SETTING_KEY, "system");
+    }
+    await gameRef.settings.set(MODULE_ID, PRESETS_SETTING_KEY, presetsToObject(next));
+
+    const stored = gameRef.settings.get(MODULE_ID, PRESETS_SETTING_KEY);
+    if (stored && Object.prototype.hasOwnProperty.call(stored, id)) {
+      throw new Error("Foundry still returns the deleted preset after saving.");
+    }
+  } catch (error) {
+    if (resetSelection) {
+      try {
+        await gameRef.settings.set(MODULE_ID, PALETTE_SETTING_KEY, previousSelection);
+      } catch (rollbackError) {
+        console.error("[paranormal-tweaks] Could not restore palette selection after failed preset deletion.", rollbackError);
+      }
+    }
+    throw error;
+  }
+
+  refreshPaletteSettingChoices(gameRef);
+  if (resetSelection) applyOp2ColorPalette({ gameRef });
+  globalThis.Hooks?.callAll?.(PALETTE_CHANGED_HOOK, resetSelection ? "system" : previousSelection);
+  return { deleted: true, resetSelection, presets: next };
 }
 function makePresetId(existing) {
   let id;
@@ -851,20 +893,18 @@ function paletteEditorMethods(Base) {
     async _deletePreset(root) {
       if (!this._loadedPresetId) return;
       const id = this._loadedPresetId;
-      const next = getSavedColorPresets().filter((preset) => preset.id !== id);
       try {
-        await game.settings.set(MODULE_ID, PRESETS_SETTING_KEY, presetsToObject(next));
-        refreshPaletteSettingChoices();
-        if (getPaletteSelection() === "custom:" + id) {
-          await game.settings.set(MODULE_ID, PALETTE_SETTING_KEY, "system");
+        const result = await deleteSavedColorPreset(id);
+        if (!result.deleted) {
+          throw new Error("O preset selecionado não foi encontrado no armazenamento.");
         }
         this._loadedPresetId = null;
-        this._refreshPresetOptions(root.querySelector("[data-palette-load]"), next, "");
+        this._refreshPresetOptions(root.querySelector("[data-palette-load]"), result.presets, "");
         this._resetToBase(root);
-        notify("info", "Preset excluído.");
+        notify("info", "Preset excluído permanentemente.");
       } catch (error) {
-        console.error("[paranormal-tweaks] Could not delete preset.", error);
-        notify("error", "Não foi possível excluir o preset.");
+        console.error("[paranormal-tweaks] Could not delete color preset.", error);
+        notify("error", "Não foi possível excluir o preset. Consulte o Console.");
       }
     }
   };
