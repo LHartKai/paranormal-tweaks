@@ -1,0 +1,306 @@
+/**
+ * Adapter opcional entre Ordem Paranormal 2 e Sephral's Roll Requests.
+ *
+ * O Roll Requests ainda não oferece um ponto público de registro de adaptadores.
+ * A integração importa o índice de adaptadores do próprio módulo e acrescenta
+ * uma entrada ao objeto ADAPTERS exportado. Se a estrutura mudar, falha fechada.
+ */
+
+import {
+  areFeatureDependenciesActive,
+  isFeatureSettingEnabled,
+} from "./module-settings.mjs";
+
+export const SYSTEM_ID = "ordem-paranormal-2e";
+export const ROLL_REQUESTS_ID = "sephrals-roll-requests";
+export const FEATURE_ID = "sephralsRollRequests";
+
+const ATTRIBUTE_FALLBACKS = {
+  fisico: "Físico",
+  mente: "Mente",
+  emocao: "Emoção",
+};
+
+function localize(key, fallback) {
+  const translated = globalThis.game?.i18n?.localize?.(key);
+  return translated && translated !== key ? translated : fallback;
+}
+
+function humanize(key) {
+  return String(key ?? "")
+    .replace(/[._-]+/g, " ")
+    .replace(/\b\p{L}/gu, (letter) => letter.toLocaleUpperCase());
+}
+
+function currentMode() {
+  try {
+    const mode = globalThis.game?.settings?.get?.(SYSTEM_ID, "modo");
+    if (mode) return mode;
+  } catch {
+    // A ficha ainda pode estar carregando durante a preparação dos grupos.
+  }
+  return "moderno";
+}
+
+/**
+ * Build Roll Requests groups from the public OP2 config and the actors shown in
+ * its request window. NPC skills and custom aptitudes are collected per actor.
+ */
+export function buildOp2RollGroups({
+  config = globalThis.CONFIG?.OP2,
+  actors = [],
+  mode = currentMode(),
+  translate = localize,
+} = {}) {
+  const attributesConfig = config?.ATRIBUTOS ?? ATTRIBUTE_FALLBACKS;
+  const attributes = Object.keys(attributesConfig).map((key) => ({
+    key,
+    label: translate(`OP2.Atributo.${key}`, ATTRIBUTE_FALLBACKS[key] ?? humanize(key)),
+  }));
+
+  const skills = new Map();
+  const addSkill = (key, label) => {
+    const normalizedKey = String(key ?? "").trim();
+    if (!normalizedKey) return;
+    const normalizedLabel = String(label ?? "").trim() || humanize(normalizedKey);
+    if (!skills.has(normalizedKey)) skills.set(normalizedKey, normalizedLabel);
+  };
+
+  for (const [key, definition] of Object.entries(config?.PERICIAS ?? {})) {
+    if (Array.isArray(definition?.modos) && !definition.modos.includes(mode)) continue;
+    const visibleKey = definition?.rotulos?.[mode] ?? key;
+    addSkill(
+      key,
+      translate(`OP2.Pericia.${visibleKey}`, humanize(visibleKey)),
+    );
+  }
+
+  for (const aptitude of config?.APTIDOES_PADRAO ?? []) {
+    const key = `aptidao.${aptitude}`;
+    addSkill(
+      key,
+      translate(`OP2.Aptidao.${aptitude}`, `Aptidão (${humanize(aptitude)})`),
+    );
+  }
+
+  for (const actor of actors ?? []) {
+    const system = actor?.system;
+    if (!system) continue;
+
+    // The NPC sheet stores only the skills that the GM gave this NPC.
+    if (actor.type === "npc") {
+      for (const [key, skill] of Object.entries(system.pericias ?? {})) {
+        addSkill(key, skill?.rotulo || humanize(key));
+      }
+    }
+
+    for (const [key, aptitude] of Object.entries(system.aptidoes ?? {})) {
+      const aptitudeName = aptitude?.rotulo?.trim()
+        || translate(`OP2.Aptidao.${key}`, humanize(key));
+      addSkill(`aptidao.${key}`, `Aptidão (${aptitudeName})`);
+    }
+  }
+
+  const sortedSkills = [...skills.entries()]
+    .map(([key, label]) => ({ key, label }))
+    .sort((a, b) => a.label.localeCompare(b.label, globalThis.game?.i18n?.lang ?? "pt-BR"));
+
+  return [
+    {
+      type: "attribute",
+      icon: "fa-person",
+      cols: 3,
+      options: attributes,
+    },
+    {
+      type: "skill",
+      icon: "fa-star",
+      cols: 4,
+      options: sortedSkills,
+    },
+  ].filter((group) => group.options.length);
+}
+
+function resultDegree(outcome, success) {
+  if (outcome === "critico") return "criticalSuccess";
+  if (outcome === "falha-critica") return "criticalFailure";
+  if (outcome === "sucesso" || success === true) return "success";
+  if (outcome === "falha" || success === false) return "failure";
+  return null;
+}
+
+export function evaluateOp2RollMessage(message, request = {}) {
+  const roll = message?.rolls?.[0] ?? null;
+  const systemResult = roll?.resultado ?? null;
+  const outcome = systemResult?.desfecho
+    ?? message?.flags?.[SYSTEM_ID]?.desfecho
+    ?? null;
+  const total = Number(systemResult?.total ?? roll?.total);
+
+  if (!Number.isFinite(total)) {
+    return { total: null, natural: null, success: null, degree: null };
+  }
+
+  let success = typeof systemResult?.sucesso === "boolean"
+    ? systemResult.sucesso
+    : null;
+
+  // A hidden DC is deliberately omitted from the native OP2 card. Its verdict is
+  // then calculated here against the GM's request, while preserving OP2 crits.
+  if (success === null && Number.isFinite(Number(request.dc)) && request.dc !== null && request.dc !== "") {
+    success = outcome === "critico"
+      ? true
+      : outcome === "falha-critica"
+        ? false
+        : total >= Number(request.dc);
+  }
+
+  return {
+    total,
+    natural: null,
+    success,
+    degree: resultDegree(outcome, success),
+  };
+}
+
+export function createSephralsRollRequestsAdapter({
+  generic,
+  enabled = () => true,
+  getRollTest = () => globalThis.game?.op2?.rolarTeste,
+  getConfig = () => globalThis.CONFIG?.OP2,
+  getActors = () => [],
+} = {}) {
+  if (!generic || typeof generic.roll !== "function" || typeof generic.evaluate !== "function") {
+    throw new TypeError("A compatible Sephral's Roll Requests generic adapter is required.");
+  }
+
+  return {
+    id: SYSTEM_ID,
+    scheme: "d20",
+    advantage: false,
+    defaultDc: null,
+    dcName: "dt",
+    quick: ["skill:percepcao", "skill:furtividade", "attribute:mente"],
+
+    groups(actors = []) {
+      if (!enabled()) return [];
+      return buildOp2RollGroups({
+        config: getConfig(),
+        actors: actors.length ? actors : getActors(),
+      });
+    },
+
+    isCharacter(actor) {
+      // Only real player characters enter the Party / Scene / All scopes.
+      // Selected NPC tokens remain supported by their own actor data.
+      return actor?.type === "personagem";
+    },
+
+    async roll(actor, request, options = {}) {
+      if (request.type === "formula") {
+        return generic.roll(actor, request, options);
+      }
+
+      const rollTest = getRollTest();
+      if (typeof rollTest !== "function") {
+        throw new Error("The Ordem Paranormal 2 roll API is not available.");
+      }
+      if (typeof actor?.system?.resolverChave !== "function"
+        || !actor.system.resolverChave(request.key)) {
+        throw new Error(`${actor?.name ?? "Actor"} has no OP2 test "${request.key}".`);
+      }
+
+      const contest = Boolean(request.contest);
+      const hiddenDc = request.showDc === false && request.dc !== null && request.dc !== undefined;
+      const dt = Number.isFinite(Number(request.dc)) && request.dc !== null && request.dc !== ""
+        ? Number(request.dc)
+        : undefined;
+      const groups = buildOp2RollGroups({
+        config: getConfig(),
+        actors: [actor],
+      });
+      const label = request.label
+        || groups.flatMap((group) => group.options)
+          .find((option) => option.key === request.key)?.label
+        || request.key;
+
+      const roll = await rollTest(actor, {
+        chavePericia: request.key,
+        dt: hiddenDc || contest ? null : dt,
+        semDT: hiddenDc || contest,
+        oposto: contest,
+        contexto: label,
+        rapido: options.fastForward === true,
+      });
+
+      // null means the user cancelled the native OP2 test dialog.
+      return roll ?? false;
+    },
+
+    matches(message, request) {
+      if (request.type === "formula") {
+        return generic.matches?.(message, request) ?? null;
+      }
+      return message?.flags?.[SYSTEM_ID]?.tipo === "teste";
+    },
+
+    evaluate(message, request) {
+      if (request.type === "formula") {
+        return generic.evaluate(message, request);
+      }
+      return evaluateOp2RollMessage(message, request);
+    },
+  };
+}
+
+export function sephralsAdapterImportUrl(moduleRecord) {
+  const modulePath = String(moduleRecord?.path || `modules/${ROLL_REQUESTS_ID}`)
+    .replace(/\\+$/g, "");
+  const absolutePath = modulePath.startsWith("/") ? modulePath : `/${modulePath}`;
+  return `${absolutePath}/scripts/adapters/index.mjs`;
+}
+
+/**
+ * Install a defensive bridge into Roll Requests' exported adapter registry.
+ * There is no public adapter-registration API yet, so only the minimum known
+ * exports are touched. Any incompatible future version is left unmodified.
+ */
+export async function registerSephralsRollRequests({
+  importAdapterModule = (url) => import(url),
+  gameRef = globalThis.game,
+} = {}) {
+  if (gameRef?.system?.id !== SYSTEM_ID) return false;
+
+  const moduleRecord = gameRef.modules?.get?.(ROLL_REQUESTS_ID);
+  if (!moduleRecord || moduleRecord.active !== true) return false;
+  if (!areFeatureDependenciesActive(FEATURE_ID)) return false;
+  if (typeof gameRef.op2?.rolarTeste !== "function") {
+    console.warn("[paranormal-tweaks] OP2 roll API unavailable; Sephral's Roll Requests integration skipped.");
+    return false;
+  }
+
+  try {
+    const upstream = await importAdapterModule(sephralsAdapterImportUrl(moduleRecord));
+    if (!upstream?.ADAPTERS || typeof upstream.ADAPTERS !== "object"
+      || typeof upstream.generic?.roll !== "function"
+      || typeof upstream.generic?.evaluate !== "function") {
+      console.warn("[paranormal-tweaks] Sephral's Roll Requests adapter API changed; integration skipped safely.");
+      return false;
+    }
+
+    const adapter = createSephralsRollRequestsAdapter({
+      generic: upstream.generic,
+      enabled: () => isFeatureSettingEnabled(FEATURE_ID),
+      getRollTest: () => gameRef.op2?.rolarTeste,
+      getConfig: () => globalThis.CONFIG?.OP2,
+      getActors: () => gameRef.actors ?? [],
+    });
+
+    upstream.ADAPTERS[SYSTEM_ID] = adapter;
+    console.info("[paranormal-tweaks] Sephral's Roll Requests integration enabled for Ordem Paranormal 2.");
+    return true;
+  } catch (error) {
+    console.warn("[paranormal-tweaks] Could not load Sephral's Roll Requests adapter bridge; integration skipped safely.", error);
+    return false;
+  }
+}
