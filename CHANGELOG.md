@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Use a Ponto de Interesse Item's artwork as the Glimpse card image when the map note has no Glimpse image configured; keep an explicitly configured Glimpse image as the priority.
+- Make Dice So Nice, Token Action HUD Core and Glimpse integrations optional at runtime. Hide their feature controls while the corresponding module is inactive and skip their adapters without affecting the rest of Paranormal Tweaks.
+
 - Add an optional Glimpse: Map Note Preview integration that reads a POI's player-facing Descrição Básica for unlinked OP2 map markers; preserve native Journal Entry content and all OP2 reveal rules.
 - Group Token Action HUD and Glimpse under a dedicated **Integrações** settings tab while preserving the existing Token Action HUD setting key.
 
