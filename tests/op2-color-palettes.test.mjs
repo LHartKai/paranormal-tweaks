@@ -210,9 +210,9 @@ test("does not mistake Foundry's permanent chat-log theme-light class for the ac
   const custom = buildCustomPaletteCss(makePreset());
   assert.doesNotMatch(custom, /body\.pt-op2-custom-palette \.theme-light \.srr-card/);
   assert.match(custom, /body\.pt-op2-custom-palette \.chat-message\.op2/);
-  assert.match(custom, /body\.pt-op2-custom-palette \.srr-app \.srr-card \\{/);
-  assert.match(custom, /body\.pt-op2-custom-palette \.chat-message\.op2\.srr-message \.srr-card \\{ background-color: var\\(--srr-chat-card-background\\)/);
-  assert.doesNotMatch(custom, /body\.pt-op2-custom-palette \.chat-message\.op2\.srr-message \.srr-card \\{[^}]*background-image:/);
+  assert.match(custom, /body\.pt-op2-custom-palette \.srr-app \.srr-card \{/);
+  assert.match(custom, /body\.pt-op2-custom-palette \.chat-message\.op2\.srr-message \.srr-card \{ background-color: var\(--srr-chat-card-background\)/);
+  assert.doesNotMatch(custom, /body\.pt-op2-custom-palette \.chat-message\.op2\.srr-message \.srr-card \{[^}]*background-image:/);
 });
 
 test("applies the native Vigília visual class without changing the world's actual mode", () => {
