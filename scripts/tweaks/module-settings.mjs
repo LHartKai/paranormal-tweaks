@@ -19,6 +19,7 @@ export const FEATURE_SETTINGS = Object.freeze({
   masterControlledDt: "masterControlledDt",
   glimpsePoiDescription: "glimpsePoiDescription",
   sephralsRollRequests: "sephralsRollRequests",
+  sephralsRollRequestsTheme: "sephralsRollRequestsTheme",
 });
 
 export const FEATURE_CATEGORIES = Object.freeze([
@@ -85,6 +86,13 @@ export const FEATURE_CATEGORIES = Object.freeze([
         id: "sephralsRollRequests",
         name: "Integração com Sephral's Roll Requests",
         hint: "Disponibiliza Atributos, Perícias e Aptidões do OP2 na janela de solicitações e executa cada rolagem pela API nativa do sistema, preservando o diálogo, Pavor, condições e dados especiais.",
+        default: true,
+        requires: ["sephrals-roll-requests"],
+      },
+      {
+        id: "sephralsRollRequestsTheme",
+        name: "Tema adaptativo OP2 para Sephral's Roll Requests",
+        hint: "Aplica automaticamente o tema do modo Moderno ou Vigília à janela e aos cards do Roll Requests. Acompanha a configuração de modo do mundo.",
         default: true,
         requires: ["sephrals-roll-requests"],
       },
