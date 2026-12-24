@@ -608,25 +608,6 @@ function paletteEditorMethods(Base) {
       this._updatePreview(root);
     }
 
-    // Always force a first render. SettingsConfig implementations have differed
-    // between V13 and V14 in how they pass render options to submenu applications.
-    render(_force, options = {}) {
-      try {
-        const rendered = super.render(true, { ...(options ?? {}), focus: true });
-        if (rendered && typeof rendered.then === "function") {
-          rendered.catch((error) => {
-            console.error("[paranormal-tweaks] Could not render the OP2 palette editor.", error);
-            notify("error", "Não foi possível abrir o editor de cores. Consulte o Console.");
-          });
-        }
-        return rendered;
-      } catch (error) {
-        console.error("[paranormal-tweaks] Could not render the OP2 palette editor.", error);
-        notify("error", "Não foi possível abrir o editor de cores. Consulte o Console.");
-        throw error;
-      }
-    }
-
     _collectDraft(root) {
       const colors = { dark: {}, light: {} };
       const base = root.querySelector("[data-palette-base]")?.value === "vigilia" ? "vigilia" : "moderno";
@@ -759,86 +740,81 @@ function paletteEditorMethods(Base) {
   };
 }
 
+let ActivePaletteEditorDialog = null;
+
 function createPaletteEditorApplication() {
   if (PaletteEditorApplication) return PaletteEditorApplication;
 
-  const generation = Number(
-    globalThis.game?.release?.generation
-      ?? String(globalThis.game?.version ?? "13").split(".")[0],
-  ) || 13;
-  const api = globalThis.foundry?.applications?.api;
+  const ApplicationV2 = globalThis.foundry?.applications?.api?.ApplicationV2;
+  if (typeof ApplicationV2 !== "function") {
+    throw new Error("[paranormal-tweaks] Foundry ApplicationV2 API is unavailable.");
+  }
 
-  if (generation >= 14 && api?.ApplicationV2 && api?.HandlebarsApplicationMixin) {
-    const Base = paletteEditorMethods(api.HandlebarsApplicationMixin(api.ApplicationV2));
-    PaletteEditorApplication = class extends Base {
-      static DEFAULT_OPTIONS = {
-        id: "paranormal-tweaks-op2-palette-editor",
-        classes: ["paranormal-tweaks", "paranormal-tweaks-op2-palette-editor"],
+  // The settings submenu only acts as a launcher. The editor itself is opened
+  // with DialogV2 directly, avoiding the SettingsConfig submenu render path that
+  // was compiling the template without displaying a window for this application.
+  const Base = paletteEditorMethods(ApplicationV2);
+  PaletteEditorApplication = class extends Base {
+    static DEFAULT_OPTIONS = {
+      id: "paranormal-tweaks-op2-palette-editor-launcher",
+      classes: ["paranormal-tweaks", "paranormal-tweaks-op2-palette-editor-launcher"],
+      window: { title: "Editor de paleta OP2" },
+    };
+
+    render(_options = {}, _legacyOptions = {}) {
+      if (ActivePaletteEditorDialog?.rendered) {
+        ActivePaletteEditorDialog.bringToFront?.();
+        return Promise.resolve(ActivePaletteEditorDialog);
+      }
+      const opening = this._openPaletteDialog();
+      opening.catch((error) => {
+        console.error("[paranormal-tweaks] Could not open the OP2 palette editor dialog.", error);
+        notify("error", "Não foi possível abrir o editor de cores. Consulte o Console.");
+      });
+      return opening;
+    }
+
+    async _openPaletteDialog() {
+      const DialogV2 = globalThis.foundry?.applications?.api?.DialogV2;
+      const renderTemplate = globalThis.foundry?.applications?.handlebars?.renderTemplate
+        ?? globalThis.renderTemplate;
+      if (typeof DialogV2 !== "function") {
+        throw new Error("Foundry DialogV2 API is unavailable.");
+      }
+      if (typeof renderTemplate !== "function") {
+        throw new Error("Foundry Handlebars renderTemplate API is unavailable.");
+      }
+
+      const context = this._preparePaletteEditorContext();
+      const content = await renderTemplate(
+        "modules/" + MODULE_ID + "/templates/op2-palette-editor.hbs",
+        context,
+      );
+      const dialog = new DialogV2({
         window: {
           title: "Personalizar paleta de cores do sistema",
           icon: "fa-solid fa-palette",
           resizable: true,
-          contentClasses: ["pt-op2-palette-editor-window"],
         },
         position: { width: 820, height: 760 },
-      };
+        content,
+        buttons: [],
+        modal: false,
+      });
 
-      static PARTS = {
-        body: {
-          template: "modules/" + MODULE_ID + "/templates/op2-palette-editor.hbs",
-          scrollable: [".pt-op2-palette-editor__colors"],
-        },
-      };
+      ActivePaletteEditorDialog = dialog;
+      dialog.addEventListener?.("close", () => {
+        if (ActivePaletteEditorDialog === dialog) ActivePaletteEditorDialog = null;
+      });
+      await dialog.render({ force: true });
 
-      async _prepareContext() {
-        return this._preparePaletteEditorContext();
-      }
-
-      async _onRender(context, options) {
-        await super._onRender(context, options);
-        this._activatePaletteEditorListeners(this.element);
-      }
-    };
-    return PaletteEditorApplication;
-  }
-
-  const FormApplication = globalThis.foundry?.appv1?.api?.FormApplication
-    ?? globalThis.FormApplication;
-  if (typeof FormApplication !== "function") {
-    throw new Error("[paranormal-tweaks] Foundry settings submenu API is unavailable.");
-  }
-
-  const Base = paletteEditorMethods(FormApplication);
-  PaletteEditorApplication = class extends Base {
-    static get defaultOptions() {
-      const parent = super.defaultOptions ?? {};
-      return {
-        ...parent,
-        id: "paranormal-tweaks-op2-palette-editor",
-        classes: [...(parent.classes ?? []), "paranormal-tweaks", "paranormal-tweaks-op2-palette-editor"],
-        template: "modules/" + MODULE_ID + "/templates/op2-palette-editor.hbs",
-        title: "Personalizar paleta de cores do sistema",
-        width: 820,
-        height: 760,
-        resizable: true,
-        closeOnSubmit: false,
-      };
-    }
-
-    async getData(_options = {}) {
-      return this._preparePaletteEditorContext();
-    }
-
-    activateListeners(html) {
-      super.activateListeners(html);
-      const root = html?.jquery ? html[0] : html?.[0] ?? html ?? this.element;
+      const root = dialog.element?.querySelector?.(".pt-op2-palette-editor")
+        ?? dialog.element;
       this._activatePaletteEditorListeners(root);
-    }
-
-    async _updateObject(_event, _formData) {
-      // The editor persists explicitly through its Save buttons.
+      return dialog;
     }
   };
+
   return PaletteEditorApplication;
 }
 
