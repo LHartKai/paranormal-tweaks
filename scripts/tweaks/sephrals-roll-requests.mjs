@@ -8,12 +8,15 @@
 
 import {
   areFeatureDependenciesActive,
+  isFeatureEnabled,
   isFeatureSettingEnabled,
 } from "./module-settings.mjs";
+import { isManualDtMessage } from "./master-controlled-dt.mjs";
 
 export const SYSTEM_ID = "ordem-paranormal-2e";
 export const ROLL_REQUESTS_ID = "sephrals-roll-requests";
 export const FEATURE_ID = "sephralsRollRequests";
+export const MASTER_CONTROLLED_DT_FEATURE_ID = "masterControlledDt";
 
 const ATTRIBUTE_FALLBACKS = {
   fisico: "Físico",
@@ -33,6 +36,79 @@ function humanize(key) {
   return String(key ?? "")
     .replace(/[._-]+/g, " ")
     .replace(/\b\p{L}/gu, (letter) => letter.toLocaleUpperCase());
+}
+
+function hasExplicitRequestDt(value) {
+  return value !== null && value !== undefined && value !== ""
+    && Number.isFinite(Number(value));
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character]);
+}
+
+/**
+ * A fixed DT in a Roll Requests card is an action-owned threshold, not a
+ * player-entered manual DT. Keep the value on the GM's request, but hide it
+ * from players through Roll Requests' own viewFor(showDc=false) contract.
+ *
+ * The fallback ChatMessage content must also be scrubbed: SRR renders its own
+ * card from flags later, but the plain message content can be read without it.
+ */
+export function applyMasterControlledDtToSephralsRequest(message, data, {
+  enabled = false,
+  isGM = false,
+} = {}) {
+  if (enabled !== true || isGM !== true) return false;
+
+  const flags = {
+    ...(data?.flags ?? {}),
+    ...(message?.flags ?? {}),
+  };
+  const srrFlags = flags[ROLL_REQUESTS_ID];
+  const request = srrFlags?.request;
+  if (request?.system !== SYSTEM_ID || !hasExplicitRequestDt(request.dc)) return false;
+
+  const protectedRequest = { ...request, showDc: false };
+  const nextFlags = {
+    ...flags,
+    [ROLL_REQUESTS_ID]: {
+      ...srrFlags,
+      request: protectedRequest,
+    },
+  };
+  const title = escapeHtml(request.title || request.label || request.key || "Solicitação de rolagem");
+  const safeContent = `<p><strong>${title}</strong></p>`;
+
+  message?.updateSource?.({ flags: nextFlags, content: safeContent });
+  if (data && typeof data === "object") {
+    data.flags = nextFlags;
+    data.content = safeContent;
+  }
+  return true;
+}
+
+export function registerMasterControlledDtForSephralsRequests({
+  hooks = globalThis.Hooks,
+  gameRef = globalThis.game,
+  isEnabled = () => isFeatureEnabled(MASTER_CONTROLLED_DT_FEATURE_ID),
+} = {}) {
+  if (gameRef?.system?.id !== SYSTEM_ID || typeof hooks?.on !== "function") return false;
+
+  hooks.on("preCreateChatMessage", (message, data, _options, userId) => {
+    if (userId && userId !== gameRef.user?.id) return;
+    applyMasterControlledDtToSephralsRequest(message, data, {
+      enabled: isEnabled(),
+      isGM: gameRef.user?.isGM === true,
+    });
+  });
+  return true;
 }
 
 function currentMode() {
@@ -150,7 +226,10 @@ function resultDegree(outcome, success) {
   return null;
 }
 
-export function evaluateOp2RollMessage(message, request = {}) {
+export function evaluateOp2RollMessage(message, request = {}, {
+  masterControlledDt = false,
+  manualDt = isManualDtMessage(message),
+} = {}) {
   const roll = message?.rolls?.[0] ?? null;
   const systemResult = roll?.resultado ?? null;
   const outcome = systemResult?.desfecho
@@ -162,8 +241,7 @@ export function evaluateOp2RollMessage(message, request = {}) {
     return { total: null, natural: null, success: null, degree: null };
   }
 
-  const hasRequestDc = request.dc !== null && request.dc !== undefined
-    && request.dc !== "" && Number.isFinite(Number(request.dc));
+  const hasRequestDc = hasExplicitRequestDt(request.dc);
   let success = null;
 
   // The request card must judge against the GM's requested DT even if a player
@@ -174,6 +252,12 @@ export function evaluateOp2RollMessage(message, request = {}) {
       : outcome === "falha-critica"
         ? false
         : total >= Number(request.dc);
+  } else if (masterControlledDt && !manualDt) {
+    // The world default is intentionally null while Master Controlled DT is on.
+    // Do not let a result that bypassed that default read leak an ordinary
+    // success/failure into the shared Roll Requests card. Critical outcomes
+    // remain identifiable by the native OP2 card.
+    success = null;
   } else if (typeof systemResult?.sucesso === "boolean") {
     success = systemResult.sucesso;
   }
@@ -192,6 +276,7 @@ export function createSephralsRollRequestsAdapter({
   getRollTest = () => globalThis.game?.op2?.rolarTeste,
   getConfig = () => globalThis.CONFIG?.OP2,
   getActors = () => [],
+  isMasterControlledDtEnabled = () => false,
 } = {}) {
   if (!generic || typeof generic.roll !== "function" || typeof generic.evaluate !== "function") {
     throw new TypeError("A compatible Sephral's Roll Requests generic adapter is required.");
@@ -233,10 +318,16 @@ export function createSephralsRollRequestsAdapter({
       }
 
       const contest = Boolean(request.contest);
-      const hiddenDc = request.showDc === false && request.dc !== null && request.dc !== undefined;
-      const dt = Number.isFinite(Number(request.dc)) && request.dc !== null && request.dc !== ""
-        ? Number(request.dc)
-        : undefined;
+      const hasRequestDc = hasExplicitRequestDt(request.dc);
+      const masterControlledDt = isMasterControlledDtEnabled() === true;
+      const hiddenDc = request.showDc === false && hasRequestDc;
+      const dt = hasRequestDc ? Number(request.dc) : undefined;
+
+      // Master Controlled DT owns the secrecy of explicit/action-owned values.
+      // Keep the actual DT on OP2Roll so the system still calculates criticals
+      // and disasters; its own hooks hide the DT and ordinary verdict from players.
+      // Without the feature, retain SRR's existing semDT behavior for hidden DCs.
+      const useSystemHiddenDt = hiddenDc && !masterControlledDt;
       const groups = buildOp2RollGroups({
         config: getConfig(),
         actors: [actor],
@@ -248,8 +339,8 @@ export function createSephralsRollRequestsAdapter({
 
       const roll = await rollTest(actor, {
         chavePericia: request.key,
-        dt: hiddenDc || contest ? null : dt,
-        semDT: hiddenDc || contest,
+        dt: contest || useSystemHiddenDt ? null : dt,
+        semDT: contest || useSystemHiddenDt,
         oposto: contest,
         contexto: label,
         rapido: options.fastForward === true,
@@ -279,7 +370,10 @@ export function createSephralsRollRequestsAdapter({
       if (request.type === "formula") {
         return generic.evaluate(message, request);
       }
-      return evaluateOp2RollMessage(message, request);
+      return evaluateOp2RollMessage(message, request, {
+        masterControlledDt: isMasterControlledDtEnabled() === true,
+        manualDt: isManualDtMessage(message),
+      });
     },
   };
 }
@@ -299,6 +393,8 @@ export function sephralsAdapterImportUrl(moduleRecord) {
 export async function registerSephralsRollRequests({
   importAdapterModule = (url) => import(url),
   gameRef = globalThis.game,
+  hooks = globalThis.Hooks,
+  isMasterControlledDtEnabled = () => isFeatureEnabled(MASTER_CONTROLLED_DT_FEATURE_ID),
 } = {}) {
   if (gameRef?.system?.id !== SYSTEM_ID) return false;
 
@@ -325,9 +421,15 @@ export async function registerSephralsRollRequests({
       getRollTest: () => gameRef.op2?.rolarTeste,
       getConfig: () => globalThis.CONFIG?.OP2,
       getActors: () => gameRef.actors ?? [],
+      isMasterControlledDtEnabled,
     });
 
     upstream.ADAPTERS[SYSTEM_ID] = adapter;
+    registerMasterControlledDtForSephralsRequests({
+      hooks,
+      gameRef,
+      isEnabled: isMasterControlledDtEnabled,
+    });
     console.info("[paranormal-tweaks] Sephral's Roll Requests integration enabled for Ordem Paranormal 2.");
     return true;
   } catch (error) {
