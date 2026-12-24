@@ -73,17 +73,67 @@
       </section>
     {{/each}}
   </div>
-  <div class="pt-op2-palette-editor__preview" data-palette-preview>
-    <div class="pt-op2-palette-editor__preview-card">
-      <strong>Prévia da paleta</strong>
-      <span class="pt-op2-palette-editor__preview-muted">Texto secundário e superfície</span>
+  <section class="pt-op2-palette-editor__preview" data-palette-preview aria-label="Prévia completa da paleta">
+    <div class="pt-op2-palette-editor__preview-heading">
+      <strong>Prévia do chat</strong>
+      <span>Mensagem OP2 e Roll Requests</span>
     </div>
-    <span class="pt-op2-palette-editor__preview-pill">Ação principal</span>
-    <span class="pt-op2-palette-editor__preview-status">
+    <div class="pt-op2-palette-editor__preview-grid">
+      <article class="pt-op2-palette-editor__preview-message">
+        <header class="pt-op2-palette-editor__preview-message-meta">
+          <strong>Sorcha Roth</strong>
+          <span>Agora · Mensagem OP2</span>
+        </header>
+        <div class="pt-op2-palette-editor__preview-card">
+          <div class="pt-op2-palette-editor__preview-card-head">
+            <strong>PERSEGUIÇÃO</strong>
+            <span>DT 10</span>
+          </div>
+          <div class="pt-op2-palette-editor__preview-dice">
+            <span>4</span><span>6</span><b>= 10</b>
+          </div>
+          <div class="pt-op2-palette-editor__preview-outcome is-success">✓ SUCESSO</div>
+          <div class="pt-op2-palette-editor__preview-details">
+            <span>RA <b>8</b></span><span>RB <b>2</b></span>
+          </div>
+          <div class="pt-op2-palette-editor__preview-actions">
+            <button type="button">DANO RA (8)</button>
+            <button type="button">DANO RB (2)</button>
+          </div>
+        </div>
+      </article>
+      <article class="pt-op2-palette-editor__preview-message pt-op2-palette-editor__preview-message--srr">
+        <header class="pt-op2-palette-editor__preview-message-meta">
+          <strong>Gamemaster</strong>
+          <span>Roll Requests</span>
+        </header>
+        <div class="pt-op2-palette-editor__preview-card">
+          <div class="pt-op2-palette-editor__preview-card-head">
+            <strong>RESULTADOS</strong>
+            <span>3 personagens</span>
+          </div>
+          <div class="pt-op2-palette-editor__preview-entry">
+            <span class="is-executor">E</span><span>Executor</span><b>10</b><em>RA 8 · RB 2</em>
+          </div>
+          <div class="pt-op2-palette-editor__preview-entry">
+            <span class="is-analyst">A</span><span>Analista</span><b>8</b><em>RA 6 · RB 2</em>
+          </div>
+          <div class="pt-op2-palette-editor__preview-entry">
+            <span class="is-vigilante">V</span><span>Vigilante</span><b>6</b><em>RA 4 · RB 2</em>
+          </div>
+          <div class="pt-op2-palette-editor__preview-actions">
+            <button type="button">ROLAR</button><button type="button">REPETIR</button>
+          </div>
+        </div>
+      </article>
+    </div>
+    <div class="pt-op2-palette-editor__preview-status">
       <span class="is-success">Sucesso</span>
+      <span class="is-critical">Crítico</span>
       <span class="is-danger">Falha</span>
-    </span>
-  </div>
+      <span class="is-muted">Metadados</span>
+    </div>
+  </section>
   <p class="pt-op2-palette-editor__note">
     As cores são aplicadas aos elementos do sistema Ordem Paranormal 2 — fichas, janelas, diálogos, chat e transmissão/OBS — e à integração do Roll Requests. O modo real, as regras e as perícias não são alterados.
   </p>
