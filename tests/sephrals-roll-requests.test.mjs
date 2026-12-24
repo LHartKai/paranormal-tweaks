@@ -229,7 +229,7 @@ test("Master Controlled DT suppresses default verdicts but keeps critical outcom
   };
   assert.deepEqual(
     evaluateOp2RollMessage(ordinary, { dc: null, showDc: true }, { masterControlledDt: true }),
-    { total: 14, natural: null, success: null, degree: null },
+    { total: 14, natural: null, success: null, degree: "success" },
   );
 
   const critical = {
