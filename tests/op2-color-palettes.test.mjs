@@ -8,6 +8,7 @@ import {
   PALETTE_COLOR_GROUPS,
   defaultPaletteColors,
   getPaletteChoices,
+  getPalettePreviewForGroup,
   getPaletteSelection,
   getSavedColorPresets,
   applyOp2ColorPalette,
@@ -375,6 +376,7 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
     assert.equal(dialog.rendered, true);
     assert.deepEqual(dialog.renderArguments, { force: true });
     assert.equal(dialog.options.window.title, "Personalizar paleta de cores do sistema");
+    assert.ok(dialog.options.classes.includes("pt-op2-palette-editor-dialog"));
     assert.equal(dialog.options.position.width, 829);
     assert.equal(dialog.options.position.height, 691);
     assert.deepEqual(dialog.options.buttons, [{
@@ -524,15 +526,40 @@ test("reports when a preset does not exist instead of claiming it was deleted", 
   assert.deepEqual(result, { deleted: false, reason: "not-found" });
 });
 
-test("offers selectable chat, roll, sheet, window and transmission previews", async () => {
+test("automatically maps each palette category to its matching appearance preview", async () => {
+  assert.deepEqual({
+    surfaces: getPalettePreviewForGroup("surfaces"),
+    sheet: getPalettePreviewForGroup("sheet"),
+    rollGroups: getPalettePreviewForGroup("rollGroups"),
+    attributes: getPalettePreviewForGroup("attributes"),
+    semantic: getPalettePreviewForGroup("semantic"),
+    chat: getPalettePreviewForGroup("chat"),
+    profiles: getPalettePreviewForGroup("profiles"),
+    transmission: getPalettePreviewForGroup("transmission"),
+  }, {
+    surfaces: "window",
+    sheet: "sheet",
+    rollGroups: "roll",
+    attributes: "sheet",
+    semantic: "roll",
+    chat: "chat",
+    profiles: "sheet",
+    transmission: "transmission",
+  });
+  assert.equal(getPalettePreviewForGroup("unknown"), "chat");
+});
+
+test("offers category-driven appearance previews without an independent preview selector", async () => {
   const template = await readFile(
     new URL("../templates/op2-palette-editor.hbs", import.meta.url),
     "utf8",
   );
   for (const preview of ["chat", "roll", "sheet", "window", "transmission"]) {
     assert.ok(template.includes('data-palette-preview-panel="' + preview + '"'), "missing " + preview + " preview");
-    assert.ok(template.includes('option value="' + preview + '"'), "missing " + preview + " preview option");
   }
+  assert.ok(template.includes("data-preview-title"));
+  assert.ok(template.includes("data-preview-description"));
+  assert.doesNotMatch(template, /data-preview-type|<span>Visualizar<\/span>/);
   for (const fragment of [
     "Agora · Mensagem OP2",
     "Roll Requests",
@@ -620,6 +647,7 @@ test("palette editor uses functional category tabs, scheme selector and preview 
   assert.ok(groupIds.includes("rollGroups"));
   assert.ok(groupIds.includes("semantic"));
   assert.ok(template.includes('select data-palette-scheme'));
-  assert.ok(template.includes('select data-preview-type'));
+  assert.ok(template.includes("data-preview-title"));
+  assert.doesNotMatch(template, /data-preview-type/);
   assert.doesNotMatch(template, /data-palette-tab="dark"|data-palette-tab="light"/);
 });
