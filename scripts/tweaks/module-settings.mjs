@@ -18,14 +18,23 @@ export const FEATURE_SETTINGS = Object.freeze({
   tokenActionHud: "enableTokenActionHud",
   masterControlledDt: "masterControlledDt",
   glimpsePoiDescription: "glimpsePoiDescription",
+  sephralsRollRequests: "sephralsRollRequests",
+  sephralsRollRequestsTheme: "sephralsRollRequestsTheme",
+  unifiedChatAesthetics: "unifiedChatAesthetics",
 });
 
 export const FEATURE_CATEGORIES = Object.freeze([
   {
     id: "visual",
     label: "Efeitos Visuais",
-    description: "Ajustes de animação e apresentação visual das rolagens.",
+    description: "Ajustes de animação, apresentação das rolagens e identidade visual do chat.",
     features: [
+      {
+        id: "unifiedChatAesthetics",
+        name: "Unificação estética do chat",
+        hint: "Aplica a estética do modo OP2 ativo (Moderno ou Vigília) ao envelope de todas as mensagens do chat, incluindo cards de outros módulos. O conteúdo interno dos cards continua sob controle de cada módulo.",
+        default: true,
+      },
       {
         id: "blindFallTableRolls",
         name: "Blind Roll com Ghost Dice",
@@ -79,6 +88,20 @@ export const FEATURE_CATEGORIES = Object.freeze([
         hint: "Usa a Descrição Básica do Ponto de Interesse como texto do cartão Glimpse quando o marcador do OP2 não tem Journal Entry selecionado. Não altera notas vinculadas a diários.",
         default: true,
         requires: ["glimpse-map-notes"],
+      },
+      {
+        id: "sephralsRollRequests",
+        name: "Integração com Sephral's Roll Requests",
+        hint: "Disponibiliza Atributos, Perícias e Aptidões do OP2 na janela de solicitações e executa cada rolagem pela API nativa do sistema, preservando o diálogo, Pavor, condições e dados especiais.",
+        default: true,
+        requires: ["sephrals-roll-requests"],
+      },
+      {
+        id: "sephralsRollRequestsTheme",
+        name: "Tema adaptativo OP2 para Sephral's Roll Requests",
+        hint: "Aplica automaticamente o tema do modo Moderno ou Vigília à janela e aos cards do Roll Requests. Acompanha a configuração de modo do mundo.",
+        default: true,
+        requires: ["sephrals-roll-requests"],
       },
     ],
   },
@@ -191,6 +214,7 @@ export function featureSettingsContext(activeTab = "visual") {
               "dice-so-nice": "Dice So Nice",
               "token-action-hud-core": "Token Action HUD Core",
               "glimpse-map-notes": "Glimpse: Map Note Preview",
+              "sephrals-roll-requests": "Sephral's Roll Requests",
             };
             const labels = inactiveDependencies.map((moduleId) => names[moduleId] ?? moduleId);
             display.hint += " Para usar esta integração, ative: " + labels.join(", ") + ".";

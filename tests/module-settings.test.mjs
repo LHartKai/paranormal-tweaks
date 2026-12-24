@@ -16,7 +16,7 @@ const MODULE_ID = "paranormal-tweaks";
 
 function installFoundryMocks({
   settingsValues = {},
-  activeModules = ["dice-so-nice", "token-action-hud-core", "glimpse-map-notes"],
+  activeModules = ["dice-so-nice", "token-action-hud-core", "glimpse-map-notes", "sephrals-roll-requests"],
   inactiveModules = [],
 } = {}) {
   const registered = new Map();
@@ -82,11 +82,15 @@ test("optional integration settings stay hidden when the module is not installed
   try {
     assert.equal(isFeatureAvailable("tokenActionHud"), false);
     assert.equal(isFeatureAvailable("glimpsePoiDescription"), false);
+    assert.equal(isFeatureAvailable("sephralsRollRequests"), false);
+    assert.equal(isFeatureAvailable("sephralsRollRequestsTheme"), false);
     assert.equal(isFeatureAvailable("blindFallTableRolls"), true);
     assert.equal(isFeatureAvailable("readinessVisualClarity"), true);
     assert.equal(isFeatureAvailable("hideoutDiceFix"), false);
     assert.equal(isFeatureEnabled("tokenActionHud"), false);
     assert.equal(isFeatureEnabled("glimpsePoiDescription"), false);
+    assert.equal(isFeatureEnabled("sephralsRollRequests"), false);
+    assert.equal(isFeatureEnabled("sephralsRollRequestsTheme"), false);
     assert.equal(isFeatureEnabled("blindFallTableRolls"), true);
 
     const context = featureSettingsContext("integrations");
@@ -104,19 +108,35 @@ test("optional integration settings stay hidden when the module is not installed
 test("installed-but-inactive optional modules expose settings without activating the integration", () => {
   const mock = installFoundryMocks({
     activeModules: [],
-    inactiveModules: ["glimpse-map-notes"],
+    inactiveModules: ["glimpse-map-notes", "sephrals-roll-requests"],
   });
   try {
     assert.equal(isFeatureAvailable("glimpsePoiDescription"), true);
     assert.equal(areFeatureDependenciesActive("glimpsePoiDescription"), false);
     assert.equal(isFeatureEnabled("glimpsePoiDescription"), false);
     assert.equal(isFeatureSettingEnabled("glimpsePoiDescription"), true);
+    assert.equal(isFeatureAvailable("sephralsRollRequests"), true);
+    assert.equal(areFeatureDependenciesActive("sephralsRollRequests"), false);
+    assert.equal(isFeatureEnabled("sephralsRollRequests"), false);
+    assert.equal(isFeatureSettingEnabled("sephralsRollRequests"), true);
+    assert.equal(isFeatureAvailable("sephralsRollRequestsTheme"), true);
+    assert.equal(areFeatureDependenciesActive("sephralsRollRequestsTheme"), false);
+    assert.equal(isFeatureEnabled("sephralsRollRequestsTheme"), false);
+    assert.equal(isFeatureSettingEnabled("sephralsRollRequestsTheme"), true);
 
     const context = featureSettingsContext("integrations");
     const integrations = context.categories.find((category) => category.id === "integrations");
-    assert.deepEqual(integrations.features.map((feature) => feature.id), ["glimpsePoiDescription"]);
+    assert.deepEqual(integrations.features.map((feature) => feature.id), ["glimpsePoiDescription", "sephralsRollRequests", "sephralsRollRequestsTheme"]);
     assert.equal(integrations.features[0].enabled, true, "keep the saved switch selected while Glimpse is inactive");
     assert.match(integrations.features[0].hint, /ative: Glimpse: Map Note Preview/);
+    const rollRequests = integrations.features.find((feature) => feature.id === "sephralsRollRequests");
+    assert.ok(rollRequests);
+    assert.equal(rollRequests.enabled, true);
+    assert.match(rollRequests.hint, /ative: Sephral's Roll Requests/);
+    const rollTheme = integrations.features.find((feature) => feature.id === "sephralsRollRequestsTheme");
+    assert.ok(rollTheme);
+    assert.equal(rollTheme.enabled, true);
+    assert.match(rollTheme.hint, /modo Moderno ou Vigília/);
   } finally {
     mock.restore();
   }
@@ -126,6 +146,7 @@ test("each optional integration becomes available independently when its own mod
   const mock = installFoundryMocks({ activeModules: ["glimpse-map-notes"] });
   try {
     assert.equal(isFeatureAvailable("glimpsePoiDescription"), true);
+    assert.equal(isFeatureAvailable("sephralsRollRequestsTheme"), false);
     assert.equal(isFeatureAvailable("tokenActionHud"), false);
     assert.equal(isFeatureAvailable("deferredCriticalSounds"), false);
     const context = featureSettingsContext("integrations");
@@ -152,6 +173,10 @@ test("registers every feature as an individual world setting hidden from the def
         assert.equal(setting.default, feature.default);
       }
     }
+
+    const unifiedChat = mock.registered.get(MODULE_ID + ".unifiedChatAesthetics");
+    assert.ok(unifiedChat);
+    assert.equal(unifiedChat.default, true, "chat unification is enabled for new worlds by default");
 
     const menu = mock.menus.get(MODULE_ID + ".featureSettings");
     assert.ok(menu);
@@ -197,6 +222,9 @@ test("feature lookup preserves existing defaults and respects each explicit worl
       enableTokenActionHud: false,
       masterControlledDt: true,
       glimpsePoiDescription: false,
+      sephralsRollRequests: false,
+      sephralsRollRequestsTheme: false,
+      unifiedChatAesthetics: false,
     },
   });
   try {
@@ -211,6 +239,9 @@ test("feature lookup preserves existing defaults and respects each explicit worl
     assert.equal(isFeatureEnabled("tokenActionHud"), false);
     assert.equal(isFeatureEnabled("masterControlledDt"), true);
     assert.equal(isFeatureEnabled("glimpsePoiDescription"), false);
+    assert.equal(isFeatureEnabled("sephralsRollRequests"), false);
+    assert.equal(isFeatureEnabled("sephralsRollRequestsTheme"), false);
+    assert.equal(isFeatureEnabled("unifiedChatAesthetics"), false);
     assert.equal(isFeatureEnabled("unknownFeature"), true);
   } finally {
     mock.restore();
@@ -227,6 +258,11 @@ test("the settings context exposes the selected tab and current toggle states", 
       context.categories.find((category) => category.id === "audio").features[0].enabled,
       false,
     );
+    const visual = context.categories.find((category) => category.id === "visual");
+    const unified = visual.features.find((feature) => feature.id === "unifiedChatAesthetics");
+    assert.ok(unified);
+    assert.equal(unified.enabled, true);
+    assert.match(unified.hint, /todas as mensagens do chat/);
   } finally {
     mock.restore();
   }

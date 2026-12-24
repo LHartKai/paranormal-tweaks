@@ -48,7 +48,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
   globalThis.ui = { notifications: { info() {}, error() {} } };
   globalThis.game = {
     system: { id: SYSTEM_ID },
-    modules: { get: (id) => (["dice-so-nice", "token-action-hud-core", "glimpse-map-notes"].includes(id) ? { active: true, version: "6.4.5" } : undefined) },
+    modules: { get: (id) => (["dice-so-nice", "token-action-hud-core", "glimpse-map-notes", "sephrals-roll-requests"].includes(id) ? { active: true, version: "6.4.5" } : undefined) },
     settings: {
       register: (moduleId, key, config) => {
         registeredSettings.set(moduleId + "." + key, config);
@@ -78,7 +78,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
   try {
     await import(`../scripts/main.js?hook-test=${Date.now()}`);
     for (const callback of onceHooks.get("init") ?? []) callback();
-    for (const callback of onceHooks.get("ready") ?? []) callback();
+    for (const callback of onceHooks.get("ready") ?? []) await callback();
 
     assert.equal(registeredSettings.has("paranormal-tweaks.masterControlledDt"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.enableTokenActionHud"), true);
@@ -86,6 +86,16 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(registeredSettings.has("paranormal-tweaks.readinessVisualClarity"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.resourceValueAdjustment"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.glimpsePoiDescription"), true);
+    assert.equal(registeredSettings.has("paranormal-tweaks.sephralsRollRequests"), true);
+    assert.equal(registeredSettings.has("paranormal-tweaks.sephralsRollRequestsTheme"), true);
+    assert.equal(registeredSettings.has("paranormal-tweaks.unifiedChatAesthetics"), true);
+    assert.equal(eventHooks.has("getSceneControlButtons"), true);
+    assert.ok((eventHooks.get("renderChatMessageHTML") ?? []).length >= 3,
+      "SRR decoration, chat ordering, and unified chat aesthetics register on the supported chat hook");
+    assert.equal(typeof eventHooks.get("getActorContextOptions")?.[0], "function");
+    assert.equal(typeof eventHooks.get("renderTokenHUD")?.at(-1), "function");
+    assert.equal(typeof eventHooks.get("createChatMessage")?.at(-1), "function");
+    assert.equal(typeof eventHooks.get("renderChatLog")?.at(-1), "function");
     assert.equal(mockRollClass.prototype[Symbol.for("paranormal-tweaks.readiness-visual-clarity")], true);
     assert.equal(mockRollClass[Symbol.for("paranormal-tweaks.op2-attribute-roll-card-label")], true);
     assert.equal(registeredSettings.has("paranormal-tweaks.conditionStatusSync"), false);

@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Add **Unificação estética do chat**, an enabled-by-default world setting that applies the OP2 native mode-aware message envelope to all chat messages (including cards from other modules), following Moderno/Vigília and Foundry light/dark themes without rewriting card internals.
+
+- Add an optional Sephral's Roll Requests adapter for OP2 Attributes, Skills and Aptitudes; execute requests through the native OP2 test API. With DT Controlada pelo Mestre enabled, a GM-selected request DT is treated as an action-owned (not manual) DT, so OP2 hides its threshold and ordinary verdict from players while preserving criticals; requests without a DT leave the native blank/manual field available.
+- Add an adaptive Sephral's Roll Requests theme that follows the OP2 world mode, switching the request window and chat cards between the Moderno red/ink palette and the Vigília charcoal/silver/bone identity.
+- Match the Sephral's Roll Requests window to the OP2 Investigation panel's mode-dependent surfaces and window header; preserve the existing Moderno category colors for Attributes, Skills and Formula.
+- Use the OP2 Vigília light-mode petroleum-blue ribbon color (#4c6874) for Roll Requests card titles while preserving the dark-mode charcoal ribbon.
+- Reuse the native OP2 chat-envelope styling for Roll Requests: mark its outer chat message with `.op2` and map the inner card to the inherited OP2 tokens. This aligns Moderno exactly with the official dark card and lets Vigília use the system's own mode-aware dark/light styling.
+- Match the native OP2 card's 3px left rail on the Roll Requests inner card using `--op2-linha-forte`.
+- Reapply Roll Requests result decorations after each stored answer and recover RA/RB from serialized OP2 dice when a remote client's Roll object does not retain the custom result getter.
+- Match the Roll Requests RA/RB line to the native OP2 readings: muted display labels and full-contrast mono values using mode-aware OP2 text tokens instead of Sephral's darker muted color.
+- Add the OP2 title band to Roll Requests cards (red torn tag in Moderno, woven knot ribbon in Vigília); Vigília light mode uses its native petroleum-blue ribbon token.
+- Restore the Roll Requests scene-control tool when its native registration is missing, while respecting the SRR Scene Control setting and avoiding duplicate controls.
+- In Moderno, color Sephral's Roll Requests rows by the official OP2 profile tokens (Executor red, Analista blue, Vigilante green), resolving linked actors and unlinked token actors through UUID/world fallbacks. In Vigília, clear profile markers and force the row rail to the unified silver beta palette for every result state.
+- Apply the OP2 secondary-button styling to SRR choice, Roll the rest and damage controls: mode-aware border/text hover, subtle pressed state and no generic filled orange/red hover. Preserve the primary per-character Roll button's Moderno profile fill.
+- Show OP2 test totals with RA and RB on Sephral's Roll Requests cards, and add dedicated Crítico/Desastre markers that remain visible with a hidden DT. Ordinary Sucesso/Falha respects DT Controlada pelo Mestre and the manual-DT exception.
+
 - Use a Ponto de Interesse Item's artwork as the Glimpse card image when the map note has no Glimpse image configured; keep an explicitly configured Glimpse image as the priority.
 - Make Dice So Nice, Token Action HUD Core and Glimpse integrations optional at runtime. Hide their feature controls while the corresponding module is inactive and skip their adapters without affecting the rest of Paranormal Tweaks.
 

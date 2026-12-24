@@ -1,7 +1,7 @@
 {
   "id": "paranormal-tweaks",
   "title": "Paranormal Tweaks",
-  "description": "Ordem Paranormal 2: ajustes de rolagens e PV/PD, Token Action HUD, integração Glimpse, DT Controlada pelo Mestre e correções de compatibilidade.",
+  "description": "Ordem Paranormal 2: ajustes de rolagens e PV/PD, integrações opcionais com Token Action HUD, Glimpse e Sephral's Roll Requests, DT Controlada pelo Mestre e correções de compatibilidade.",
   "version": "0.6.0",
   "authors": [
     {
@@ -33,6 +33,10 @@
       },
       {
         "id": "glimpse-map-notes",
+        "type": "module"
+      },
+      {
+        "id": "sephrals-roll-requests",
         "type": "module"
       }
     ]

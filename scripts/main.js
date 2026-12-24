@@ -10,6 +10,13 @@ import { registerActionSceneOriginalNames } from "./tweaks/action-scene-original
 import { registerDeferredCriticalSounds } from "./tweaks/deferred-critical-sounds.mjs";
 import { registerReadinessVisualClarity } from "./tweaks/readiness-visual-clarity.mjs";
 import { registerGlimpsePoiDescription } from "./tweaks/glimpse-poi-description.mjs";
+import { registerSephralsRollRequests } from "./tweaks/sephrals-roll-requests.mjs";
+import { registerSephralsRollRequestsTheme } from "./tweaks/sephrals-roll-requests-theme.mjs";
+
+import { registerSephralsRollRequestsSceneControl } from "./tweaks/sephrals-roll-requests-controls.mjs";
+import { registerSephralsRollRequestsEntryPointRemoval } from "./tweaks/sephrals-roll-requests-entry-points.mjs";
+import { registerSephralsRollRequestsChatOrder } from "./tweaks/sephrals-roll-requests-chat-order.mjs";
+import { registerUnifiedChatAesthetics } from "./tweaks/unified-chat-aesthetics.mjs";
 import { isFeatureEnabled } from "./tweaks/module-settings.mjs";
 import {
   isHideoutVigiliaCard,
@@ -33,6 +40,12 @@ Hooks.once("init", registerParanormalTweaksSettings);
 Hooks.once("init", registerBlindFallTableRolls);
 Hooks.once("init", registerMasterControlledDt);
 Hooks.once("init", registerTokenActionHud);
+Hooks.once("ready", registerSephralsRollRequests);
+Hooks.once("ready", registerSephralsRollRequestsTheme);
+Hooks.once("ready", registerSephralsRollRequestsSceneControl);
+Hooks.once("ready", registerSephralsRollRequestsEntryPointRemoval);
+Hooks.once("ready", registerSephralsRollRequestsChatOrder);
+Hooks.once("ready", registerUnifiedChatAesthetics);
 
 function isTargetSystem() {
   return game.system?.id === SYSTEM_ID;
