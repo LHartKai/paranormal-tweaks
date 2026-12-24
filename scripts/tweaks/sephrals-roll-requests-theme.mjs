@@ -470,8 +470,10 @@ body.pt-srr-op2-mode-vigilia .srr-card .srr-entry.is-rolled {
   border-left-color: var(--op2-linha-forte);
 }
 
-/* Match secondary SRR actions to OP2's .op2-botao state treatment.
-   Primary per-character Roll buttons stay filled and retain Moderno profile colors. */
+/* Reassert the native OP2 button contract in the chat envelope.
+   Unlayered Foundry/SRR button rules can otherwise paint a filled hover state over
+   the system's @layer button styles. Cover both native OP2 cards and SRR actions. */
+.chat-message.op2 button.op2-botao,
 .chat-message.op2.srr-message .srr-card button.pt-srr-op2-ghost-button {
   padding: 0.35em 0.8em;
   border: 1px solid var(--op2-linha-forte);
@@ -483,32 +485,48 @@ body.pt-srr-op2-mode-vigilia .srr-card .srr-entry.is-rolled {
   font-family: var(--op2-fonte-display);
   font-size: 0.85rem;
   letter-spacing: 0.04em;
-  text-transform: none;
+  text-transform: uppercase;
   transform: none;
-  transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
 }
 
+.chat-message.op2 button.op2-botao.op2-botao--pequeno,
+.chat-message.op2.srr-message .srr-card button.pt-srr-op2-ghost-button {
+  padding: 0.25em 0.6em;
+  font-size: 0.75rem;
+}
+
+.chat-message.op2 button.op2-botao:hover:not(:disabled),
 .chat-message.op2.srr-message .srr-card button.pt-srr-op2-ghost-button:hover:not(:disabled),
+.chat-message.op2 button.op2-botao:focus-visible,
 .chat-message.op2.srr-message .srr-card button.pt-srr-op2-ghost-button:focus-visible {
   border-color: var(--op2-vermelho);
   background: var(--op2-superficie-alta);
   color: var(--op2-vermelho-claro);
   box-shadow: none;
   filter: none;
+  transform: none;
 }
 
+.chat-message.op2 button.op2-botao:active:not(:disabled),
 .chat-message.op2.srr-message .srr-card button.pt-srr-op2-ghost-button:active:not(:disabled) {
   border-color: var(--op2-vermelho);
-  background: color-mix(in srgb, var(--op2-superficie-alta) 86%, var(--op2-vermelho) 14%);
+  background: var(--op2-superficie-alta);
   color: var(--op2-vermelho-claro);
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.24);
+  box-shadow: none;
   filter: none;
-  transform: translateY(1px);
+  transform: none;
 }
 
+.chat-message.op2 button.op2-botao:focus-visible,
 .chat-message.op2.srr-message .srr-card button.pt-srr-op2-ghost-button:focus-visible {
   outline: 2px solid var(--op2-vermelho-claro);
   outline-offset: 2px;
+}
+
+.chat-message.op2 button.op2-botao:disabled,
+.chat-message.op2.srr-message .srr-card button.pt-srr-op2-ghost-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
 /* Match the left rail of the native OP2 .op2-card exactly. */
@@ -744,7 +762,7 @@ export function decorateSephralsRollRequestsButtons(card) {
   const buttons = card.querySelectorAll(selector);
   let decorated = 0;
   for (const button of buttons) {
-    button.classList?.add?.("op2-botao", "pt-srr-op2-ghost-button");
+    button.classList?.add?.("op2-botao", "op2-botao--pequeno", "pt-srr-op2-ghost-button");
     decorated += 1;
   }
   return decorated;
