@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   applySephralsRollRequestsTheme,
+  decorateSephralsRollRequestsCard,
   registerSephralsRollRequestsTheme,
   resolveOp2Mode,
   SEPHRALS_ROLL_REQUESTS_THEME_CSS,
@@ -157,6 +158,24 @@ test("registers the setting hook and updates the theme immediately when toggled"
   }
 });
 
+test("adds the native OP2 title tag to Roll Requests chat cards only", () => {
+  const added = [];
+  const title = { classList: { add: (...names) => added.push(...names) } };
+  const element = {
+    classList: { contains: (name) => name === "srr-message" },
+    querySelector: (selector) => selector === ".srr-card .srr-card-head strong" ? title : null,
+  };
+
+  assert.equal(decorateSephralsRollRequestsCard({}, element), true);
+  assert.deepEqual(added, ["op2-tag", "op2-tag--pequena"]);
+
+  const unrelated = {
+    classList: { contains: () => false },
+    querySelector() { throw new Error("unrelated chat messages must not be queried"); },
+  };
+  assert.equal(decorateSephralsRollRequestsCard({}, unrelated), false);
+});
+
 test("scopes both OP2 palettes to Roll Requests cards and application windows", () => {
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-app \.srr-body/);
@@ -170,7 +189,10 @@ test("scopes both OP2 palettes to Roll Requests cards and application windows", 
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-paper: #e7ecef/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-card: #f2f5f7/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.theme-light \.srr-card/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-paper: #f4f0e9/);
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.theme-light \.srr-card/);
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.theme-light \.chat-message\.srr-message/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.chat-message\.srr-message \{[\s\S]*?background: #0d0908/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.chat-message\.srr-message \.message-content \{[\s\S]*?color: #f2ede6/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.theme-light \.chat-message\.srr-message/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /background: #f4f0e9/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /color: #1a1512/);
@@ -179,5 +201,8 @@ test("scopes both OP2 palettes to Roll Requests cards and application windows", 
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /background: #e7ecef/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /color: #1b2328/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /color: #56636b/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /strong\.op2-tag[\s\S]*?background: #c8321e/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /strong\.op2-tag[\s\S]*?clip-path: polygon/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /strong\.op2-tag[\s\S]*?data:image\/svg\+xml/);
   assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.chat-message\s*\{/);
 });
