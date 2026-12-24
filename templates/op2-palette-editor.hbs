@@ -57,8 +57,8 @@
       <label>
         <span>Conjunto de cores</span>
         <select data-palette-scheme>
-          <option value="dark" {{#if activeScheme}}{{#if (eq activeScheme "dark")}}selected{{/if}}{{/if}}>Interface escura</option>
-          <option value="light" {{#if activeScheme}}{{#if (eq activeScheme "light")}}selected{{/if}}{{/if}}>Interface clara</option>
+          <option value="dark" {{#if activeSchemeDark}}selected{{/if}}>Interface escura</option>
+          <option value="light" {{#if activeSchemeLight}}selected{{/if}}>Interface clara</option>
         </select>
       </label>
       <p>Escolha uma categoria acima e edite apenas as cores relacionadas a ela.</p>
@@ -113,11 +113,11 @@
       <label>
         <span>Visualizar</span>
         <select data-preview-type>
-          <option value="chat" {{#if activePreviewType}}{{#if (eq activePreviewType "chat")}}selected{{/if}}{{/if}}>Chat</option>
-          <option value="roll" {{#if activePreviewType}}{{#if (eq activePreviewType "roll")}}selected{{/if}}{{/if}}>Rolagem e resultados</option>
-          <option value="sheet" {{#if activePreviewType}}{{#if (eq activePreviewType "sheet")}}selected{{/if}}{{/if}}>Ficha de personagem</option>
-          <option value="window" {{#if activePreviewType}}{{#if (eq activePreviewType "window")}}selected{{/if}}{{/if}}>Janela e formulário</option>
-          <option value="transmission" {{#if activePreviewType}}{{#if (eq activePreviewType "transmission")}}selected{{/if}}{{/if}}>Transmissão / OBS</option>
+          <option value="chat" {{#if previewIsChat}}selected{{/if}}>Chat</option>
+          <option value="roll" {{#if previewIsRoll}}selected{{/if}}>Rolagem e resultados</option>
+          <option value="sheet" {{#if previewIsSheet}}selected{{/if}}>Ficha de personagem</option>
+          <option value="window" {{#if previewIsWindow}}selected{{/if}}>Janela e formulário</option>
+          <option value="transmission" {{#if previewIsTransmission}}selected{{/if}}>Transmissão / OBS</option>
         </select>
       </label>
     </div>
