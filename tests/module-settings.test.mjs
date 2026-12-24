@@ -7,6 +7,7 @@ import {
   featureSettingsContext,
   areFeatureDependenciesActive,
   isFeatureAvailable,
+  isFeatureSettingEnabled,
   isFeatureEnabled,
   registerParanormalTweaksSettings,
 } from "../scripts/tweaks/module-settings.mjs";
@@ -109,10 +110,12 @@ test("installed-but-inactive optional modules expose settings without activating
     assert.equal(isFeatureAvailable("glimpsePoiDescription"), true);
     assert.equal(areFeatureDependenciesActive("glimpsePoiDescription"), false);
     assert.equal(isFeatureEnabled("glimpsePoiDescription"), false);
+    assert.equal(isFeatureSettingEnabled("glimpsePoiDescription"), true);
 
     const context = featureSettingsContext("integrations");
     const integrations = context.categories.find((category) => category.id === "integrations");
     assert.deepEqual(integrations.features.map((feature) => feature.id), ["glimpsePoiDescription"]);
+    assert.equal(integrations.features[0].enabled, true, "keep the saved switch selected while Glimpse is inactive");
     assert.match(integrations.features[0].hint, /Ative Glimpse: Map Note Preview/);
   } finally {
     mock.restore();
