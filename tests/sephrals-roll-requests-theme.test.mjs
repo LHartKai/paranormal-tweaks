@@ -532,6 +532,34 @@ test("shows ordinary verdict boxes to the GM when the request DT is hidden", () 
   }
 });
 
+test("reconstructs hidden-DT success and failure for the GM when SRR stores only the total", () => {
+  for (const [total, expectedClass, expectedText] of [
+    [16, "pt-srr-op2-outcome--success", "Sucesso"],
+    [8, "pt-srr-op2-outcome--failure", "Falha"],
+  ]) {
+    const dom = makeResultCardDom();
+    const message = {
+      flags: {"sephrals-roll-requests": {request: {
+        dc: 12,
+        showDc: false,
+        entries: [{id: "entry-1"}],
+        results: {"entry-1": {
+          total, ra: 6, rb: 2, hideOutcomeFromPlayers: true,
+          messageId: "roll-" + total,
+        }},
+      }}},
+    };
+    assert.equal(decorateSephralsRollRequestsResultDetails(message, dom.root, {
+      gameRef: {user: {isGM: true, role: 4}},
+      documentRef: dom.documentRef,
+    }), 1);
+    const details = dom.row.children.find(child => child.className === "pt-srr-op2-result-details");
+    const badge = details.children.find(child => child.className?.includes(expectedClass));
+    assert.ok(badge);
+    assert.equal(badge.textContent, expectedText);
+  }
+});
+
 test("rebuilds all four outcome badges from persisted request flags after a fresh render", () => {
   const cases = [
     {success: true, degree: "success", expectedClass: "pt-srr-op2-outcome--success", expectedText: "Sucesso"},
@@ -760,8 +788,8 @@ test("applies OP2 profile colors only in Moderno mode", () => {
   assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(
     "body.pt-srr-op2-mode-vigilia .srr-card .srr-entry.is-rolled {"
   ));
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-card \.pt-srr-op2-result-details \{[\s\S]*?flex-wrap: wrap/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-card \.pt-srr-op2-outcome \{[\s\S]*?border: 1px solid currentColor;[\s\S]*?background: transparent/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-card \.pt-srr-op2-result-details \{[\s\S]*?flex-wrap: nowrap;[\s\S]*?width: calc\(100% - 2\.2rem\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-card \.pt-srr-op2-outcome \{[\s\S]*?min-height: 1\.18rem;[\s\S]*?padding: 0\.015rem 0\.26rem;[\s\S]*?border: 1px solid currentColor;[\s\S]*?background: transparent/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card \.srr-entry\[data-perfil\] \.pt-srr-op2-outcome \{[\s\S]*?border-color: var\(--pt-srr-profile-line\);[\s\S]*?background: transparent;[\s\S]*?color: var\(--pt-srr-profile-line\)/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-card \.pt-srr-op2-outcome \{[\s\S]*?border-color: var\(--srr-accent\);[\s\S]*?background: transparent;[\s\S]*?color: var\(--srr-accent\)/);
   assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(

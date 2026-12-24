@@ -542,19 +542,23 @@ body.pt-srr-op2-mode-vigilia .srr-card .srr-entry.is-rolled {
    muted display labels, readable mono values, with mode-aware OP2 tokens. */
 .srr-card .pt-srr-op2-result-details {
   display: flex;
-  flex: 1 0 100%;
-  flex-wrap: wrap;
+  flex: 0 1 calc(100% - 2.2rem);
+  flex-wrap: nowrap;
   align-items: center;
-  gap: var(--op2-e2) var(--op2-e3);
+  gap: 0.12rem 0.42rem;
+  width: calc(100% - 2.2rem);
+  max-width: calc(100% - 2.2rem);
   min-width: 0;
-  margin: var(--op2-e2) 0 0 2.2rem;
+  margin: 0.08rem 0 0 2.2rem;
   padding: 0;
+  white-space: nowrap;
 }
 
 .srr-card .pt-srr-op2-result-details > div {
-  display: flex;
+  display: inline-flex;
+  flex: 0 0 auto;
   align-items: baseline;
-  gap: 0.3rem;
+  gap: 0.14rem;
   white-space: nowrap;
 }
 
@@ -562,45 +566,45 @@ body.pt-srr-op2-mode-vigilia .srr-card .srr-entry.is-rolled {
   margin: 0;
   color: var(--op2-texto-fraco);
   font-family: var(--op2-fonte-display);
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
+  font-size: 0.59rem;
+  letter-spacing: 0.055em;
 }
 
 .srr-card .pt-srr-op2-result-details dd {
   margin: 0;
   color: var(--op2-texto);
   font-family: var(--op2-fonte-mono);
-  font-size: 0.9rem;
+  font-size: 0.74rem;
 }
 
-/* Four compact, outlined verdict tags. Exceptional results add OP2's native
-   star/skull icon; every label and icon inherits the active result color. */
+/* Compact outlined verdicts stay on the same line as RA/RB. */
 .srr-card .pt-srr-op2-outcome {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-height: 1.55rem;
-  padding: 0.08rem 0.48rem;
+  min-height: 1.18rem;
+  padding: 0.015rem 0.26rem;
   border: 1px solid currentColor;
   border-radius: 2px;
   background: transparent;
   color: var(--srr-accent);
   font-family: var(--op2-fonte-display, inherit);
-  font-size: 0.76rem;
+  font-size: 0.63rem;
   font-weight: 700;
-  letter-spacing: 0.035em;
-  line-height: 1.15;
+  letter-spacing: 0.025em;
+  line-height: 1.05;
   text-align: center;
   text-transform: uppercase;
   white-space: nowrap;
-  gap: 0.32rem;
+  gap: 0.17rem;
 }
 
 .srr-card .pt-srr-op2-outcome > i {
+  flex: 0 0 auto;
   color: currentColor;
-  font-size: 0.9em;
+  font-size: 0.82em;
 }
 
 /* Moderno follows the character profile accent used by its Roll button/row. */
@@ -610,8 +614,7 @@ body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .pt-srr-op2-outco
   color: var(--pt-srr-profile-line);
 }
 
-/* Vigília uses the exact accent exposed to the Roll button: petroleum blue
-   in the light palette and the system's neutral accent in the dark palette. */
+/* Vigília uses the exact accent exposed to the Roll button. */
 body.pt-srr-op2-mode-vigilia .srr-card .pt-srr-op2-outcome {
   border-color: var(--srr-accent);
   background: transparent;
@@ -879,7 +882,7 @@ function isGameMaster(gameRef) {
   return user?.isGM === true || (Number.isFinite(Number(user?.role)) && Number(user.role) >= gmRole);
 }
 
-function outcomeForSephralsResult(result) {
+function outcomeForSephralsResult(result, request, {isGM = false} = {}) {
   const degree = String(result?.degree ?? result?.outcome ?? "")
     .replace(/[\s_-]/g, "")
     .toLowerCase();
@@ -890,6 +893,17 @@ function outcomeForSephralsResult(result) {
     || degree === "criticalfailure" || degree === "falhacritica") return "disaster";
   if (result?.success === true || degree === "success" || degree === "sucesso") return "success";
   if (result?.success === false || degree === "failure" || degree === "falha") return "failure";
+
+  // Some SRR/OP2 builds serialize only the total for a hidden-DT roll, while
+  // the GM still has the action-owned threshold in the request flags.
+  // Reconstruct only for the GM: never derive a secret verdict for players.
+  const total = Number(result?.total);
+  const dc = Number(request?.dc);
+  const hasTotal = result?.total !== null && result?.total !== undefined && result?.total !== "";
+  const hasDc = request?.dc !== null && request?.dc !== undefined && request?.dc !== "";
+  if (isGM && hasTotal && hasDc && Number.isFinite(total) && Number.isFinite(dc)) {
+    return total >= dc ? "success" : "failure";
+  }
   return null;
 }
 
@@ -932,7 +946,7 @@ export function decorateSephralsRollRequestsResultDetails(message, html, {
     removeAll(row, ".pt-srr-op2-result-details");
     removeAll(cell, ".pt-srr-op2-outcome");
 
-    const outcome = outcomeForSephralsResult(result);
+    const outcome = outcomeForSephralsResult(result, request, {isGM});
 
     // Master Controlled DT hides ordinary verdicts only from non-GM viewers.
     // A GM keeps the stored success/failure even while the threshold is hidden.
