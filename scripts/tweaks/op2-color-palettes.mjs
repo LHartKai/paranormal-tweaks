@@ -102,6 +102,21 @@ export const PALETTE_COLOR_GROUPS = Object.freeze([
   ]},
 ]);
 const COLOR_FIELD_IDS = PALETTE_COLOR_GROUPS.flatMap((group) => group.fields.map((field) => field.id));
+export const PALETTE_PREVIEW_BY_GROUP = Object.freeze({
+  surfaces: "window",
+  sheet: "sheet",
+  rollGroups: "roll",
+  attributes: "sheet",
+  semantic: "roll",
+  chat: "chat",
+  profiles: "sheet",
+  transmission: "transmission",
+});
+
+export function getPalettePreviewForGroup(groupId) {
+  return PALETTE_PREVIEW_BY_GROUP[groupId] ?? "chat";
+}
+
 
 // Reference colors used to seed custom presets. Built-in selections use the native OP2 theme CSS below.
 const EDITOR_REFERENCE_COLORS = {
@@ -724,9 +739,10 @@ function paletteEditorMethods(Base) {
       this._activePaletteGroup = PALETTE_COLOR_GROUPS.some((group) => group.id === this._activePaletteGroup)
         ? this._activePaletteGroup : "surfaces";
       this._activePaletteScheme = this._activePaletteScheme === "light" ? "light" : "dark";
-      this._activePreviewType = ["chat", "roll", "sheet", "window", "transmission"].includes(this._activePreviewType)
-        ? this._activePreviewType : "chat";
       this._loadedPresetId = activePreset?.id ?? null;
+      const activeGroupDefinition = PALETTE_COLOR_GROUPS.find((group) => group.id === this._activePaletteGroup)
+        ?? PALETTE_COLOR_GROUPS[0];
+      const previewType = getPalettePreviewForGroup(this._activePaletteGroup);
 
       return {
         presets: presets.map((preset) => ({
@@ -749,12 +765,13 @@ function paletteEditorMethods(Base) {
         activeScheme: this._activePaletteScheme,
         activeSchemeDark: this._activePaletteScheme === "dark",
         activeSchemeLight: this._activePaletteScheme === "light",
-        activePreviewType: this._activePreviewType,
-        previewIsChat: this._activePreviewType === "chat",
-        previewIsRoll: this._activePreviewType === "roll",
-        previewIsSheet: this._activePreviewType === "sheet",
-        previewIsWindow: this._activePreviewType === "window",
-        previewIsTransmission: this._activePreviewType === "transmission",
+        activePreviewType: previewType,
+        activeGroupLabel: activeGroupDefinition.label,
+        previewIsChat: previewType === "chat",
+        previewIsRoll: previewType === "roll",
+        previewIsSheet: previewType === "sheet",
+        previewIsWindow: previewType === "window",
+        previewIsTransmission: previewType === "transmission",
         darkGroups: editorGroups(colors.dark, this._activePaletteGroup),
         lightGroups: editorGroups(colors.light, this._activePaletteGroup),
       };
@@ -763,7 +780,9 @@ function paletteEditorMethods(Base) {
     _syncEditorView(root) {
       const group = this._activePaletteGroup ?? "surfaces";
       const scheme = this._activePaletteScheme === "light" ? "light" : "dark";
-      const previewType = this._activePreviewType ?? "chat";
+      const previewType = getPalettePreviewForGroup(group);
+      const activeGroupDefinition = PALETTE_COLOR_GROUPS.find((entry) => entry.id === group)
+        ?? PALETTE_COLOR_GROUPS[0];
 
       for (const tab of root.querySelectorAll("[data-palette-group-tab]")) {
         const active = tab.dataset.paletteGroupTab === group;
@@ -782,8 +801,10 @@ function paletteEditorMethods(Base) {
 
       const schemeSelect = root.querySelector("[data-palette-scheme]");
       if (schemeSelect) schemeSelect.value = scheme;
-      const previewSelect = root.querySelector("[data-preview-type]");
-      if (previewSelect) previewSelect.value = previewType;
+      const previewTitle = root.querySelector("[data-preview-title]");
+      if (previewTitle) previewTitle.textContent = "Prévia — " + activeGroupDefinition.label;
+      const previewDescription = root.querySelector("[data-preview-description]");
+      if (previewDescription) previewDescription.textContent = activeGroupDefinition.description;
       this._updatePreview(root);
     }
 
@@ -832,13 +853,6 @@ function paletteEditorMethods(Base) {
           this._activePaletteScheme = scheme.value === "light" ? "light" : "dark";
           const viewport = root.querySelector("[data-palette-scroll-viewport]");
           if (viewport) viewport.scrollTop = 0;
-          this._syncEditorView(root);
-          return;
-        }
-
-        const preview = event.target?.closest?.("[data-preview-type]");
-        if (preview && root.contains(preview)) {
-          this._activePreviewType = preview.value;
           this._syncEditorView(root);
           return;
         }
@@ -973,7 +987,7 @@ function paletteEditorMethods(Base) {
         preview.style.setProperty(name, value);
       }
       preview.dataset.previewScheme = scheme;
-      preview.dataset.previewType = this._activePreviewType ?? "chat";
+      preview.dataset.previewType = getPalettePreviewForGroup(this._activePaletteGroup);
     }
 
     async _savePreset(root, updateExisting) {
@@ -1096,6 +1110,7 @@ function createPaletteEditorApplication() {
       const dialogWidth = Math.min(1180, Math.floor(viewportWidth * 0.96));
       const dialogHeight = Math.min(920, Math.floor(viewportHeight * 0.9));
       const dialog = new DialogV2({
+        classes: ["pt-op2-palette-editor-dialog"],
         window: {
           title: "Personalizar paleta de cores do sistema",
           icon: "fa-solid fa-palette",
@@ -1306,6 +1321,21 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
     ".pt-op2-palette-editor__preview-transmission-dice span{padding:.18rem .4rem;border:1px solid var(--pt-preview-sheet-border);background:var(--pt-preview-sheet-field);color:var(--pt-preview-sheet-text)}",
     "@media(max-width:760px){.pt-op2-palette-editor__header-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pt-op2-palette-editor__name-field{grid-column:1/-1}.pt-op2-palette-editor__preview-chat-grid{grid-template-columns:1fr}.pt-op2-palette-editor__preview{max-height:200px}}",
     "@media(max-height:720px){.pt-op2-palette-editor__preview{max-height:165px}.pt-op2-palette-editor__preview-panel{max-height:115px}.pt-op2-palette-editor__colors-viewport{min-height:80px}}",
+    /* DialogV2 outer frame: keep the actual footer in the window's flex flow. */
+    ".pt-op2-palette-editor-dialog{display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important}",
+    ".pt-op2-palette-editor-dialog .window-content,.pt-op2-palette-editor-dialog .dialog-content{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;height:100%!important;overflow:hidden!important}",
+    ".pt-op2-palette-editor-dialog .dialog-buttons{display:flex!important;flex:0 0 auto!important;align-items:center!important;gap:.45rem!important;padding:.5rem .7rem!important;margin:0!important;border-top:1px solid var(--color-border-light-primary)!important}",
+    ".pt-op2-palette-editor-dialog .dialog-buttons button{display:flex!important;flex:1 1 auto!important;justify-content:center!important;min-height:2.15rem!important;margin:0!important}",
+    ".pt-op2-palette-editor-window{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-width:0!important;min-height:0!important;width:100%!important;height:100%!important;max-height:100%!important;overflow:hidden!important;box-sizing:border-box!important}",
+    ".pt-op2-palette-editor-window>.pt-op2-palette-editor{display:grid!important;grid-template-rows:auto minmax(0,1fr) auto!important;flex:1 1 auto!important;gap:.5rem!important;min-width:0!important;min-height:0!important;width:100%!important;height:100%!important;max-height:100%!important;overflow:hidden!important;box-sizing:border-box!important}",
+    ".pt-op2-palette-editor__header{min-height:0!important;overflow:visible!important}",
+    ".pt-op2-palette-editor__workspace{display:grid!important;grid-template-rows:auto auto minmax(0,1fr)!important;flex:initial!important;min-height:0!important;overflow:hidden!important}",
+    ".pt-op2-palette-editor__colors-viewport{display:block!important;flex:initial!important;min-height:0!important;height:100%!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-gutter:stable!important}",
+    ".pt-op2-palette-editor__preview{display:flex!important;flex:initial!important;min-height:0!important;max-height:clamp(130px,22vh,205px)!important;overflow:hidden!important}",
+    ".pt-op2-palette-editor__preview-panel{display:block!important;max-height:none!important;min-height:0!important;overflow:visible!important}",
+    ".pt-op2-palette-editor__preview-panel[hidden]{display:none!important}",
+    ".pt-op2-palette-editor__preview-chat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}",
+    "@media(max-width:720px){.pt-op2-palette-editor__preview-chat-grid{grid-template-columns:minmax(0,1fr)!important}.pt-op2-palette-editor__header-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.pt-op2-palette-editor__name-field{grid-column:1/-1!important}}",
     ".pt-op2-palette-editor__note{margin:0;color:var(--color-text-secondary);font-size:.82rem;line-height:1.35}",
   ].join("\n");
   documentRef.head.append(style);
