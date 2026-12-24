@@ -105,6 +105,14 @@ body.pt-srr-op2-mode-moderno .srr-app .srr-tabs button.is-on {
 }
 
 body.pt-srr-op2-mode-vigilia .srr-card,
+body.pt-srr-op2-mode-moderno .srr-app .srr-rq {
+  --srr-line-strong: rgb(242 237 230 / 0.26);
+}
+
+body.pt-srr-op2-mode-vigilia .srr-app .srr-rq {
+  --srr-line-strong: rgb(212 208 195 / 0.3);
+}
+
 body.pt-srr-op2-mode-vigilia .srr-app .srr-body {
   --srr-paper: #0e1315;
   --srr-card: rgb(238 240 236 / 0.045);
@@ -291,6 +299,14 @@ body.pt-srr-op2-mode-moderno .srr-app.theme-light .srr-body {
 :root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-app .window-header {
   background: #fbf8f3;
   border-color: rgb(26 21 18 / 0.14);
+}
+
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-app .srr-rq {
+  --srr-line-strong: rgb(26 21 18 / 0.26);
+}
+
+:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-app .srr-rq {
+  --srr-line-strong: rgb(27 35 40 / 0.28);
 }
 
 :root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-app .srr-body {
