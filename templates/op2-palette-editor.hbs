@@ -107,19 +107,9 @@
   <section class="pt-op2-palette-editor__preview" data-palette-preview aria-label="Prévia da paleta">
     <div class="pt-op2-palette-editor__preview-toolbar">
       <div>
-        <strong>Prévia da aparência</strong>
-        <span>O exemplo acompanha a categoria e o conjunto de cores selecionados.</span>
+        <strong data-preview-title>Prévia — {{activeGroupLabel}}</strong>
+        <span data-preview-description>O exemplo muda automaticamente ao trocar de categoria.</span>
       </div>
-      <label>
-        <span>Visualizar</span>
-        <select data-preview-type>
-          <option value="chat" {{#if previewIsChat}}selected{{/if}}>Chat</option>
-          <option value="roll" {{#if previewIsRoll}}selected{{/if}}>Rolagem e resultados</option>
-          <option value="sheet" {{#if previewIsSheet}}selected{{/if}}>Ficha de personagem</option>
-          <option value="window" {{#if previewIsWindow}}selected{{/if}}>Janela e formulário</option>
-          <option value="transmission" {{#if previewIsTransmission}}selected{{/if}}>Transmissão / OBS</option>
-        </select>
-      </label>
     </div>
 
     <div class="pt-op2-palette-editor__preview-panel" data-palette-preview-panel="chat">
