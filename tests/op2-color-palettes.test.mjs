@@ -667,3 +667,35 @@ test("palette editor uses functional category tabs and a separate color-scheme s
   assert.doesNotMatch(template, /data-preview-type/);
   assert.doesNotMatch(template, /data-palette-tab="dark"|data-palette-tab="light"/);
 });
+
+
+test("renders color swatches with synchronized HEX inputs and copy controls in both schemes", async () => {
+  const template = await readFile(
+    new URL("../templates/op2-palette-editor.hbs", import.meta.url),
+    "utf8",
+  );
+  assert.equal((template.match(/type="color"/g) ?? []).length, 2);
+  assert.equal((template.match(/data-color-hex=/g) ?? []).length, 2);
+  assert.equal((template.match(/data-copy-color=/g) ?? []).length, 2);
+  assert.match(template, /data-color-key="{{field.id}}" data-color-scheme="dark"/);
+  assert.match(template, /data-color-hex="{{field.id}}" data-color-scheme="dark"/);
+  assert.match(template, /data-color-key="{{field.id}}" data-color-scheme="light"/);
+  assert.match(template, /data-color-hex="{{field.id}}" data-color-scheme="light"/);
+  assert.match(template, /maxlength="7"/);
+  assert.match(template, /pattern="#\[0-9a-fA-F\]\{6\}"/);
+});
+
+test("synchronizes native color and HEX edits, restores invalid values and copies HEX", async () => {
+  const source = await readFile(
+    new URL("../scripts/tweaks/op2-color-palettes.mjs", import.meta.url),
+    "utf8",
+  );
+  assert.ok(source.includes('target?.matches?.("[data-color-key]")'));
+  assert.ok(source.includes('target?.matches?.("[data-color-hex]")'));
+  assert.ok(source.includes('target?.matches?.("[data-copy-color]")'));
+  assert.ok(source.includes('globalThis.navigator?.clipboard?.writeText'));
+  assert.ok(source.includes('target.value = colorInput?.value?.toUpperCase() ?? "#000000"'));
+  assert.ok(source.includes('hexInput.value = preset.colors[scheme][field].toUpperCase()'));
+  assert.ok(source.includes(".pt-op2-palette-editor__picker input[type=text]"));
+  assert.ok(source.includes(".pt-op2-palette-editor__picker input[type=color]"));
+});
