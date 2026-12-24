@@ -94,8 +94,13 @@ export function buildOp2RollGroups({
       }
     }
 
+    const vigiliaDefaults = new Set(["artes", "erudicao", "folclore", "guerra", "nobreza", "religiao"]);
+    const modernDefaults = new Set(config?.APTIDOES_PADRAO ?? []);
     for (const [key, aptitude] of Object.entries(system.aptidoes ?? {})) {
-      const aptitudeName = aptitude?.rotulo?.trim()
+      const customLabel = aptitude?.rotulo?.trim();
+      const belongsToMode = mode === "vigilia" ? vigiliaDefaults.has(key) : modernDefaults.has(key);
+      if (!customLabel && !belongsToMode) continue;
+      const aptitudeName = customLabel
         || translate(`OP2.Aptidao.${key}`, humanize(key));
       addSkill(`aptidao.${key}`, `Aptidão (${aptitudeName})`);
     }
