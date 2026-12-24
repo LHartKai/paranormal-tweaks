@@ -10,6 +10,7 @@ import {
   registerSephralsRollRequests,
   applyMasterControlledDtToSephralsRequest,
   registerMasterControlledDtForSephralsRequests,
+  OP2_TEST_MODULE_PATH,
   SYSTEM_ID,
 } from "../scripts/tweaks/sephrals-roll-requests.mjs";
 
