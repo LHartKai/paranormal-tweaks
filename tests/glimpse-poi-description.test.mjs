@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  createPoiDescriptionNote, createPoiDescriptionPage, pointOfInterestUuid,
+  createPoiDescriptionNote, createPoiDescriptionPage, glimpseFlagsWithPoiImage, pointOfInterestUuid,
   registerGlimpsePoiDescription,
 } from "../scripts/tweaks/glimpse-poi-description.mjs";
 
@@ -18,6 +18,7 @@ function makeNote(entryId = null, markerUuid = "Item.poi-1") {
 function makePoi(description = "<p>Uma sala fria e empoeirada.</p>") {
   return {
     uuid: "Item.poi-1", type: "ponto-interesse", name: "Depósito",
+    img: "artwork/deposito.webp",
     system: { descricaoBasica: description, descricaoContextual: "<p>Segredo do mestre.</p>" },
     _source: { ownership: { default: 0 } }, isOwner: true,
   };
@@ -59,7 +60,30 @@ test("the adapted Note gets a transient page and the saved documents remain unto
   assert.equal(adapted.document.entryId, null);
   assert.equal(note.document.page, undefined);
   assert.equal(note.document.entryId, null);
+  assert.equal(adapted.document.flags["glimpse-map-notes"].image, "artwork/deposito.webp");
+  assert.equal(note.document.flags["glimpse-map-notes"], undefined);
   assert.equal(createPoiDescriptionNote(note, item), adapted);
+});
+
+test("a configured Glimpse image keeps priority over the POI Item artwork", () => {
+  const flags = {
+    "glimpse-map-notes": {
+      image: "artwork/manual.webp",
+      nightImage: "artwork/night.webp",
+    },
+  };
+  assert.equal(
+    glimpseFlagsWithPoiImage(flags, "artwork/deposito.webp")["glimpse-map-notes"].image,
+    "artwork/manual.webp",
+  );
+  assert.equal(
+    glimpseFlagsWithPoiImage({ "glimpse-map-notes": { subtitle: "Laboratório" } }, "artwork/deposito.webp")["glimpse-map-notes"].image,
+    "artwork/deposito.webp",
+  );
+  assert.equal(
+    glimpseFlagsWithPoiImage({}, "")["glimpse-map-notes"],
+    undefined,
+  );
 });
 
 test("Glimpse hover and explicit show use the POI description and keep hover-out identity", async () => {
