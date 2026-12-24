@@ -111,6 +111,7 @@ export function installReadinessVisualClarity(OP2RollClass = globalThis.game?.op
 export function registerReadinessVisualClarity() {
   Hooks.once("ready", () => {
     if (globalThis.game?.system?.id !== SYSTEM_ID) return;
+    if (globalThis.game?.modules?.get?.(DICE_SO_NICE_ID)?.active !== true) return;
 
     if (!installReadinessVisualClarity()) {
       console.warn("[paranormal-tweaks] Could not install the Prontidão Visual Clarity adapter.");
