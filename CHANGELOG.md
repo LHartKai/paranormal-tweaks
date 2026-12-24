@@ -11,6 +11,7 @@
 - Reuse the native OP2 chat-envelope styling for Roll Requests: mark its outer chat message with `.op2` and map the inner card to the inherited OP2 tokens. This aligns Moderno exactly with the official dark card and lets Vigília use the system's own mode-aware dark/light styling.
 - Match the native OP2 card's 3px left rail on the Roll Requests inner card using `--op2-linha-forte`.
 - Reapply Roll Requests result decorations after each stored answer and recover RA/RB from serialized OP2 dice when a remote client's Roll object does not retain the custom result getter.
+- Match the Roll Requests RA/RB line to the native OP2 readings: muted display labels and full-contrast mono values using mode-aware OP2 text tokens instead of Sephral's darker muted color.
 - Add the OP2 title band to Roll Requests cards (red torn tag in Moderno, woven knot ribbon in Vigília); Vigília light mode uses its native petroleum-blue ribbon token.
 - Restore the Roll Requests scene-control tool when its native registration is missing, while respecting the SRR Scene Control setting and avoiding duplicate controls.
 - In Moderno, color Sephral's Roll Requests rows by the official OP2 profile tokens (Executor red, Analista blue, Vigilante green), resolving linked actors and unlinked token actors through UUID/world fallbacks. In Vigília, clear profile markers and force the row rail to the unified silver beta palette for every result state.
