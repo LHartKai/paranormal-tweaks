@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add an optional Sephral's Roll Requests adapter for OP2 Attributes, Skills and Aptitudes; execute requests through the native OP2 test API and preserve secret-DT and critical-result behavior.
+- Add an optional Sephral's Roll Requests adapter for OP2 Attributes, Skills and Aptitudes; execute requests through the native OP2 test API. With DT Controlada pelo Mestre enabled, a GM-selected request DT is treated as an action-owned (not manual) DT, so OP2 hides its threshold and ordinary verdict from players while preserving criticals; requests without a DT leave the native blank/manual field available.
 - Add an adaptive Sephral's Roll Requests theme that follows the OP2 world mode, switching the request window and chat cards between the Moderno red/ink palette and the Vigília charcoal/silver/bone identity.
 - Match the Sephral's Roll Requests window to the OP2 Investigation panel's mode-dependent surfaces and window header; preserve the existing Moderno category colors for Attributes, Skills and Formula.
 - Use the OP2 Vigília light-mode petroleum-blue ribbon color (#4c6874) for Roll Requests card titles while preserving the dark-mode charcoal ribbon.
