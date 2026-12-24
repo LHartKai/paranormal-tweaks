@@ -176,33 +176,25 @@ test("adds the native OP2 title tag to Roll Requests chat cards only", () => {
   assert.equal(decorateSephralsRollRequestsCard({}, unrelated), false);
 });
 
-test("scopes both OP2 palettes to Roll Requests cards and application windows", () => {
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-app \.srr-body/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-accent: #c8321e/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-card/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-app \.srr-body/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-accent: #a6a395/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /OP2 Vigilia Titulo/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-accent: #2f5866/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.theme-light \.srr-card/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-paper: #e7ecef/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-card: #f2f5f7/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.theme-light \.srr-card/);
-  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.theme-light \.srr-card/);
-  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.theme-light \.chat-message\.srr-message/);
+test("keeps Moderno dark and applies the native OP2 red title tag in either Foundry theme", () => {
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card,[\s\S]*?--srr-paper: #0d0908/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.chat-message\.srr-message \{[\s\S]*?background: #0d0908/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.chat-message\.srr-message \.message-content \{[\s\S]*?color: #f2ede6/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.theme-light \.chat-message\.srr-message/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /background: #f4f0e9/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /color: #1a1512/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /color: #6b615a/);
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /pt-srr-op2-mode-moderno[^\n]*theme-light/);
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-paper: #f4f0e9/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.chat-message\.srr-message \.srr-card-head strong \{[\s\S]*?background: #c8321e/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-card-head strong \{[\s\S]*?clip-path: polygon\(0 6%, 100% 0/);
+});
+
+test("uses the Vigília title ribbon and its light chat palette", () => {
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-card/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-paper: #0e1315/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.chat-message\.srr-message \{[\s\S]*?background: #141b1d/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.chat-message\.srr-message \.srr-card-head strong \{[\s\S]*?data:image\/svg\+xml/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.theme-light \.chat-message\.srr-message/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /background: #e7ecef/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /color: #1b2328/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /color: #56636b/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /strong\.op2-tag[\s\S]*?background: #c8321e/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /strong\.op2-tag[\s\S]*?clip-path: polygon/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /strong\.op2-tag[\s\S]*?data:image\/svg\+xml/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-accent: #2f5866/);
   assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.chat-message\s*\{/);
 });
