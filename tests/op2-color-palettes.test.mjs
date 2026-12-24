@@ -183,7 +183,7 @@ test("applies a custom preset over its native base theme and restores automatic 
   assert.equal(body.dataset.ptOp2Palette, undefined);
 });
 
-test("registers the palette dropdown and editor in the standard Foundry module settings", () => {
+test("opens the palette editor through a direct DialogV2 launch from the standard settings menu", async () => {
   const previous = {
     game: globalThis.game,
     foundry: globalThis.foundry,
@@ -193,110 +193,50 @@ test("registers the palette dropdown and editor in the standard Foundry module s
   const registered = new Map();
   const menus = new Map();
   const hooks = [];
-  globalThis.game = {
-    system: { id: "ordem-paranormal-2e" },
-    settings: {
-      register: (moduleId, key, config) => registered.set(moduleId + "." + key, config),
-      registerMenu: (moduleId, key, config) => menus.set(moduleId + "." + key, config),
-      get: (_moduleId, key) => key === PRESETS_SETTING_KEY ? {} : "system",
-      settings: { get: () => null },
-    },
+  const templateCalls = [];
+  const listeners = new Map();
+  const editorRoot = {
+    dataset: {},
+    addEventListener: (name, callback) => listeners.set(name, callback),
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    contains: () => false,
   };
-  class MockFormApplication {
-    static get defaultOptions() {
-      return { classes: ["application"] };
+  const element = {
+    querySelector: (selector) => selector === ".pt-op2-palette-editor" ? editorRoot : editorRoot,
+  };
+
+  class MockApplicationV2 {}
+  class MockDialogV2 {
+    constructor(options) {
+      this.options = options;
+      this.element = element;
+      this.rendered = false;
     }
-    activateListeners() {}
-    render(...args) {
-      this.renderArguments = args;
-      return this;
+    addEventListener(name, callback) {
+      this.closeCallback = name === "close" ? callback : this.closeCallback;
     }
-  }
-  globalThis.foundry = {
-    applications: {
-      api: {
-        ApplicationV2: class {},
-        HandlebarsApplicationMixin: (Base) => class extends Base {},
-      },
-    },
-    appv1: { api: { FormApplication: MockFormApplication } },
-    utils: { randomID: () => "fixed-id" },
-  };
-  globalThis.Hooks = {
-    once: (name, callback) => hooks.push({ name, callback }),
-    callAll() {},
-  };
-  delete globalThis.document;
-
-  try {
-    assert.equal(registerOp2ColorPaletteSettings(), true);
-    const paletteSetting = registered.get(MODULE_ID + "." + PALETTE_SETTING_KEY);
-    assert.ok(paletteSetting);
-    assert.equal(paletteSetting.config, true);
-    assert.equal(paletteSetting.scope, "user");
-    assert.equal(paletteSetting.default, "system");
-    assert.equal(paletteSetting.choices.moderno, "Moderna");
-    assert.equal(paletteSetting.choices.vigilia, "Vigília");
-
-    const presetsSetting = registered.get(MODULE_ID + "." + PRESETS_SETTING_KEY);
-    assert.ok(presetsSetting);
-    assert.equal(presetsSetting.config, false);
-    assert.equal(presetsSetting.type, Object);
-    assert.equal(presetsSetting.scope, "user");
-
-    const editorSetting = registered.get(MODULE_ID + ".op2ColorPaletteEditor");
-    assert.ok(editorSetting, "the submenu must have its matching backing setting");
-    assert.equal(editorSetting.scope, "user");
-    assert.equal(editorSetting.config, false);
-    assert.equal(editorSetting.type, Object);
-
-    const editor = menus.get(MODULE_ID + ".op2ColorPaletteEditor");
-    assert.ok(editor);
-    assert.equal(editor.restricted, false);
-    assert.equal(editor.label, "Abrir editor de cores");
-    assert.equal(typeof editor.type, "function");
-    assert.equal(editor.type.prototype instanceof MockFormApplication, true);
-    assert.equal(editor.type.defaultOptions.template, "modules/paranormal-tweaks/templates/op2-palette-editor.hbs");
-    assert.equal(editor.type.defaultOptions.closeOnSubmit, false);
-    assert.equal(typeof editor.type.prototype.getData, "function");
-    assert.equal(typeof editor.type.prototype.activateListeners, "function");
-    const editorInstance = new editor.type();
-    editorInstance.render(false, { width: 700 });
-    assert.deepEqual(editorInstance.renderArguments, [true, { width: 700, focus: true }]);
-    assert.ok(hooks.some((entry) => entry.name === "ready"));
-  } finally {
-    for (const [key, value] of Object.entries(previous)) {
-      if (value === undefined) delete globalThis[key];
-      else globalThis[key] = value;
-    }
-  }
-});
-
-test("uses ApplicationV2 on Foundry V14 and forces the settings submenu to open", async () => {
-  const previous = {
-    game: globalThis.game,
-    foundry: globalThis.foundry,
-    Hooks: globalThis.Hooks,
-    document: globalThis.document,
-  };
-  const registered = new Map();
-  const menus = new Map();
-  const hooks = [];
-
-  class MockApplicationV2 {
-    render(...args) {
-      this.renderArguments = args;
+    render(options) {
+      this.renderArguments = options;
+      this.rendered = true;
       return Promise.resolve(this);
     }
+    bringToFront() {
+      this.broughtToFront = true;
+    }
   }
 
   globalThis.game = {
-    release: { generation: 14 },
     system: { id: "ordem-paranormal-2e" },
     settings: {
       register: (moduleId, key, config) => registered.set(moduleId + "." + key, config),
       registerMenu: (moduleId, key, config) => menus.set(moduleId + "." + key, config),
-      get: (_moduleId, key) => key === PRESETS_SETTING_KEY ? {} : "system",
+      get: (_moduleId, key) => {
+        if (key === PRESETS_SETTING_KEY) return {};
+        if (key === PALETTE_SETTING_KEY) return "system";
+        if (key === "modo") return "moderno";
+        return {};
+      },
       settings: { get: () => null },
     },
   };
@@ -304,12 +244,16 @@ test("uses ApplicationV2 on Foundry V14 and forces the settings submenu to open"
     applications: {
       api: {
         ApplicationV2: MockApplicationV2,
-        HandlebarsApplicationMixin: (Base) => class extends Base {
-          async _onRender() {}
+        DialogV2: MockDialogV2,
+      },
+      handlebars: {
+        renderTemplate: async (path, context) => {
+          templateCalls.push({ path, context });
+          return '<div class="pt-op2-palette-editor"></div>';
         },
       },
     },
-    utils: { randomID: () => "v14-id" },
+    utils: { randomID: () => "fixed-id" },
   };
   globalThis.Hooks = {
     once: (name, callback) => hooks.push({ name, callback }),
@@ -319,18 +263,51 @@ test("uses ApplicationV2 on Foundry V14 and forces the settings submenu to open"
   delete globalThis.document;
 
   try {
-    const { registerOp2ColorPaletteSettings: registerV14 } = await import(
-      "../scripts/tweaks/op2-color-palettes.mjs?v14-submenu-test"
-    );
-    assert.equal(registerV14(), true);
-    const menu = menus.get(MODULE_ID + ".op2ColorPaletteEditor");
-    assert.ok(menu);
-    assert.equal(menu.type.prototype instanceof MockApplicationV2, true);
-    assert.equal(menu.type.PARTS.body.template, "modules/paranormal-tweaks/templates/op2-palette-editor.hbs");
+    assert.equal(registerOp2ColorPaletteSettings(), true);
 
-    const instance = new menu.type();
-    await instance.render(false, { width: 700 });
-    assert.deepEqual(instance.renderArguments, [true, { width: 700, focus: true }]);
+    const paletteSetting = registered.get(MODULE_ID + "." + PALETTE_SETTING_KEY);
+    assert.ok(paletteSetting);
+    assert.equal(paletteSetting.config, true);
+    assert.equal(paletteSetting.scope, "user");
+    assert.equal(paletteSetting.choices.moderno, "Moderna");
+    assert.equal(paletteSetting.choices.vigilia, "Vigília");
+
+    const presetsSetting = registered.get(MODULE_ID + "." + PRESETS_SETTING_KEY);
+    assert.ok(presetsSetting);
+    assert.equal(presetsSetting.scope, "user");
+    assert.equal(presetsSetting.config, false);
+
+    const editorSetting = registered.get(MODULE_ID + ".op2ColorPaletteEditor");
+    assert.ok(editorSetting);
+    assert.equal(editorSetting.scope, "user");
+    assert.equal(editorSetting.config, false);
+
+    const editor = menus.get(MODULE_ID + ".op2ColorPaletteEditor");
+    assert.ok(editor);
+    assert.equal(editor.restricted, false);
+    assert.equal(editor.label, "Abrir editor de cores");
+    assert.equal(editor.type.prototype instanceof MockApplicationV2, true);
+
+    const launcher = new editor.type();
+    const dialog = await launcher.render(true);
+    assert.ok(dialog instanceof MockDialogV2);
+    assert.equal(dialog.rendered, true);
+    assert.deepEqual(dialog.renderArguments, { force: true });
+    assert.equal(dialog.options.window.title, "Personalizar paleta de cores do sistema");
+    assert.equal(dialog.options.position.width, 820);
+    assert.equal(dialog.options.position.height, 760);
+    assert.deepEqual(dialog.options.buttons, []);
+    assert.equal(templateCalls.length, 1);
+    assert.equal(templateCalls[0].path, "modules/paranormal-tweaks/templates/op2-palette-editor.hbs");
+    assert.equal(templateCalls[0].context.baseMode, "moderno");
+    assert.equal(listeners.has("click"), true);
+    assert.equal(listeners.has("change"), true);
+    assert.equal(listeners.has("input"), true);
+
+    await launcher.render(true);
+    assert.equal(dialog.broughtToFront, true, "reopening should focus the existing editor dialog");
+    assert.equal(templateCalls.length, 1, "reopening an existing editor must not compile the template again");
+    assert.ok(hooks.some((entry) => entry.name === "ready"));
   } finally {
     for (const [key, value] of Object.entries(previous)) {
       if (value === undefined) delete globalThis[key];
@@ -338,4 +315,3 @@ test("uses ApplicationV2 on Foundry V14 and forces the settings submenu to open"
     }
   }
 });
-
