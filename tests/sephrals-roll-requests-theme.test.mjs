@@ -324,7 +324,10 @@ test("adds RA/RB while suppressing ordinary success/failure for players under Ma
   assert.equal(dom.genericText.removed, true);
   const details = dom.row.children.find(child => child.className === "pt-srr-op2-result-details");
   assert.ok(details);
-  assert.deepEqual(details.children.map(child => child.textContent), ["RA 6", "RB 2"]);
+  assert.deepEqual(details.children.map(pair => [
+    pair.children[0].textContent,
+    pair.children[1].textContent,
+  ]), [["RA", "6"], ["RB", "2"]]);
   assert.equal(dom.outcome.children.some(child => child.className?.includes("pt-srr-op2-outcome")), false);
 
   // A result update/reroll must replace, not duplicate, the second line.
@@ -360,7 +363,10 @@ test("shows critical and disaster labels even when ordinary verdict visibility i
     assert.ok(badge);
     assert.equal(badge.children[1].textContent, expectedLabel);
     const details = dom.row.children.find(child => child.className === "pt-srr-op2-result-details");
-    assert.deepEqual(details.children.map(child => child.textContent), ["RA 8", "RB 6"]);
+    assert.deepEqual(details.children.map(pair => [
+      pair.children[0].textContent,
+      pair.children[1].textContent,
+    ]), [["RA", "8"], ["RB", "6"]]);
   }
 });
 
@@ -592,6 +598,28 @@ test("themes the Request Rolls window like the OP2 Investigation panel in both m
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-rollgroup:nth-child\(2\) h3 > i \{\s*color: #6ba6ec/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-rollgroup:nth-child\(3\) h3 > i \{\s*color: #86b943/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card-head > i,\s*body\.pt-srr-op2-mode-moderno \.srr-rollgroup h3 > i \{\s*color: var\(--srr-accent\)/);
+});
+
+test("uses the same RA/RB label and value contrast as native OP2 readings", () => {
+  assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(
+    ".srr-card .pt-srr-op2-result-details dt {"
+  ));
+  assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(
+    "color: var(--op2-texto-fraco);"
+  ));
+  assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(
+    ".srr-card .pt-srr-op2-result-details dd {"
+  ));
+  assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(
+    "color: var(--op2-texto);"
+  ));
+  assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(
+    "font-family: var(--op2-fonte-mono);"
+  ));
+  assert.doesNotMatch(
+    SEPHRALS_ROLL_REQUESTS_THEME_CSS,
+    /\.srr-card \.pt-srr-op2-result-details \{[\s\S]*?color: var\(--srr-muted\)/,
+  );
 });
 
 test("uses native OP2 hover and pressed colors for secondary chat buttons", () => {
