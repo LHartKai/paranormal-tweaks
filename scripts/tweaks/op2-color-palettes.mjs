@@ -781,8 +781,8 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
 export function registerOp2ColorPaletteSettings() {
   if (game.system?.id !== SYSTEM_ID) return false;
   game.settings.register(MODULE_ID, PRESETS_SETTING_KEY, {
-    name: "Presets personalizados de cores do OP2",
-    scope: "client",
+    name: "Presets pessoais de cores do OP2",
+    scope: "user",
     config: false,
     type: Object,
     default: {},
@@ -792,9 +792,9 @@ export function registerOp2ColorPaletteSettings() {
     },
   });
   game.settings.register(MODULE_ID, PALETTE_SETTING_KEY, {
-    name: "Paleta de cores do sistema OP2",
-    hint: "Escolha Moderna ou Vigília sem alterar o modo do Ordem Paranormal 2. Automático acompanha o modo do mundo; presets próprios também aparecem nesta lista.",
-    scope: "client",
+    name: "Paleta visual do sistema OP2",
+    hint: "Preferência visual deste usuário. Moderna e Vigília usam os temas nativos completos do OP2, sem alterar o modo, as regras ou as perícias. Automático acompanha o modo do mundo.",
+    scope: "user",
     config: true,
     type: String,
     default: "system",
@@ -805,9 +805,9 @@ export function registerOp2ColorPaletteSettings() {
     },
   });
   game.settings.registerMenu(MODULE_ID, "op2ColorPaletteEditor", {
-    name: "Personalizar paleta de cores do sistema",
+    name: "Personalizar a paleta visual do sistema",
     label: "Abrir editor de cores",
-    hint: "Crie, edite e salve presets próprios para a aparência do Ordem Paranormal 2.",
+    hint: "Crie, edite e salve presets pessoais de cores para o Ordem Paranormal 2.",
     icon: "fa-solid fa-palette",
     type: createPaletteEditorApplication(),
     restricted: false,
