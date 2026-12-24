@@ -171,7 +171,7 @@ test("registers the setting hook and updates the theme immediately when toggled"
   }
 });
 
-test("reapplies OP2 styling when Sephral directly redraws an existing chat card", () => {
+test("reapplies OP2 styling after Sephral redraws card content or the whole chat message", () => {
   let callback;
   let observedRoot;
   let observedOptions;
@@ -181,9 +181,21 @@ test("reapplies OP2 styling when Sephral directly redraws an existing chat card"
     flags: {"sephrals-roll-requests": {request: {entries: [], results: {}}}},
   };
   const classes = new Set(["chat-message", "srr-message"]);
+  const titleClasses = new Set();
+  const title = {classList: {add: (...names) => names.forEach(name => titleClasses.add(name))}};
+  const card = {
+    querySelector: selector => selector === ".srr-card-head strong" ? title : null,
+    querySelectorAll: () => [],
+  };
   const messageElement = {
     dataset: {messageId: message.id},
-    classList: {contains: name => classes.has(name)},
+    classList: {
+      contains: name => classes.has(name),
+      add: (...names) => names.forEach(name => classes.add(name)),
+    },
+    querySelector: selector => selector === ".srr-card" ? card : null,
+    querySelectorAll: () => [],
+    matches: selector => selector === ".chat-message.srr-message",
   };
   const content = {
     parentElement: {
@@ -215,15 +227,37 @@ test("reapplies OP2 styling when Sephral directly redraws an existing chat card"
   assert.equal(observedRoot, documentRef.body);
   assert.deepEqual(observedOptions, {childList: true, subtree: true});
 
-  // Sephral's redraw replaces message-content.innerHTML directly; no Foundry
-  // render hook fires. The added .srr-card must nevertheless trigger a refresh.
+  // First path: Sephral replaces message-content.innerHTML without firing a
+  // Foundry render hook. The mutation target still belongs to the chat <li>.
   callback([{target: content, addedNodes: [insertedCard]}]);
   assert.equal(frames.length, 1);
   frames.shift()();
+  frames.shift()();
+  assert.equal(classes.has("op2"), true);
+  assert.equal(titleClasses.has("op2-tag"), true);
+  assert.equal(titleClasses.has("op2-tag--pequena"), true);
+
+  // Second path: the whole <li.chat-message> is inserted into the chat log.
+  classes.delete("op2");
+  titleClasses.clear();
+  const replacementMessage = {
+    ...messageElement,
+    classList: {
+      contains: name => ["chat-message", "srr-message"].includes(name),
+      add: (...names) => names.forEach(name => classes.add(name)),
+    },
+  };
+  const wrapper = {
+    nodeType: 1,
+    matches: () => false,
+    querySelector: selector => selector === ".srr-card" ? card : null,
+    querySelectorAll: selector => selector === ".chat-message.srr-message" ? [replacementMessage] : [],
+  };
+  callback([{target: documentRef.body, addedNodes: [wrapper]}]);
   assert.equal(frames.length, 1);
   frames.shift()();
-  // Decoration is invoked after the second animation frame; with an empty
-  // request this still validates that the persisted message was found.
+  frames.shift()();
+  assert.equal(classes.has("op2"), true);
 });
 
 test("reapplies result details after Sephral's Roll Requests updates a card", () => {

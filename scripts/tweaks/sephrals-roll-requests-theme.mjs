@@ -1080,18 +1080,29 @@ export function observeSephralsRollRequestsCardRedraws({
   const observer = new MutationObserverClass((mutations) => {
     const messageElements = new Set();
 
-    for (const mutation of mutations ?? []) {
-      const insertedCard = [...(mutation.addedNodes ?? [])].some((node) => {
-        if (node?.nodeType !== 1) return false;
-        return node.matches?.(".srr-card") === true
-          || Boolean(node.querySelector?.(".srr-card"));
-      });
-      if (!insertedCard) continue;
+    const containsRequestCard = node => node?.nodeType === 1
+      && (node.matches?.(".srr-card") === true || Boolean(node.querySelector?.(".srr-card")));
+    const collectMessage = node => {
+      if (node?.matches?.(".chat-message.srr-message") && node.querySelector?.(".srr-card")) {
+        messageElements.add(node);
+      }
+      for (const nested of node?.querySelectorAll?.(".chat-message.srr-message") ?? []) {
+        if (nested.querySelector?.(".srr-card")) messageElements.add(nested);
+      }
+    };
 
-      const messageElement = mutation.target?.closest?.(".chat-message")
-        ?? mutation.target?.parentElement?.closest?.(".chat-message");
-      if (messageElement?.classList?.contains?.("srr-message")) {
-        messageElements.add(messageElement);
+    for (const mutation of mutations ?? []) {
+      for (const node of mutation.addedNodes ?? []) {
+        if (!containsRequestCard(node)) continue;
+
+        // Sephral can replace only message-content.innerHTML, while Foundry or
+        // another renderer can replace the entire <li.chat-message>. Cover both.
+        const messageElement = mutation.target?.closest?.(".chat-message")
+          ?? mutation.target?.parentElement?.closest?.(".chat-message");
+        if (messageElement?.classList?.contains?.("srr-message")) {
+          messageElements.add(messageElement);
+        }
+        collectMessage(node);
       }
     }
 
