@@ -109,6 +109,7 @@ test("registers the render and setting-change hooks and updates existing/future 
   const futureMessage = makeMessage();
   listeners.get("renderChatMessageHTML")({}, futureMessage);
   assert.equal(futureMessage.hasClass("op2"), true);
+  messages.push(futureMessage);
 
   enabled = false;
   listeners.get("paranormalTweaksFeatureSettingChanged")("anotherFeature", false);
