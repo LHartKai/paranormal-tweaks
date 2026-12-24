@@ -5,6 +5,7 @@ import {
   FEATURE_CHANGED_HOOK,
   FEATURE_SETTINGS,
   featureSettingsContext,
+  areFeatureDependenciesActive,
   isFeatureAvailable,
   isFeatureEnabled,
   registerParanormalTweaksSettings,
@@ -15,6 +16,7 @@ const MODULE_ID = "paranormal-tweaks";
 function installFoundryMocks({
   settingsValues = {},
   activeModules = ["dice-so-nice", "token-action-hud-core", "glimpse-map-notes"],
+  inactiveModules = [],
 } = {}) {
   const registered = new Map();
   const menus = new Map();
@@ -27,7 +29,11 @@ function installFoundryMocks({
 
   globalThis.game = {
     system: { id: "ordem-paranormal-2e" },
-    modules: { get: (id) => activeModules.includes(id) ? { active: true } : undefined },
+    modules: {
+      get: (id) => activeModules.includes(id)
+        ? { active: true }
+        : inactiveModules.includes(id) ? { active: false } : undefined,
+    },
     settings: {
       register: (moduleId, key, config) => registered.set(moduleId + "." + key, config),
       registerMenu: (moduleId, key, config) => menus.set(moduleId + "." + key, config),
@@ -70,7 +76,7 @@ test("the settings screen groups every module feature into four requested tabs",
   assert.equal(ids.length, Object.keys(FEATURE_SETTINGS).length);
 });
 
-test("optional module integrations are visible and enabled only when their dependency is active", () => {
+test("optional integration settings stay hidden when the module is not installed", () => {
   const mock = installFoundryMocks({ activeModules: [] });
   try {
     assert.equal(isFeatureAvailable("tokenActionHud"), false);
@@ -89,6 +95,25 @@ test("optional module integrations are visible and enabled only when their depen
     assert.equal(visual.features.some((feature) => feature.id === "hideoutDiceFix"), false);
     assert.equal(visual.features.some((feature) => feature.id === "readinessVisualClarity"), true);
     assert.equal(context.categories[0].active, true);
+  } finally {
+    mock.restore();
+  }
+});
+
+test("installed-but-inactive optional modules expose settings without activating the integration", () => {
+  const mock = installFoundryMocks({
+    activeModules: [],
+    inactiveModules: ["glimpse-map-notes"],
+  });
+  try {
+    assert.equal(isFeatureAvailable("glimpsePoiDescription"), true);
+    assert.equal(areFeatureDependenciesActive("glimpsePoiDescription"), false);
+    assert.equal(isFeatureEnabled("glimpsePoiDescription"), false);
+
+    const context = featureSettingsContext("integrations");
+    const integrations = context.categories.find((category) => category.id === "integrations");
+    assert.deepEqual(integrations.features.map((feature) => feature.id), ["glimpsePoiDescription"]);
+    assert.match(integrations.features[0].hint, /ative Glimpse: Map Note Preview/);
   } finally {
     mock.restore();
   }
