@@ -51,6 +51,7 @@ test("lists Vigília skills and only aptitudes visible in that mode or customize
           ciencias: { rotulo: "" },
           "conhecimento-local": { rotulo: "Conhecimento Local" },
           "campo-customizado": { rotulo: "" },
+          artes: { rotulo: "Artes Cênicas" },
         },
       },
     }],
@@ -63,6 +64,10 @@ test("lists Vigília skills and only aptitudes visible in that mode or customize
   assert.ok(keys.includes("aptidao.artes"));
   assert.ok(keys.includes("aptidao.conhecimento-local"));
   assert.ok(keys.includes("aptidao.campo-customizado"));
+  assert.equal(
+    skills.options.find((option) => option.key === "aptidao.artes").label,
+    "Aptidão (Artes Cênicas)",
+  );
   assert.equal(keys.includes("aptidao.ciencias"), false);
   assert.equal(keys.includes("aptidao"), false);
 });
