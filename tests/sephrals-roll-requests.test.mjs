@@ -5,6 +5,7 @@ import {
   createSephralsRollRequestsAdapter,
   evaluateOp2RollMessage,
   sephralsAdapterImportUrl,
+  registerSephralsRollRequests,
   SYSTEM_ID,
 } from "../scripts/tweaks/sephrals-roll-requests.mjs";
 
@@ -221,6 +222,86 @@ test("uses the OP2 system verdict for visible and default DTs", () => {
     evaluateOp2RollMessage(message, { dc: 15, showDc: true }),
     { total: 12, natural: null, success: false, degree: "failure" },
   );
+});
+
+
+test("the Roll Requests card applies the GM's visible DT even if the native dialog verdict differs", () => {
+  const message = {
+    rolls: [{
+      total: 17,
+      resultado: { total: 17, sucesso: false, desfecho: "falha" },
+    }],
+  };
+  assert.deepEqual(
+    evaluateOp2RollMessage(message, { dc: 15, showDc: true }),
+    { total: 17, natural: null, success: true, degree: "success" },
+  );
+});
+
+test("registers the adapter only when the optional module is active and its exports are compatible", async () => {
+  const previousGame = globalThis.game;
+  const previousConfig = globalThis.CONFIG;
+  const registry = {};
+  const generic = {
+    async roll() {},
+    evaluate() { return { total: 1 }; },
+  };
+  const gameMock = {
+    system: { id: SYSTEM_ID },
+    modules: {
+      get: (id) => id === "sephrals-roll-requests"
+        ? { active: true, path: "modules/sephrals-roll-requests/" }
+        : { active: true },
+    },
+    settings: { get: () => true },
+    op2: { rolarTeste() {} },
+    actors: [],
+  };
+  globalThis.game = gameMock;
+  globalThis.CONFIG = { OP2: config };
+
+  try {
+    let importedUrl;
+    const installed = await registerSephralsRollRequests({
+      gameRef: gameMock,
+      importAdapterModule: async (url) => {
+        importedUrl = url;
+        return { ADAPTERS: registry, generic };
+      },
+    });
+    assert.equal(installed, true);
+    assert.equal(importedUrl, "/modules/sephrals-roll-requests/scripts/adapters/index.mjs");
+    assert.equal(registry[SYSTEM_ID]?.id, SYSTEM_ID);
+    assert.equal(typeof registry[SYSTEM_ID]?.roll, "function");
+
+    const incompatible = await registerSephralsRollRequests({
+      gameRef: gameMock,
+      importAdapterModule: async () => ({ ADAPTERS: {} }),
+    });
+    assert.equal(incompatible, false);
+  } finally {
+    if (previousGame === undefined) delete globalThis.game;
+    else globalThis.game = previousGame;
+    if (previousConfig === undefined) delete globalThis.CONFIG;
+    else globalThis.CONFIG = previousConfig;
+  }
+});
+
+test("does not import or patch Roll Requests when its optional module is absent", async () => {
+  const calls = [];
+  const gameMock = {
+    system: { id: SYSTEM_ID },
+    modules: { get: () => undefined },
+  };
+  const installed = await registerSephralsRollRequests({
+    gameRef: gameMock,
+    importAdapterModule: async (url) => {
+      calls.push(url);
+      return {};
+    },
+  });
+  assert.equal(installed, false);
+  assert.deepEqual(calls, []);
 });
 
 test("normalizes the module path for the defensive adapter import", () => {
