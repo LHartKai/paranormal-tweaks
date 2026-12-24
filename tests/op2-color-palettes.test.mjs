@@ -375,8 +375,8 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
     assert.equal(dialog.rendered, true);
     assert.deepEqual(dialog.renderArguments, { force: true });
     assert.equal(dialog.options.window.title, "Personalizar paleta de cores do sistema");
-    assert.equal(dialog.options.position.width, 794);
-    assert.equal(dialog.options.position.height, 675);
+    assert.equal(dialog.options.position.width, 829);
+    assert.equal(dialog.options.position.height, 691);
     assert.deepEqual(dialog.options.buttons, [{
       action: "close",
       label: "Fechar",
@@ -422,37 +422,39 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
 });
 
 
-test("keeps the Moderno/Vigília preset base selector visible and independent", async () => {
+test("keeps preset selection, base palette and renaming aligned in the editor header", async () => {
   const template = await readFile(
     new URL("../templates/op2-palette-editor.hbs", import.meta.url),
     "utf8",
   );
-  const nameRow = template.indexOf('data-palette-name');
-  const baseRow = template.indexOf('class="pt-op2-palette-editor__base-row"');
+  const header = template.indexOf('class="pt-op2-palette-editor__header-grid"');
   const loadPreset = template.indexOf('data-palette-load');
-  const viewport = template.indexOf('data-palette-scroll-viewport');
-  const darkPanel = template.indexOf('data-palette-panel="dark"');
-  const lightPanel = template.indexOf('data-palette-panel="light"');
+  const base = template.indexOf('data-palette-base');
+  const name = template.indexOf('data-palette-name');
 
-  assert.ok(nameRow >= 0 && baseRow > nameRow, "base selector should be a distinct row after the preset name");
-  assert.ok(loadPreset >= 0, "saved presets remain loadable");
-  assert.ok(template.includes('select data-palette-base'), "the preset base selector should be visible");
+  assert.ok(header >= 0, "preset controls should share one aligned header grid");
+  assert.ok(loadPreset > header && base > loadPreset && name > base);
   assert.ok(template.includes('value="moderno" {{#if baseIsModerno}}selected{{/if}}>Moderna</option>'));
   assert.ok(template.includes('value="vigilia" {{#if baseIsVigilia}}selected{{/if}}>Vigília</option>'));
-  assert.ok(viewport >= 0 && viewport < darkPanel && darkPanel < lightPanel, "both schemes should share one scroll viewport");
-  assert.match(template.slice(viewport, lightPanel), /data-palette-panel="dark"/);
+  assert.ok(template.includes("Nome do preset"));
+  assert.ok(template.includes("Salvar preset"));
 });
 
-test("uses one aligned scroll viewport for the color panels and hides the inactive panel", async () => {
+test("keeps the color group viewport flexible while preview and dialog close action stay outside it", async () => {
   const source = await readFile(
     new URL("../scripts/tweaks/op2-color-palettes.mjs", import.meta.url),
     "utf8",
   );
-  assert.ok(source.includes(".pt-op2-palette-editor__colors-viewport{position:relative;display:block;flex:1 1 0;min-height:160px;max-height:none;height:auto;width:100%;min-width:0;overflow-y:auto"));
-  assert.ok(source.includes("scrollbar-gutter:stable"));
-  assert.ok(source.includes(".pt-op2-palette-editor__colors[hidden]{display:none!important}"));
-  assert.ok(source.includes('const viewport = root.querySelector("[data-palette-scroll-viewport]");'));
-  assert.ok(source.includes("viewport.scrollTop = 0"));
+  const template = await readFile(
+    new URL("../templates/op2-palette-editor.hbs", import.meta.url),
+    "utf8",
+  );
+  assert.ok(source.includes(".pt-op2-palette-editor__workspace{display:flex;flex:1 1 auto"));
+  assert.ok(source.includes(".pt-op2-palette-editor__colors-viewport{position:relative;display:block;flex:1 1 0;min-height:0"));
+  assert.ok(source.includes("overflow-y:auto"));
+  assert.ok(source.includes(".pt-op2-palette-editor__preview{display:flex;flex:0 0 auto"));
+  assert.ok(template.indexOf("data-palette-scroll-viewport") < template.indexOf("data-palette-preview"));
+  assert.match(source, /label: "Fechar"/);
 });
 
 test("deletes a stored preset and resets the selected palette to automatic", async () => {
@@ -521,21 +523,21 @@ test("reports when a preset does not exist instead of claiming it was deleted", 
   assert.deepEqual(result, { deleted: false, reason: "not-found" });
 });
 
-test("previews envelope, native card, Roll Requests rows, buttons and outcome states", async () => {
+test("offers selectable chat, roll, sheet, window and transmission previews", async () => {
   const template = await readFile(
     new URL("../templates/op2-palette-editor.hbs", import.meta.url),
     "utf8",
   );
+  for (const preview of ["chat", "roll", "sheet", "window", "transmission"]) {
+    assert.ok(template.includes('data-palette-preview-panel="' + preview + '"'), "missing " + preview + " preview");
+    assert.ok(template.includes('option value="' + preview + '"'), "missing " + preview + " preview option");
+  }
   for (const fragment of [
-    "Prévia do chat",
     "Mensagem OP2 e Roll Requests",
-    "pt-op2-palette-editor__preview-message-meta",
-    "pt-op2-palette-editor__preview-card-head",
-    "pt-op2-palette-editor__preview-entry",
-    "pt-op2-palette-editor__preview-actions",
-    "is-success",
-    "is-critical",
-    "is-danger",
+    "pt-op2-palette-editor__preview-attributes",
+    "pt-op2-palette-editor__preview-resources",
+    "Editar personagem",
+    "pt-op2-palette-editor__preview-transmission",
   ]) {
     assert.ok(template.includes(fragment), "preview should include " + fragment);
   }
@@ -548,12 +550,12 @@ test("shows the save preset action before the palette color editor", async () =>
   );
   const saveButton = template.indexOf('data-palette-action="save-new"');
   const nameField = template.indexOf("data-palette-name");
-  const tabs = template.indexOf('data-palette-tab="dark"');
-  const colors = template.indexOf('data-palette-panel="dark"');
+  const tabs = template.indexOf('data-palette-group-tab="surfaces"');
+  const colors = template.indexOf('data-palette-group-panel="surfaces"');
 
   assert.notEqual(saveButton, -1, "the Save preset button must exist");
   assert.ok(saveButton > nameField, "the Save preset button must follow the preset name");
-  assert.ok(saveButton < tabs, "the Save preset button must be visible before the theme tabs");
+  assert.ok(saveButton < tabs, "the Save preset button must be visible before the category tabs");
   assert.ok(saveButton < colors, "the Save preset button must be visible before the color editor");
   assert.ok(template.includes('<i class="fa-solid fa-save"></i> Salvar preset'));
 });
@@ -581,4 +583,36 @@ test("deleting the selected preset restores its prior selection when storage rej
 
   await assert.rejects(() => deleteSavedColorPreset("rollback", gameRef), /write rejected/);
   assert.equal(selection, "custom:rollback", "the previous selection should be restored on failure");
+});
+
+
+test("uses only the three OP2 attributes and migrates colors from old presets", () => {
+  const attributeGroup = PALETTE_COLOR_GROUPS.find((group) => group.id === "attributes");
+  assert.deepEqual(attributeGroup.fields.map((field) => field.id), ["physical", "mind", "emotion"]);
+  assert.deepEqual(attributeGroup.fields.map((field) => field.label), ["Físico", "Mente", "Emoção"]);
+
+  const legacy = makePreset("legacy-attributes");
+  legacy.colors.dark.strength = "#112233";
+  legacy.colors.dark.intelligence = "#223344";
+  legacy.colors.dark.charisma = "#334455";
+  delete legacy.colors.dark.physical;
+  delete legacy.colors.dark.mind;
+  delete legacy.colors.dark.emotion;
+  const restored = getSavedColorPresets(makeGame({presets: {"legacy-attributes": legacy}}))[0];
+  assert.equal(restored.colors.dark.physical, "#112233");
+  assert.equal(restored.colors.dark.mind, "#223344");
+  assert.equal(restored.colors.dark.emotion, "#334455");
+});
+
+test("palette editor uses functional category tabs, scheme selector and preview selector", async () => {
+  const template = await readFile(
+    new URL("../templates/op2-palette-editor.hbs", import.meta.url),
+    "utf8",
+  );
+  assert.ok(template.includes('data-palette-group-tab="surfaces"'));
+  assert.ok(template.includes('data-palette-group-tab="sheet"'));
+  assert.ok(template.includes('data-palette-group-tab="chat"'));
+  assert.ok(template.includes('select data-palette-scheme'));
+  assert.ok(template.includes('select data-preview-type'));
+  assert.doesNotMatch(template, /data-palette-tab="dark"|data-palette-tab="light"/);
 });
