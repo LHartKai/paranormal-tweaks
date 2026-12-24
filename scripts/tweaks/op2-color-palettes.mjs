@@ -1,6 +1,7 @@
 /**
- * Independent OP2 color palettes and editable presets.
- * Selecting a palette changes color tokens only; it never changes the actual OP2 mode.
+ * Independent OP2 visual themes and editable personal color presets.
+ * Built-in themes use the system's native CSS; changing one never changes the
+ * actual OP2 world mode, rules, skills, or actions.
  */
 export const MODULE_ID = "paranormal-tweaks";
 export const SYSTEM_ID = "ordem-paranormal-2e";
@@ -78,7 +79,7 @@ export const PALETTE_COLOR_GROUPS = Object.freeze([
 ]);
 const COLOR_FIELD_IDS = PALETTE_COLOR_GROUPS.flatMap((group) => group.fields.map((field) => field.id));
 
-const BUILT_IN_COLORS = {
+// Reference colors used to seed custom presets. Built-in selections use the native OP2 theme CSS below.\nconst EDITOR_REFERENCE_COLORS = {
   moderno: {
     dark: {
       paper:"#0d0908", surface:"#16100e", field:"#1e1614", windowHeader:"#1e1614",
@@ -172,7 +173,7 @@ const DEFAULT_TRANSMISSION_COLORS = {
   transmissionFearText:"#f3e6ff",
   transmissionGuide:"#ff4fd8",
 };
-for (const mode of Object.keys(BUILT_IN_COLORS)) {
+for (const mode of Object.keys(EDITOR_REFERENCE_COLORS)) {
   for (const scheme of ["dark", "light"]) {
     Object.assign(
       BUILT_IN_COLORS[mode][scheme],
@@ -187,7 +188,7 @@ function safeColor(value, fallback) {
 }
 export function defaultPaletteColors(mode = "moderno") {
   const normalizedMode = mode === "vigilia" ? "vigilia" : "moderno";
-  const source = BUILT_IN_COLORS[normalizedMode];
+  const source = EDITOR_REFERENCE_COLORS[normalizedMode];
   const colors = { dark: { ...source.dark }, light: { ...source.light } };
   // The OP2 transmission stylesheet changes only the name color in Vigília.
   if (normalizedMode === "vigilia") {
