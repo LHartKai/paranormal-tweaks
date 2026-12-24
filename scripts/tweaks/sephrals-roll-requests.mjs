@@ -246,17 +246,16 @@ export function evaluateOp2RollMessage(message, request = {}, {
 
   // The request card must judge against the GM's requested DT even if a player
   // changed the DT in the native dialog. OP2 critical outcomes always take priority.
-  if (hasRequestDc) {
-    success = outcome === "critico"
-      ? true
-      : outcome === "falha-critica"
-        ? false
-        : total >= Number(request.dc);
+  // OP2 critical outcomes are never hidden by Master Controlled DT.
+  if (outcome === "critico") {
+    success = true;
+  } else if (outcome === "falha-critica") {
+    success = false;
+  } else if (hasRequestDc) {
+    success = total >= Number(request.dc);
   } else if (masterControlledDt && !manualDt) {
     // The world default is intentionally null while Master Controlled DT is on.
-    // Do not let a result that bypassed that default read leak an ordinary
-    // success/failure into the shared Roll Requests card. Critical outcomes
-    // remain identifiable by the native OP2 card.
+    // Hide only the ordinary verdict when no action-owned or manual DT exists.
     success = null;
   } else if (typeof systemResult?.sucesso === "boolean") {
     success = systemResult.sucesso;
