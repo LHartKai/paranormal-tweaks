@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import {
   buildCustomPaletteCss,
   buildPaletteTokensCss,
+  PALETTE_COLOR_GROUPS,
   defaultPaletteColors,
   getPaletteChoices,
   getPaletteSelection,
@@ -144,6 +145,47 @@ test("builds scoped token overrides for custom color presets", () => {
   assert.match(css, /--op2-texto:/);
   assert.match(css, /Tema|Custom Roll Requests palette/);
   assert.doesNotMatch(css, /<script|javascript:/i);
+});
+
+test("exposes independently editable chat message, card, row and button colors", () => {
+  const fieldIds = new Set(PALETTE_COLOR_GROUPS.flatMap((group) => group.fields.map((field) => field.id)));
+  for (const field of [
+    "messageBackground", "messageText", "messageMeta", "messageBorder",
+    "cardBackground", "cardBorder", "cardRail",
+    "rowBackground", "rowText", "rowBorder",
+    "buttonBackground", "buttonText", "buttonBorder",
+    "buttonHoverBackground", "buttonHoverText",
+  ]) {
+    assert.equal(fieldIds.has(field), true, field + " should be available in the editor");
+  }
+
+  const preset = makePreset("chat-colors");
+  preset.colors.dark.messageBackground = "#101112";
+  preset.colors.dark.cardBackground = "#202122";
+  preset.colors.dark.ribbon = "#303132";
+  preset.colors.dark.rowBackground = "#404142";
+  preset.colors.dark.buttonBackground = "#505152";
+
+  const css = buildPaletteTokensCss(preset);
+  assert.match(css, /--op2-chat-message-background: #101112;/);
+  assert.match(css, /--op2-chat-card-background: #202122;/);
+  assert.match(css, /--srr-ribbon: #303132;/);
+  assert.match(css, /--srr-chat-row-background: #404142;/);
+  assert.match(css, /--srr-chat-button-background: #505152;/);
+  assert.match(css, /body\\.pt-op2-palette-overrides \\.chat-message\\.op2/);
+  assert.match(css, /body\\.pt-op2-palette-overrides \\.chat-message\\.op2\\.srr-message \\.srr-card/);
+});
+
+test("does not mistake Foundry's permanent chat-log theme-light class for the active light theme", () => {
+  const css = buildPaletteTokensCss(makePreset());
+  assert.doesNotMatch(css, /body\\.pt-op2-palette-overrides \\.theme-light \\.op2/);
+  assert.doesNotMatch(css, /body\\.pt-op2-palette-overrides \\.theme-light \\.srr-card/);
+  assert.match(css, /:root\\[data-theme="light"\\]/);
+  assert.match(css, /\\.srr-app\\.theme-light/);
+
+  const custom = buildCustomPaletteCss(makePreset());
+  assert.doesNotMatch(custom, /body\\.pt-op2-custom-palette \\.theme-light \\.srr-card/);
+  assert.match(custom, /body\\.pt-op2-custom-palette \\.chat-message\\.op2/);
 });
 
 test("applies the native Vigília visual class without changing the world's actual mode", () => {
@@ -327,6 +369,26 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
   }
 });
 
+
+test("previews envelope, native card, Roll Requests rows, buttons and outcome states", async () => {
+  const template = await readFile(
+    new URL("../templates/op2-palette-editor.hbs", import.meta.url),
+    "utf8",
+  );
+  for (const fragment of [
+    "Prévia do chat",
+    "Mensagem OP2 e Roll Requests",
+    "pt-op2-palette-editor__preview-message-meta",
+    "pt-op2-palette-editor__preview-card-head",
+    "pt-op2-palette-editor__preview-entry",
+    "pt-op2-palette-editor__preview-actions",
+    "is-success",
+    "is-critical",
+    "is-danger",
+  ]) {
+    assert.ok(template.includes(fragment), "preview should include " + fragment);
+  }
+});
 
 test("shows the save preset action before the palette color editor", async () => {
   const template = await readFile(
