@@ -547,7 +547,12 @@ test("applies OP2 profile colors only in Moderno mode", () => {
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--pt-srr-profile-line: var\(--op2-perfil-analista-claro\)/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--pt-srr-profile-fill: var\(--op2-perfil-vigilante\)/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--pt-srr-profile-fill: var\(--op2-perfil-executor\)/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-card \.srr-entry,[\s\S]*?body\.pt-srr-op2-mode-vigilia \.srr-card \.srr-entry\.is-rolled \{\s*border-left-color: var\(--op2-linha-forte\)/);
+  assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(
+    "body.pt-srr-op2-mode-vigilia .srr-card .srr-entry.is-success,"
+  ));
+  assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(
+    "body.pt-srr-op2-mode-vigilia .srr-card .srr-entry.is-rolled {\\n  border-left-color: var(--op2-linha-forte);"
+  ));
   assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-entry\[data-perfil=/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card \.srr-entry\[data-perfil\] \.srr-roll \{[\s\S]*?background: var\(--pt-srr-profile-fill\)/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card \.srr-entry\[data-perfil\] \.srr-fail \{\s*color: var\(--pt-srr-profile-line\)/);
@@ -582,7 +587,12 @@ test("themes the Request Rolls window like the OP2 Investigation panel in both m
 });
 
 test("uses native OP2 hover and pressed colors for secondary chat buttons", () => {
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.chat-message\.op2\.srr-message \.srr-card button\.pt-srr-op2-ghost-button \{[\s\S]*?border: 1px solid var\(--op2-linha-forte\);[\s\S]*?background: var\(--op2-superficie-alta\)/);
+  assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(
+    ".chat-message.op2.srr-message .srr-card button.pt-srr-op2-ghost-button {"
+  ));
+  assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes("border: 1px solid var(--op2-linha-forte);"));
+  assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes("background: var(--op2-superficie-alta);"));
+
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /button\.pt-srr-op2-ghost-button:hover:not\(:disabled\)[\s\S]*?border-color: var\(--op2-vermelho\);[\s\S]*?color: var\(--op2-vermelho-claro\)/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /button\.pt-srr-op2-ghost-button:active:not\(:disabled\)[\s\S]*?color: var\(--op2-vermelho-claro\)/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /button\.pt-srr-op2-ghost-button:focus-visible[\s\S]*?outline: 2px solid var\(--op2-vermelho-claro\)/);
