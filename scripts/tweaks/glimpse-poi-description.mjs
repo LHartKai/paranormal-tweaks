@@ -79,7 +79,7 @@ export function createPoiDescriptionNote(note, item) {
       if (property === "flags") {
         return glimpseFlagsWithPoiImage(
           Reflect.get(target, property, target),
-          target.img ?? target._source?.img,
+          item.img ?? item._source?.img,
         );
       }
       return Reflect.get(target, property, target);
