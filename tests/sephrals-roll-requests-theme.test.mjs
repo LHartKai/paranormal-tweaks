@@ -899,8 +899,8 @@ test("themes the Request Rolls window like the OP2 Investigation panel in both m
 
   // Preserve the current Moderno category colors: Attribute remains red,
   // Skill remains blue, and Formula remains green.
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-rollgroup:nth-child\(2\) h3 > i \{\s*color: #6ba6ec/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-rollgroup:nth-child\(3\) h3 > i \{\s*color: #86b943/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-rollgroup:nth-child\(2\) h3 > i \{\s*color: var\(--srr-category-skill\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-rollgroup:nth-child\(3\) h3 > i \{\s*color: var\(--srr-category-formula\)/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card-head > i,\s*body\.pt-srr-op2-mode-moderno \.srr-rollgroup h3 > i \{\s*color: var\(--srr-accent\)/);
 });
 
