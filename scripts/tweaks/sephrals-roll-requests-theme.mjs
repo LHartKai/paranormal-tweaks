@@ -478,6 +478,48 @@ body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .srr-card-he
   --pt-srr-profile-line: #345818;
 }
 
+/* OP2 result details: RA/RB stay visible with the total; exceptional outcomes
+   are distinct from ordinary success/failure, whose visibility follows the DT rule. */
+.srr-card .pt-srr-op2-result-details {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 0 0 100%;
+  margin-top: 0.12rem;
+  color: var(--srr-muted);
+  font-family: var(--op2-fonte-mono, "Courier New", monospace);
+  font-size: 0.78em;
+  line-height: 1.25;
+}
+
+.srr-card .pt-srr-op2-result-details > span {
+  white-space: nowrap;
+}
+
+.srr-card .pt-srr-op2-outcome {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.08rem 0.35rem;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font-family: var(--op2-fonte-display, inherit);
+  font-size: 0.78em;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.srr-card .pt-srr-op2-outcome--critical {
+  color: var(--op2-critico, #e8b53a);
+}
+
+.srr-card .pt-srr-op2-outcome--disaster {
+  color: var(--srr-fail);
+}
+
 /* Keep both the request window AND chat cards coherent with OP2's light mode.
    The chat log may carry .theme-light itself instead of putting data-theme on :root. */
 :root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-card,
@@ -641,6 +683,111 @@ export function applySephralsRollRequestsTheme({
  * Moderno receives the torn red tag; Vigília receives the woven knot banner
  * from the system's own .op2-tag rules. Only SRR cards are touched.
  */
+function removeAll(root, selector) {
+  for (const node of root?.querySelectorAll?.(selector) ?? []) node.remove?.();
+}
+
+function localizeOp2(gameRef, key, fallback) {
+  try {
+    const value = gameRef?.i18n?.localize?.(key);
+    if (value && value !== key) return value;
+  } catch {
+    // Keep the card readable if the system localization is not ready.
+  }
+  return fallback;
+}
+
+/**
+ * Add OP2's extra result readings to each visible SRR entry.
+ * The existing SRR total visibility is the gate: blind/silent or unauthorized
+ * players never receive RA/RB or exceptional outcome details.
+ */
+export function decorateSephralsRollRequestsResultDetails(message, html, {
+  gameRef = globalThis.game,
+  documentRef = globalThis.document,
+} = {}) {
+  const element = html?.jquery ? html[0] : html;
+  const chatMessage = element?.classList?.contains?.("chat-message")
+    ? element
+    : element?.closest?.(".chat-message");
+  if (!chatMessage?.classList?.contains?.("srr-message")) return 0;
+
+  const request = message?.flags?.[ROLL_REQUESTS_ID]?.request;
+  if (!Array.isArray(request?.entries)) return 0;
+  const results = request.results ?? {};
+  const isGM = gameRef?.user?.isGM === true;
+  const entries = new Map(request.entries.map(entry => [entry.id, entry]));
+  let decorated = 0;
+
+  for (const row of chatMessage.querySelectorAll?.(".srr-entry[data-entry-id]") ?? []) {
+    const entry = entries.get(row.dataset.entryId);
+    const result = results[row.dataset.entryId];
+    if (!entry || !result) continue;
+
+    const cell = row.querySelector?.(".srr-entry-result");
+    const total = cell?.querySelector?.(".srr-total");
+    if (!cell || !total) continue;
+
+    removeAll(cell, ".pt-srr-op2-result-details, .pt-srr-op2-outcome");
+
+    const critical = result.critical === true || result.critico === true
+      || result.degree === "criticalSuccess";
+    const disaster = result.disaster === true || result.falhaCritica === true
+      || result.degree === "criticalFailure";
+    const exceptional = critical || disaster;
+
+    // Master Controlled DT hides only ordinary verdicts from players. The GM
+    // keeps the full result, and critical/disaster markers remain visible.
+    if (!isGM && result.hideOutcomeFromPlayers === true && !exceptional) {
+      removeAll(cell, ".srr-pass, .srr-fail, .srr-outcome > small");
+    }
+
+    const outcomeNode = total.closest?.(".srr-outcome") ?? cell;
+    if (exceptional) {
+      // Replace SRR's generic check/cross + success/failure caption with the
+      // system-specific exceptional outcome, which ignores the ordinary DT.
+      removeAll(cell, ".srr-pass, .srr-fail, .srr-outcome > small");
+      const badge = documentRef?.createElement?.("span");
+      if (badge) {
+        badge.className = `pt-srr-op2-outcome ${critical
+          ? "pt-srr-op2-outcome--critical"
+          : "pt-srr-op2-outcome--disaster"}`;
+        const icon = documentRef.createElement("i");
+        icon.className = critical ? "fa-solid fa-star" : "fa-solid fa-skull";
+        icon.setAttribute?.("aria-hidden", "true");
+        badge.append(icon, documentRef.createTextNode?.(critical
+          ? localizeOp2(gameRef, "OP2.Critico", "Crítico")
+          : localizeOp2(gameRef, "OP2.FalhaCriticaTitulo", "Desastre")));
+        outcomeNode.append?.(badge);
+      }
+    }
+
+    const ra = Number(result.ra);
+    const rb = Number(result.rb);
+    const readings = [];
+    if (result.ra !== null && result.ra !== undefined && result.ra !== "" && Number.isFinite(ra)) {
+      readings.push(`RA ${ra}`);
+    }
+    if (result.rb !== null && result.rb !== undefined && result.rb !== "" && Number.isFinite(rb)) {
+      readings.push(`RB ${rb}`);
+    }
+    if (readings.length) {
+      const details = documentRef?.createElement?.("span");
+      if (details) {
+        details.className = "pt-srr-op2-result-details";
+        for (const reading of readings) {
+          const value = documentRef.createElement("span");
+          value.textContent = reading;
+          details.append(value);
+        }
+        outcomeNode.append?.(details);
+      }
+    }
+    decorated += 1;
+  }
+  return decorated;
+}
+
 export function decorateSephralsRollRequestsCard(message, html, options = {}) {
   const element = html?.jquery ? html[0] : html;
   const chatMessage = element?.classList?.contains?.("chat-message")
@@ -659,6 +806,7 @@ export function decorateSephralsRollRequestsCard(message, html, options = {}) {
   if (title?.classList?.add) title.classList.add("op2-tag", "op2-tag--pequena");
 
   decorateSephralsRollRequestsProfiles(message, chatMessage, options);
+  decorateSephralsRollRequestsResultDetails(message, chatMessage, options);
   return true;
 }
 
