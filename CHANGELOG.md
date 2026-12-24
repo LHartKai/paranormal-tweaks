@@ -6,7 +6,8 @@
 - Add an adaptive Sephral's Roll Requests theme that follows the OP2 world mode, switching the request window and chat cards between the Moderno red/ink palette and the Vigília charcoal/silver/bone identity.
 - Match the Sephral's Roll Requests window to the OP2 Investigation panel's mode-dependent surfaces and window header; preserve the existing Moderno category colors for Attributes, Skills and Formula.
 - Use the OP2 Vigília light-mode petroleum-blue ribbon color (#4c6874) for Roll Requests card titles while preserving the dark-mode charcoal ribbon.
-- Keep the full Roll Requests chat-message envelope and inner card on the native OP2 dark Moderno palette even inside Foundry's `.theme-light` chat log; add the OP2 title band (red torn tag in Moderno, woven knot ribbon in Vigília). Vigília keeps its charcoal/silver palette and its own light chat palette when appropriate.
+- Reuse the native OP2 chat-envelope styling for Roll Requests: mark its outer chat message with `.op2` and map the inner card to the inherited OP2 tokens. This aligns Moderno exactly with the official dark card and lets Vigília use the system's own mode-aware dark/light styling.
+- Add the OP2 title band to Roll Requests cards (red torn tag in Moderno, woven knot ribbon in Vigília); Vigília light mode uses its native petroleum-blue ribbon token.
 - Restore the Roll Requests scene-control tool when its native registration is missing, while respecting the SRR Scene Control setting and avoiding duplicate controls.
 
 - Use a Ponto de Interesse Item's artwork as the Glimpse card image when the map note has no Glimpse image configured; keep an explicitly configured Glimpse image as the priority.
