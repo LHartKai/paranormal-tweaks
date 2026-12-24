@@ -806,6 +806,15 @@ export function registerOp2ColorPaletteSettings() {
       Hooks.callAll(PALETTE_CHANGED_HOOK, selection);
     },
   });
+  // Match the established Foundry submenu pattern used by the condition mapper:
+  // every registerMenu has a backing, non-configurable setting with the same key.
+  game.settings.register(MODULE_ID, "op2ColorPaletteEditor", {
+    name: "Editor pessoal de paleta do OP2",
+    scope: "user",
+    config: false,
+    type: Object,
+    default: {},
+  });
   game.settings.registerMenu(MODULE_ID, "op2ColorPaletteEditor", {
     name: "Personalizar a paleta visual do sistema",
     label: "Abrir editor de cores",
