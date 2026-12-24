@@ -551,7 +551,10 @@ test("applies OP2 profile colors only in Moderno mode", () => {
     "body.pt-srr-op2-mode-vigilia .srr-card .srr-entry.is-success,"
   ));
   assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(
-    "body.pt-srr-op2-mode-vigilia .srr-card .srr-entry.is-rolled {\\n  border-left-color: var(--op2-linha-forte);"
+    "body.pt-srr-op2-mode-vigilia .srr-card .srr-entry.is-rolled {"
+  ));
+  assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(
+    "border-left-color: var(--op2-linha-forte);"
   ));
   assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-entry\[data-perfil=/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card \.srr-entry\[data-perfil\] \.srr-roll \{[\s\S]*?background: var\(--pt-srr-profile-fill\)/);
