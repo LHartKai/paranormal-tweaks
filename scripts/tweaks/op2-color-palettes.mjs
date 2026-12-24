@@ -102,7 +102,6 @@ export const PALETTE_COLOR_GROUPS = Object.freeze([
   ]},
 ]);
 const COLOR_FIELD_IDS = PALETTE_COLOR_GROUPS.flatMap((group) => group.fields.map((field) => field.id));
-const COLOR_FIELD_IDS = PALETTE_COLOR_GROUPS.flatMap((group) => group.fields.map((field) => field.id));
 
 // Reference colors used to seed custom presets. Built-in selections use the native OP2 theme CSS below.
 const EDITOR_REFERENCE_COLORS = {
