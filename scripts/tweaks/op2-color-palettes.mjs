@@ -527,38 +527,10 @@ function notify(type, message) {
 }
 
 let PaletteEditorApplication;
-function createPaletteEditorApplication() {
-  if (PaletteEditorApplication) return PaletteEditorApplication;
 
-  // registerMenu in Foundry V13 still opens legacy FormApplication submenus.
-  // FormApplication remains supported by V14, so use it for this settings entry
-  // to keep the same button behavior on both supported Foundry generations.
-  const FormApplication = foundry.appv1?.api?.FormApplication ?? globalThis.FormApplication;
-  if (typeof FormApplication !== "function") {
-    throw new Error("[paranormal-tweaks] Foundry FormApplication API is unavailable.");
-  }
-
-  PaletteEditorApplication = class extends FormApplication {
-    static get defaultOptions() {
-      const parent = super.defaultOptions ?? {};
-      return {
-        ...parent,
-        id: "paranormal-tweaks-op2-palette-editor",
-        classes: [
-          ...(parent.classes ?? []),
-          "paranormal-tweaks",
-          "paranormal-tweaks-op2-palette-editor",
-        ],
-        template: "modules/" + MODULE_ID + "/templates/op2-palette-editor.hbs",
-        title: "Personalizar paleta de cores do sistema",
-        width: 820,
-        height: 760,
-        resizable: true,
-        closeOnSubmit: false,
-      };
-    }
-
-    async getData(_options = {}) {
+function paletteEditorMethods(Base) {
+  return class extends Base {
+    _preparePaletteEditorContext() {
       const presets = getSavedColorPresets();
       const selected = getPaletteSelection();
       const activeId = selected.startsWith("custom:") ? selected.slice(7) : "";
@@ -583,9 +555,7 @@ function createPaletteEditorApplication() {
       };
     }
 
-    activateListeners(html) {
-      super.activateListeners(html);
-      const root = html?.jquery ? html[0] : html?.[0] ?? html ?? this.element;
+    _activatePaletteEditorListeners(root) {
       if (!root || root.dataset.ptPaletteEditorWired === "true") return;
       root.dataset.ptPaletteEditorWired = "true";
 
@@ -631,10 +601,30 @@ function createPaletteEditorApplication() {
         }
         this._updatePreview(root);
       });
+
       root.addEventListener("input", (event) => {
         if (event.target?.matches?.("[data-color-key]")) this._updatePreview(root);
       });
       this._updatePreview(root);
+    }
+
+    // Always force a first render. SettingsConfig implementations have differed
+    // between V13 and V14 in how they pass render options to submenu applications.
+    render(_force, options = {}) {
+      try {
+        const rendered = super.render(true, { ...(options ?? {}), focus: true });
+        if (rendered && typeof rendered.then === "function") {
+          rendered.catch((error) => {
+            console.error("[paranormal-tweaks] Could not render the OP2 palette editor.", error);
+            notify("error", "Não foi possível abrir o editor de cores. Consulte o Console.");
+          });
+        }
+        return rendered;
+      } catch (error) {
+        console.error("[paranormal-tweaks] Could not render the OP2 palette editor.", error);
+        notify("error", "Não foi possível abrir o editor de cores. Consulte o Console.");
+        throw error;
+      }
     }
 
     _collectDraft(root) {
@@ -720,8 +710,7 @@ function createPaletteEditorApplication() {
         await game.settings.set(MODULE_ID, PRESETS_SETTING_KEY, presetsToObject(next));
         refreshPaletteSettingChoices();
         this._loadedPresetId = id;
-        const load = root.querySelector("[data-palette-load]");
-        this._refreshPresetOptions(load, next, id);
+        this._refreshPresetOptions(root.querySelector("[data-palette-load]"), next, id);
         if (!updateExisting || getPaletteSelection() === "custom:" + id) {
           await game.settings.set(MODULE_ID, PALETTE_SETTING_KEY, "custom:" + id);
         }
@@ -767,13 +756,89 @@ function createPaletteEditorApplication() {
         notify("error", "Não foi possível excluir o preset.");
       }
     }
+  };
+}
+
+function createPaletteEditorApplication() {
+  if (PaletteEditorApplication) return PaletteEditorApplication;
+
+  const generation = Number(
+    globalThis.game?.release?.generation
+      ?? String(globalThis.game?.version ?? "13").split(".")[0],
+  ) || 13;
+  const api = globalThis.foundry?.applications?.api;
+
+  if (generation >= 14 && api?.ApplicationV2 && api?.HandlebarsApplicationMixin) {
+    const Base = paletteEditorMethods(api.HandlebarsApplicationMixin(api.ApplicationV2));
+    PaletteEditorApplication = class extends Base {
+      static DEFAULT_OPTIONS = {
+        id: "paranormal-tweaks-op2-palette-editor",
+        classes: ["paranormal-tweaks", "paranormal-tweaks-op2-palette-editor"],
+        window: {
+          title: "Personalizar paleta de cores do sistema",
+          icon: "fa-solid fa-palette",
+          resizable: true,
+          contentClasses: ["pt-op2-palette-editor-window"],
+        },
+        position: { width: 820, height: 760 },
+      };
+
+      static PARTS = {
+        body: {
+          template: "modules/" + MODULE_ID + "/templates/op2-palette-editor.hbs",
+          scrollable: [".pt-op2-palette-editor__colors"],
+        },
+      };
+
+      async _prepareContext() {
+        return this._preparePaletteEditorContext();
+      }
+
+      async _onRender(context, options) {
+        await super._onRender(context, options);
+        this._activatePaletteEditorListeners(this.element);
+      }
+    };
+    return PaletteEditorApplication;
+  }
+
+  const FormApplication = globalThis.foundry?.appv1?.api?.FormApplication
+    ?? globalThis.FormApplication;
+  if (typeof FormApplication !== "function") {
+    throw new Error("[paranormal-tweaks] Foundry settings submenu API is unavailable.");
+  }
+
+  const Base = paletteEditorMethods(FormApplication);
+  PaletteEditorApplication = class extends Base {
+    static get defaultOptions() {
+      const parent = super.defaultOptions ?? {};
+      return {
+        ...parent,
+        id: "paranormal-tweaks-op2-palette-editor",
+        classes: [...(parent.classes ?? []), "paranormal-tweaks", "paranormal-tweaks-op2-palette-editor"],
+        template: "modules/" + MODULE_ID + "/templates/op2-palette-editor.hbs",
+        title: "Personalizar paleta de cores do sistema",
+        width: 820,
+        height: 760,
+        resizable: true,
+        closeOnSubmit: false,
+      };
+    }
+
+    async getData(_options = {}) {
+      return this._preparePaletteEditorContext();
+    }
+
+    activateListeners(html) {
+      super.activateListeners(html);
+      const root = html?.jquery ? html[0] : html?.[0] ?? html ?? this.element;
+      this._activatePaletteEditorListeners(root);
+    }
 
     async _updateObject(_event, _formData) {
-      // The editor persists explicitly through its Save buttons; form submission
-      // is intentionally disabled to avoid accidental page-level submissions.
+      // The editor persists explicitly through its Save buttons.
     }
   };
-
   return PaletteEditorApplication;
 }
 
