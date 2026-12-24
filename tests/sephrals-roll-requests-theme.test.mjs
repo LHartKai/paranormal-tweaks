@@ -56,10 +56,27 @@ function makeDocument() {
   return { documentRef, body, classes, styles };
 }
 
-test("reads the active OP2 world mode and safely falls back to Moderno", () => {
+test("resolves the effective visual mode from the personal palette and world fallback", () => {
   assert.equal(resolveOp2Mode(makeGame({ mode: "moderno" })), "moderno");
   assert.equal(resolveOp2Mode(makeGame({ mode: "vigilia" })), "vigilia");
   assert.equal(resolveOp2Mode(makeGame({ mode: "unknown" })), "moderno");
+
+  const visualVigilia = makeGame({ mode: "moderno" });
+  visualVigilia.settings.get = (_systemId, key) => {
+    if (key === "modo") return "moderno";
+    if (key === "op2ColorPalette") return "vigilia";
+    return true;
+  };
+  assert.equal(resolveOp2Mode(visualVigilia), "vigilia");
+
+  const visualModerno = makeGame({ mode: "vigilia" });
+  visualModerno.settings.get = (_systemId, key) => {
+    if (key === "modo") return "vigilia";
+    if (key === "op2ColorPalette") return "moderno";
+    return true;
+  };
+  assert.equal(resolveOp2Mode(visualModerno), "moderno");
+
   assert.equal(resolveOp2Mode({
     settings: { get() { throw new Error("setting not available"); } },
   }), "moderno");
@@ -105,7 +122,7 @@ test("allows Vigília colors while the actual OP2 world mode remains Moderno", (
   const { documentRef, body, styles } = makeDocument();
 
   assert.equal(applySephralsRollRequestsTheme({ gameRef, documentRef }), true);
-  assert.equal(resolveOp2Mode(gameRef, documentRef), "moderno");
+  assert.equal(resolveOp2Mode(gameRef, documentRef), "vigilia");
   assert.equal(body.classList.contains("pt-srr-op2-mode-vigilia"), true);
   assert.equal(body.classList.contains("pt-srr-op2-mode-moderno"), false);
   assert.equal(body.classList.contains("pt-op2-palette-overrides"), false);
@@ -684,7 +701,7 @@ test("resolves linked actors and unlinked token actors if only the world collect
   );
 });
 
-test("Vigília clears all per-profile markers and uses its official body class as mode authority", () => {
+test("Vigília palette clears per-profile markers without relying on the world mode", () => {
   const rows = [
     {dataset: {entryId: "exec", perfil: "executor"}},
     {dataset: {entryId: "analyst", perfil: "analista"}},
@@ -701,8 +718,12 @@ test("Vigília clears all per-profile markers and uses its official body class a
       {id: "vigilante", actorUuid: "Actor.vigilante"},
     ],
   }}}};
-  const documentRef = {body: {classList: {contains: name => name === "op2-vigilia"}}};
-  const gameRef = {settings: {get: () => "moderno"}};
+  const documentRef = {body: {classList: {contains: name => name === "op2-vigilia"}, dataset: {op2Modo: "moderno"}}};
+  const gameRef = {settings: {get: (_systemId, key) => {
+    if (key === "modo") return "moderno";
+    if (key === "op2ColorPalette") return "vigilia";
+    return true;
+  }}};
 
   assert.equal(resolveOp2Mode(gameRef, documentRef), "vigilia");
   assert.equal(decorateSephralsRollRequestsProfiles(message, root, {
