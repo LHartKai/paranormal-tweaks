@@ -545,7 +545,7 @@ test("automatically maps each palette category to its matching appearance previe
     attributes: "sheet",
     semantic: "roll",
     chat: "chat",
-    profiles: "sheet",
+    profiles: "profiles",
     transmission: "transmission",
   });
   assert.equal(getPalettePreviewForGroup("unknown"), "chat");
@@ -556,7 +556,7 @@ test("offers category-driven appearance previews without an independent preview 
     new URL("../templates/op2-palette-editor.hbs", import.meta.url),
     "utf8",
   );
-  for (const preview of ["chat", "roll", "sheet", "window", "transmission"]) {
+  for (const preview of ["chat", "roll", "sheet", "window", "profiles", "transmission"]) {
     assert.ok(template.includes('data-palette-preview-panel="' + preview + '"'), "missing " + preview + " preview");
   }
   assert.ok(template.includes("data-preview-title"));
@@ -569,6 +569,10 @@ test("offers category-driven appearance previews without an independent preview 
     "pt-op2-palette-editor__preview-resources",
     "Editar personagem",
     "pt-op2-palette-editor__preview-transmission",
+    "pt-op2-palette-editor__preview-profiles",
+    "data-roll-group=\"attribute\"",
+    "data-roll-group=\"skill\"",
+    "data-roll-group=\"formula\"",
   ]) {
     assert.ok(template.includes(fragment), "preview should include " + fragment);
   }
