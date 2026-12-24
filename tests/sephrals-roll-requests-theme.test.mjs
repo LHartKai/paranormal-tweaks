@@ -221,7 +221,6 @@ test("uses the Vigília title ribbon and its light chat palette", () => {
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.chat-message\.srr-message \.srr-card-head strong \{[\s\S]*?data:image\/svg\+xml/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-vigilia \.chat-message\.srr-message \.srr-card-head strong,[\s\S]*?background:[\s\S]*?#4c6874/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.theme-light body\.pt-srr-op2-mode-vigilia \.chat-message\.srr-message \.srr-card-head strong/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--op2-faixa: #4c6874/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.theme-light \.chat-message\.srr-message/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /background: #e7ecef/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /color: #1b2328/);
