@@ -820,15 +820,25 @@ function paletteEditorMethods(Base) {
             return;
           }
           try {
+            let copied = false;
             if (globalThis.navigator?.clipboard?.writeText) {
-              await globalThis.navigator.clipboard.writeText(value.toUpperCase());
-            } else if (hexInput && globalThis.document?.execCommand) {
+              try {
+                await globalThis.navigator.clipboard.writeText(value.toUpperCase());
+                copied = true;
+              } catch (clipboardError) {
+                // Foundry may expose Clipboard API without granting permission
+                // to an embedded window. Fall through to the selection fallback.
+                console.debug("[paranormal-tweaks] Clipboard API unavailable; using selection fallback.", clipboardError);
+              }
+            }
+            if (!copied && hexInput && globalThis.document?.execCommand) {
+              const previousFocus = globalThis.document.activeElement;
               hexInput.focus();
               hexInput.select();
-              if (!globalThis.document.execCommand("copy")) throw new Error("Clipboard copy command failed.");
-            } else {
-              throw new Error("Clipboard API is unavailable.");
+              copied = globalThis.document.execCommand("copy");
+              if (previousFocus?.focus) previousFocus.focus();
             }
+            if (!copied) throw new Error("Clipboard copy is unavailable.");
             notify("info", "Código HEX copiado: " + value.toUpperCase());
           } catch (error) {
             console.warn("[paranormal-tweaks] Could not copy palette color.", error);
