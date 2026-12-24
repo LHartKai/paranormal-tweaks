@@ -160,7 +160,7 @@ test("does not publish a test message when the OP2 dialog is cancelled", async (
   let published = false;
   const adapter = createSephralsRollRequestsAdapter({
     generic: { async roll() {}, evaluate() {} },
-    getRollTest: async () => null,
+    getRollTest: () => async () => null,
     sendTestToChat: async () => { published = true; },
   });
   const actor = {
