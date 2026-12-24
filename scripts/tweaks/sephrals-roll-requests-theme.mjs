@@ -346,82 +346,24 @@ body.pt-srr-op2-mode-moderno .srr-app.theme-light .srr-body {
   color: #1b2328;
 }
 
-/* Match the outer Foundry chat-message envelope to the OP2 card.
-   Sephral's .srr-card is only the inner content; the surrounding <li> keeps
-   Foundry's parchment/grey message surface unless it is themed separately. */
-body.pt-srr-op2-mode-moderno .chat-message.srr-message {
-  background: #0d0908;
-  background-image: none;
-  border: 1px solid rgb(242 237 230 / 0.12);
-  border-left: 3px solid #c8321e;
-  color: #f2ede6;
-}
-
-body.pt-srr-op2-mode-moderno .chat-message.srr-message .message-header,
-body.pt-srr-op2-mode-moderno .chat-message.srr-message .message-sender,
-body.pt-srr-op2-mode-moderno .chat-message.srr-message .message-metadata,
-body.pt-srr-op2-mode-moderno .chat-message.srr-message .flavor-text {
-  color: #b8aea5;
-}
-
-body.pt-srr-op2-mode-moderno .chat-message.srr-message .message-content {
-  background: transparent;
-  background-image: none;
-  color: #f2ede6;
-}
-
-body.pt-srr-op2-mode-vigilia .chat-message.srr-message {
-  background: #141b1d;
-  background-image:
-    radial-gradient(ellipse 60% 40% at 20% 15%, rgb(140 175 175 / 0.045), transparent 70%),
-    radial-gradient(ellipse 50% 45% at 85% 70%, rgb(140 175 175 / 0.04), transparent 70%);
-  border: 1px solid rgb(212 208 195 / 0.2);
-  border-left: 3px double #a6a395;
-  color: #eef0ec;
-}
-
-body.pt-srr-op2-mode-vigilia .chat-message.srr-message .message-header,
-body.pt-srr-op2-mode-vigilia .chat-message.srr-message .message-sender,
-body.pt-srr-op2-mode-vigilia .chat-message.srr-message .message-metadata,
-body.pt-srr-op2-mode-vigilia .chat-message.srr-message .flavor-text {
-  color: #a6a395;
-}
-
-body.pt-srr-op2-mode-vigilia .chat-message.srr-message .message-content {
-  background: transparent;
-  background-image: none;
-  color: #eef0ec;
-}
-
-/* Moderno intentionally stays dark even inside Foundry's .theme-light chat log.
-   The OP2 character sheet and native Moderno roll card use this same ink surface. */
-
-:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .chat-message.srr-message,
-body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message,
-.theme-light body.pt-srr-op2-mode-vigilia .chat-message.srr-message {
-  background: #e7ecef;
-  background-image: none;
-  border-color: rgb(27 35 40 / 0.28);
-  border-left-color: #2f5866;
-  color: #1b2328;
-}
-
-:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .chat-message.srr-message .message-header,
-:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .chat-message.srr-message .message-sender,
-:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .chat-message.srr-message .message-metadata,
-:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .chat-message.srr-message .flavor-text,
-body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .message-header,
-body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .message-sender,
-body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .message-metadata,
-body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .flavor-text {
-  color: #56636b;
-}
-
-:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .chat-message.srr-message .message-content,
-body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .message-content {
-  background: transparent;
-  background-image: none;
-  color: #1b2328;
+/* Let the OP2 system paint the outer chat envelope.
+   Its native chat hook adds .op2 to <li.chat-message> when it contains .op2-card.
+   SRR uses .srr-card, so decorateSephralsRollRequestsCard adds the same .op2 marker.
+   Reuse the exact OP2 surfaces/text tokens on the inner SRR card too. */
+.chat-message.op2.srr-message .srr-card {
+  --srr-paper: var(--op2-superficie);
+  --srr-card: var(--op2-superficie);
+  --srr-ink: var(--op2-texto);
+  --srr-muted: var(--op2-texto-fraco);
+  --srr-line: var(--op2-linha);
+  --srr-soft: color-mix(in srgb, var(--op2-texto) 6%, transparent);
+  --srr-field: var(--op2-superficie-alta);
+  --srr-accent: var(--op2-acento);
+  --srr-accent-soft: color-mix(in srgb, var(--op2-acento) 18%, transparent);
+  --srr-on-accent: var(--op2-sobre-acento);
+  --srr-pass: var(--op2-sucesso);
+  --srr-fail: var(--op2-perigo, var(--op2-vermelho));
+  --srr-radius: var(--op2-raio);
 }
 
 /* The SRR heading uses the same title-label shape as native OP2 .op2-tag.
@@ -563,10 +505,20 @@ export function applySephralsRollRequestsTheme({
  */
 export function decorateSephralsRollRequestsCard(message, html) {
   const element = html?.jquery ? html[0] : html;
-  if (!element?.classList?.contains?.("srr-message")) return false;
-  const title = element.querySelector?.(".srr-card .srr-card-head strong");
-  if (!title?.classList?.add) return false;
-  title.classList.add("op2-tag", "op2-tag--pequena");
+  const chatMessage = element?.classList?.contains?.("chat-message")
+    ? element
+    : element?.closest?.(".chat-message");
+  if (!chatMessage?.classList?.contains?.("srr-message")) return false;
+
+  const card = chatMessage.querySelector?.(".srr-card");
+  if (!card) return false;
+
+  // Match the OP2 system's own teatralizarEnvelope(): the outer <li> receives
+  // .op2 so _chat.scss paints its background, border and metadata natively.
+  chatMessage.classList.add("op2");
+
+  const title = card.querySelector?.(".srr-card-head strong");
+  if (title?.classList?.add) title.classList.add("op2-tag", "op2-tag--pequena");
   return true;
 }
 
