@@ -790,13 +790,19 @@ function createPaletteEditorApplication() {
         "modules/" + MODULE_ID + "/templates/op2-palette-editor.hbs",
         context,
       );
+      // Size the editor relative to the Foundry viewport. Fixed 820x760
+      // nearly fills short desktop windows and clips the editor's footer.
+      const viewportWidth = Math.max(360, Number(globalThis.window?.innerWidth) || 1200);
+      const viewportHeight = Math.max(480, Number(globalThis.window?.innerHeight) || 900);
+      const dialogWidth = Math.min(1080, Math.floor(viewportWidth * 0.92));
+      const dialogHeight = Math.min(860, Math.floor(viewportHeight * 0.88));
       const dialog = new DialogV2({
         window: {
           title: "Personalizar paleta de cores do sistema",
           icon: "fa-solid fa-palette",
           resizable: true,
         },
-        position: { width: 820, height: 760 },
+        position: { width: dialogWidth, height: dialogHeight },
         content,
         buttons: [{
           action: "close",
