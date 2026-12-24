@@ -897,10 +897,13 @@ test("themes the Request Rolls window like the OP2 Investigation panel in both m
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-moderno \.srr-app \.window-header \.window-title,[\s\S]*?color: var\(--srr-ink\)/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-vigilia \.srr-app \.window-header \.window-title,[\s\S]*?color: var\(--srr-ink\)/);
 
-  // Preserve the current Moderno category colors: Attribute remains red,
-  // Skill remains blue, and Formula remains green.
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-rollgroup:nth-child\(2\) h3 > i \{\s*color: var\(--srr-category-skill\)/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-rollgroup:nth-child\(3\) h3 > i \{\s*color: var\(--srr-category-formula\)/);
+  // Group identity is semantic: the OP2 adapter only exposes attributes
+  // and skills, so heading colors must not depend on nth-child positions.
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-rollgroup\[data-group="attribute"\] h3 > i \{\s*color: var\(--srr-category-attribute\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-rollgroup\[data-group="skill"\] h3 > i \{\s*color: var\(--srr-category-skill\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-rollgroup\[data-group="formula"\] h3 > i \{\s*color: var\(--srr-category-formula\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-rollgroup\[data-group="skill"\] h3 > span \{\s*color: var\(--srr-ink\)/);
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-rollgroup:nth-child\(/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card-head > i,\s*body\.pt-srr-op2-mode-moderno \.srr-rollgroup h3 > i \{\s*color: var\(--srr-accent\)/);
 });
 
