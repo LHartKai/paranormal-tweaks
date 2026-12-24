@@ -88,6 +88,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(registeredSettings.has("paranormal-tweaks.glimpsePoiDescription"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.sephralsRollRequests"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.sephralsRollRequestsTheme"), true);
+    assert.equal(eventHooks.has("getSceneControlButtons"), true);
     assert.equal(mockRollClass.prototype[Symbol.for("paranormal-tweaks.readiness-visual-clarity")], true);
     assert.equal(mockRollClass[Symbol.for("paranormal-tweaks.op2-attribute-roll-card-label")], true);
     assert.equal(registeredSettings.has("paranormal-tweaks.conditionStatusSync"), false);
