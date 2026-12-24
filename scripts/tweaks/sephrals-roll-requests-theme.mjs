@@ -482,6 +482,13 @@ body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .srr-card-he
   --pt-srr-profile-line: #345818;
 }
 
+/* Match the left rail of the native OP2 .op2-card exactly. */
+.chat-message.op2.srr-message .srr-card {
+  border: 1px solid var(--op2-linha);
+  border-left: 3px solid var(--op2-linha-forte);
+  border-radius: var(--op2-raio);
+}
+
 /* OP2 result details: RA/RB stay visible with the total; exceptional outcomes
    are distinct from ordinary success/failure, whose visibility follows the DT rule. */
 .srr-card .pt-srr-op2-result-details {
@@ -816,6 +823,43 @@ export function decorateSephralsRollRequestsCard(message, html, options = {}) {
   return true;
 }
 
+/**
+ * SRR writes each answer into the request message's flags after the initial
+ * chat render. Refresh our derived RA/RB and exceptional-outcome markup after
+ * SRR has processed its result hook and Foundry has updated the chat DOM.
+ */
+export function scheduleSephralsRollRequestsResultRefresh(messageOrSummary, {
+  gameRef = globalThis.game,
+  documentRef = globalThis.document,
+  requestFrame = documentRef?.defaultView?.requestAnimationFrame?.bind(documentRef.defaultView)
+    ?? globalThis.requestAnimationFrame,
+  enqueue = globalThis.queueMicrotask,
+} = {}) {
+  const messageId = typeof messageOrSummary === "string"
+    ? messageOrSummary
+    : (messageOrSummary?.messageId ?? messageOrSummary?.id);
+  const message = messageOrSummary?.flags?.[ROLL_REQUESTS_ID]?.request
+    ? messageOrSummary
+    : gameRef?.messages?.get?.(messageId);
+  if (!message?.id) return false;
+
+  const decorate = () => {
+    const element = [...(documentRef?.querySelectorAll?.(".chat-message.srr-message") ?? [])]
+      .find(node => node.dataset?.messageId === message.id);
+    if (!element) return;
+    decorateSephralsRollRequestsCard(message, element, { gameRef, documentRef });
+  };
+
+  if (typeof requestFrame === "function") {
+    requestFrame(() => requestFrame(decorate));
+  } else if (typeof enqueue === "function") {
+    enqueue(decorate);
+  } else {
+    decorate();
+  }
+  return true;
+}
+
 export function registerSephralsRollRequestsTheme({
   gameRef = globalThis.game,
   documentRef = globalThis.document,
@@ -838,6 +882,16 @@ export function registerSephralsRollRequestsTheme({
   // SRR registers its card renderer during init. This ready-time listener runs
   // after it and can decorate the already-rendered header without replacing card HTML.
   hooks?.on?.("renderChatMessageHTML", decorateSephralsRollRequestsCard);
+  // Results are stored in the request card's flags after its initial render;
+  // listen to SRR's result hook as well as Foundry's document update hook.
+  hooks?.on?.(`${ROLL_REQUESTS_ID}.result`, (summary) => {
+    scheduleSephralsRollRequestsResultRefresh(summary, { gameRef, documentRef });
+  });
+  hooks?.on?.("updateChatMessage", (message) => {
+    if (message?.flags?.[ROLL_REQUESTS_ID]?.request) {
+      scheduleSephralsRollRequestsResultRefresh(message, { gameRef, documentRef });
+    }
+  });
   hooks?.on?.("renderApplicationV2", decorateSephralsRollRequestsWindow);
   hooks?.on?.("renderApplication", decorateSephralsRollRequestsWindow);
 
