@@ -6,6 +6,8 @@ import {
   evaluateOp2RollMessage,
   sephralsAdapterImportUrl,
   registerSephralsRollRequests,
+  applyMasterControlledDtToSephralsRequest,
+  registerMasterControlledDtForSephralsRequests,
   SYSTEM_ID,
 } from "../scripts/tweaks/sephrals-roll-requests.mjs";
 
@@ -165,6 +167,156 @@ test("hides the native OP2 verdict for secret DCs and opposed contests", async (
   assert.equal(calls[1].oposto, true);
 });
 
+test("Master Controlled DT keeps a Roll Requests explicit DT on the native roll while hiding it from players", async () => {
+  let call;
+  const adapter = createSephralsRollRequestsAdapter({
+    generic: { async roll() {}, evaluate() {} },
+    getConfig: () => config,
+    getRollTest: () => async (_actor, options) => {
+      call = options;
+      return { resultado: { total: 16, sucesso: true, desfecho: "sucesso" } };
+    },
+    isMasterControlledDtEnabled: () => true,
+  });
+  const actor = { system: { resolverChave: () => ({ tipo: "pericia" }) } };
+
+  await adapter.roll(actor, {
+    type: "skill", key: "furtividade", dc: 12, showDc: false,
+  });
+
+  assert.equal(call.dt, 12, "OP2 must still receive the action-owned DT");
+  assert.equal(call.semDT, false, "the native roll must retain critical/disaster adjudication");
+  assert.equal(call.oposto, false);
+});
+
+test("Master Controlled DT leaves the default-DT dialog blank and editable", async () => {
+  let call;
+  const adapter = createSephralsRollRequestsAdapter({
+    generic: { async roll() {}, evaluate() {} },
+    getConfig: () => config,
+    getRollTest: () => async (_actor, options) => {
+      call = options;
+      return {};
+    },
+    isMasterControlledDtEnabled: () => true,
+  });
+  const actor = { system: { resolverChave: () => ({ tipo: "pericia" }) } };
+
+  await adapter.roll(actor, { type: "skill", key: "furtividade", dc: null, showDc: true });
+
+  assert.equal(call.dt, undefined, "no default DT should be passed by the adapter");
+  assert.equal(call.semDT, false, "OP2 should open the default dialog with its blank manual field");
+});
+
+test("Master Controlled DT still lets the player see a manually entered DT result", () => {
+  const message = {
+    rolls: [{ total: 14, resultado: { total: 14, sucesso: true, desfecho: "sucesso" } }],
+    flags: {
+      "paranormal-tweaks": { masterControlledDtOrigin: "manual" },
+    },
+  };
+  assert.deepEqual(
+    evaluateOp2RollMessage(message, { dc: null, showDc: true }, { masterControlledDt: true }),
+    { total: 14, natural: null, success: true, degree: "success" },
+  );
+});
+
+test("Master Controlled DT suppresses default verdicts but keeps critical outcomes", () => {
+  const ordinary = {
+    rolls: [{ total: 14, resultado: { total: 14, sucesso: true, desfecho: "sucesso" } }],
+  };
+  assert.deepEqual(
+    evaluateOp2RollMessage(ordinary, { dc: null, showDc: true }, { masterControlledDt: true }),
+    { total: 14, natural: null, success: null, degree: null },
+  );
+
+  const critical = {
+    rolls: [{ total: 2, resultado: { total: 2, sucesso: null, desfecho: "falha-critica" } }],
+  };
+  assert.deepEqual(
+    evaluateOp2RollMessage(critical, { dc: null, showDc: true }, { masterControlledDt: true }),
+    { total: 2, natural: null, success: false, degree: "criticalFailure" },
+  );
+});
+
+test("hides an explicit Roll Requests DT in the shared request card and plain chat fallback", () => {
+  const request = {
+    system: SYSTEM_ID,
+    type: "skill",
+    key: "artes",
+    title: "Artes",
+    dc: 12,
+    showDc: true,
+  };
+  const data = {
+    content: "<p>Artes (DT 12)</p>",
+    flags: { "sephrals-roll-requests": { request } },
+  };
+  const changes = [];
+  const message = {
+    flags: data.flags,
+    updateSource(update) {
+      changes.push(update);
+      this.flags = update.flags;
+    },
+  };
+
+  assert.equal(applyMasterControlledDtToSephralsRequest(message, data, {
+    enabled: true,
+    isGM: true,
+  }), true);
+  assert.equal(message.flags["sephrals-roll-requests"].request.showDc, false);
+  assert.equal(data.flags["sephrals-roll-requests"].request.showDc, false);
+  assert.doesNotMatch(data.content, /12/);
+  assert.match(data.content, /Artes/);
+  assert.equal(changes.length, 1);
+});
+
+test("does not change a default/no-DT request, other systems, disabled feature or player-created message", () => {
+  const makeMessage = (request) => ({
+    flags: { "sephrals-roll-requests": { request } },
+    updateSource() { throw new Error("request should not be modified"); },
+  });
+  const base = { system: SYSTEM_ID, dc: null, showDc: true };
+  assert.equal(applyMasterControlledDtToSephralsRequest(makeMessage(base), {}, {
+    enabled: true, isGM: true,
+  }), false);
+  assert.equal(applyMasterControlledDtToSephralsRequest(makeMessage({
+    ...base, system: "other-system", dc: 12,
+  }), {}, { enabled: true, isGM: true }), false);
+  assert.equal(applyMasterControlledDtToSephralsRequest(makeMessage({
+    ...base, dc: 12,
+  }), {}, { enabled: false, isGM: true }), false);
+  assert.equal(applyMasterControlledDtToSephralsRequest(makeMessage({
+    ...base, dc: 12,
+  }), {}, { enabled: true, isGM: false }), false);
+});
+
+test("registers the Master Controlled DT request-card guard only for the OP2 system", () => {
+  const listeners = new Map();
+  const hooks = { on: (name, callback) => listeners.set(name, callback) };
+  const gameRef = { system: { id: SYSTEM_ID }, user: { id: "gm", isGM: true } };
+  assert.equal(registerMasterControlledDtForSephralsRequests({
+    hooks, gameRef, isEnabled: () => true,
+  }), true);
+  assert.equal(typeof listeners.get("preCreateChatMessage"), "function");
+
+  const data = {
+    content: "<p>Artes (DT 12)</p>",
+    flags: { "sephrals-roll-requests": { request: {
+      system: SYSTEM_ID, type: "skill", key: "artes", title: "Artes", dc: 12, showDc: true,
+    } } },
+  };
+  const message = { flags: data.flags, updateSource(update) { this.flags = update.flags; } };
+  listeners.get("preCreateChatMessage")(message, data, {}, "gm");
+  assert.equal(data.flags["sephrals-roll-requests"].request.showDc, false);
+
+  assert.equal(registerMasterControlledDtForSephralsRequests({
+    hooks, gameRef: { system: { id: "other" }, user: { isGM: true } },
+    isEnabled: () => true,
+  }), false);
+});
+
 test("delegates formula requests to Roll Requests' generic adapter", async () => {
   let args;
   const generic = {
@@ -286,8 +438,11 @@ test("registers the adapter only when the optional module is active and its expo
 
   try {
     let importedUrl;
+    const requestHooks = new Map();
     const installed = await registerSephralsRollRequests({
       gameRef: gameMock,
+      hooks: { on: (name, callback) => requestHooks.set(name, callback) },
+      isMasterControlledDtEnabled: () => true,
       importAdapterModule: async (url) => {
         importedUrl = url;
         return { ADAPTERS: registry, generic };
@@ -297,6 +452,7 @@ test("registers the adapter only when the optional module is active and its expo
     assert.equal(importedUrl, "/modules/sephrals-roll-requests/scripts/adapters/index.mjs");
     assert.equal(registry[SYSTEM_ID]?.id, SYSTEM_ID);
     assert.equal(typeof registry[SYSTEM_ID]?.roll, "function");
+    assert.equal(typeof requestHooks.get("preCreateChatMessage"), "function");
 
     const incompatible = await registerSephralsRollRequests({
       gameRef: gameMock,
