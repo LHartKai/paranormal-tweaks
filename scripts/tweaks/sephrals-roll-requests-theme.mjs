@@ -595,35 +595,72 @@ body.pt-srr-op2-mode-vigilia .theme-light .srr-app .srr-body,
 
 export const OP2_PROFILE_IDS = new Set(["executor", "analista", "vigilante"]);
 
-/** Resolve actor/token UUIDs synchronously for render hooks. */
-function resolveProfileDocument(uuid) {
+/**
+ * Resolve actor/token UUIDs synchronously for render hooks. Some Foundry builds
+ * expose fromUuidSync globally; others expose it through foundry.utils. Use the
+ * world collections as a final fallback so a missing global never turns every
+ * profile into the SRR's semantic success green.
+ */
+export function resolveProfileDocument(uuid, {
+  gameRef = globalThis.game,
+  fromUuidSync = globalThis.fromUuidSync ?? globalThis.foundry?.utils?.fromUuidSync,
+} = {}) {
   if (!uuid) return null;
   try {
-    if (typeof globalThis.fromUuidSync === "function") return globalThis.fromUuidSync(uuid);
+    if (typeof fromUuidSync === "function") {
+      const document = fromUuidSync(uuid);
+      if (document) return document;
+    }
   } catch {
-    // An unloaded unlinked token has no profile to paint yet.
+    // Continue through the world collections below.
+  }
+
+  const parts = String(uuid).split(".");
+  if (parts[0] === "Actor" && parts[1]) {
+    return gameRef?.actors?.get?.(parts[1]) ?? null;
+  }
+  if (parts[0] === "Scene" && parts[1] && parts[2] === "Token" && parts[3]) {
+    return gameRef?.scenes?.get?.(parts[1])?.tokens?.get?.(parts[3]) ?? null;
   }
   return null;
 }
 
 function actorFromProfileDocument(document) {
-  return document?.documentName === "Token" ? document.actor
+  return document?.documentName === "Token" || document?.documentName === "TokenDocument"
+    ? document.actor
     : (document?.actor ?? document);
 }
 
+function normalizedProfileId(actor) {
+  const raw = actor?.system?.perfil?.value
+    ?? actor?.system?.perfil
+    ?? actor?._source?.system?.perfil;
+  return typeof raw === "string" ? raw.trim().toLowerCase() : "";
+}
+
 function setProfile(element, actor) {
-  const profile = actor?.system?.perfil;
-  if (!OP2_PROFILE_IDS.has(profile)) return false;
+  const profile = normalizedProfileId(actor);
+  if (!OP2_PROFILE_IDS.has(profile)) {
+    if (element?.dataset) delete element.dataset.perfil;
+    return false;
+  }
   element.dataset.perfil = profile;
   return true;
 }
 
+function clearProfile(element) {
+  if (element?.dataset) delete element.dataset.perfil;
+}
+
 /**
  * Apply a character's profile to the corresponding Roll Requests result row.
- * Unlinked token entries resolve through tokenUuid; linked actors use actorUuid.
+ * Moderno gets the profile colors. Vigília deliberately removes the profile
+ * marker entirely and uses its single silver beta palette for every character.
  */
 export function decorateSephralsRollRequestsProfiles(message, html, {
   resolveUuid = resolveProfileDocument,
+  gameRef = globalThis.game,
+  documentRef = globalThis.document,
 } = {}) {
   const element = html?.jquery ? html[0] : html;
   const chatMessage = element?.classList?.contains?.("chat-message")
@@ -631,16 +668,22 @@ export function decorateSephralsRollRequestsProfiles(message, html, {
     : element?.closest?.(".chat-message");
   if (!chatMessage?.classList?.contains?.("srr-message")) return 0;
 
+  const rows = chatMessage.querySelectorAll?.(".srr-entry[data-entry-id]") ?? [];
+  if (resolveOp2Mode(gameRef, documentRef) === "vigilia") {
+    for (const row of rows) clearProfile(row);
+    return 0;
+  }
+
   const request = message?.flags?.[ROLL_REQUESTS_ID]?.request;
   if (!Array.isArray(request?.entries)) return 0;
   const entries = new Map(request.entries.map(entry => [entry.id, entry]));
   let decorated = 0;
 
-  for (const row of chatMessage.querySelectorAll?.(".srr-entry[data-entry-id]") ?? []) {
+  for (const row of rows) {
     const entry = entries.get(row.dataset.entryId);
     if (!entry) continue;
-    const token = entry.tokenUuid ? resolveUuid(entry.tokenUuid) : null;
-    const actorDocument = token?.actor ? token : resolveUuid(entry.actorUuid);
+    const token = entry.tokenUuid ? resolveUuid(entry.tokenUuid, {gameRef}) : null;
+    const actorDocument = token?.actor ? token : resolveUuid(entry.actorUuid, {gameRef});
     const actor = actorFromProfileDocument(actorDocument);
     if (setProfile(row, actor)) decorated += 1;
   }
@@ -653,22 +696,49 @@ export function decorateSephralsRollRequestsProfiles(message, html, {
  */
 export function decorateSephralsRollRequestsWindow(app, html, {
   resolveUuid = resolveProfileDocument,
+  gameRef = globalThis.game,
+  documentRef = globalThis.document,
 } = {}) {
   const element = html?.jquery ? html[0] : html ?? app?.element;
   if (!element?.querySelectorAll) return 0;
   const tiles = element.querySelectorAll(".srr-tile");
-  let decorated = 0;
+  if (resolveOp2Mode(gameRef, documentRef) === "vigilia") {
+    for (const tile of tiles) clearProfile(tile);
+    return 0;
+  }
 
+  let decorated = 0;
   for (const tile of tiles) {
     const input = tile.querySelector?.('input[name="actor"]');
-    const document = resolveUuid(input?.value);
+    const document = resolveUuid(input?.value, {gameRef});
     const actor = actorFromProfileDocument(document);
     if (setProfile(tile, actor)) decorated += 1;
   }
   return decorated;
 }
 
-export function resolveOp2Mode(gameRef = globalThis.game) {
+/** Add the native OP2 secondary-button hook to SRR ghost/utility actions. */
+export function decorateSephralsRollRequestsButtons(card) {
+  if (!card?.querySelectorAll) return 0;
+  const selector = [
+    ".srr-choice-row .srr-roll",
+    ".srr-rest",
+    ".srr-dmg-apply",
+    ".srr-dmg-undo",
+  ].join(", ");
+  const buttons = card.querySelectorAll(selector);
+  let decorated = 0;
+  for (const button of buttons) {
+    button.classList?.add?.("op2-botao", "pt-srr-op2-ghost-button");
+    decorated += 1;
+  }
+  return decorated;
+}
+
+export function resolveOp2Mode(gameRef = globalThis.game, documentRef = globalThis.document) {
+  // The OP2 system itself marks Vigília on <body> and reloads when the mode
+  // changes. Prefer that authoritative marker over a possibly stale setting read.
+  if (documentRef?.body?.classList?.contains?.("op2-vigilia")) return "vigilia";
   try {
     const mode = gameRef?.settings?.get?.(SYSTEM_ID, "modo");
     return mode === "vigilia" ? "vigilia" : "moderno";
@@ -705,7 +775,7 @@ export function applySephralsRollRequestsTheme({
     return false;
   }
 
-  const mode = resolveOp2Mode(gameRef);
+  const mode = resolveOp2Mode(gameRef, documentRef);
   if (!documentRef?.head || typeof documentRef.createElement !== "function") return false;
 
   let style = documentRef.getElementById?.(THEME_STYLE_ID);
@@ -848,6 +918,7 @@ export function decorateSephralsRollRequestsCard(message, html, options = {}) {
   const title = card.querySelector?.(".srr-card-head strong");
   if (title?.classList?.add) title.classList.add("op2-tag", "op2-tag--pequena");
 
+  decorateSephralsRollRequestsButtons(card);
   decorateSephralsRollRequestsProfiles(message, chatMessage, options);
   decorateSephralsRollRequestsResultDetails(message, chatMessage, options);
   return true;
