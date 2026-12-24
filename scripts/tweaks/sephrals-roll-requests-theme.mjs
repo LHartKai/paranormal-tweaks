@@ -70,12 +70,20 @@ body.pt-srr-op2-mode-moderno .srr-app h3 {
   text-transform: uppercase;
 }
 
-body.pt-srr-op2-mode-moderno .srr-app .srr-rollgroup:nth-child(2) h3 > i {
+body.pt-srr-op2-mode-moderno .srr-app .srr-rollgroup[data-group="attribute"] h3 > i {
+  color: var(--srr-category-attribute);
+}
+
+body.pt-srr-op2-mode-moderno .srr-app .srr-rollgroup[data-group="skill"] h3 > i {
   color: var(--srr-category-skill);
 }
 
-body.pt-srr-op2-mode-moderno .srr-app .srr-rollgroup:nth-child(3) h3 > i {
+body.pt-srr-op2-mode-moderno .srr-app .srr-rollgroup[data-group="formula"] h3 > i {
   color: var(--srr-category-formula);
+}
+
+body.pt-srr-op2-mode-moderno .srr-app .srr-rollgroup[data-group="skill"] h3 > span {
+  color: var(--srr-ink);
 }
 
 body.pt-srr-op2-mode-moderno .srr-app .srr-rollbtn.is-on,
