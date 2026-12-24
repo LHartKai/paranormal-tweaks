@@ -167,7 +167,7 @@ test("hides the native OP2 verdict for secret DCs and opposed contests", async (
   assert.equal(calls[1].oposto, true);
 });
 
-test("Master Controlled DT keeps a Roll Requests explicit DT on the native roll while hiding it from players", async () => {
+test("a GM-selected Roll Requests DT is action-owned, not manually entered", async () => {
   let call;
   const adapter = createSephralsRollRequestsAdapter({
     generic: { async roll() {}, evaluate() {} },
@@ -184,9 +184,10 @@ test("Master Controlled DT keeps a Roll Requests explicit DT on the native roll 
     type: "skill", key: "furtividade", dc: 12, showDc: false,
   });
 
-  assert.equal(call.dt, 12, "OP2 must still receive the action-owned DT");
-  assert.equal(call.semDT, false, "the native roll must retain critical/disaster adjudication");
+  assert.equal(call.dt, 12, "the GM's requested threshold stays attached to the native OP2 roll");
+  assert.equal(call.semDT, false, "OP2 must apply its normal own-DT rules, including criticals and disasters");
   assert.equal(call.oposto, false);
+  assert.equal(call.__ptMasterControlledDtOrigin, undefined, "Roll Requests DT must never be marked as manual");
 });
 
 test("Master Controlled DT leaves the default-DT dialog blank and editable", async () => {
@@ -237,6 +238,24 @@ test("Master Controlled DT suppresses default verdicts but keeps critical outcom
     evaluateOp2RollMessage(critical, { dc: null, showDc: true }, { masterControlledDt: true }),
     { total: 2, natural: null, success: false, degree: "criticalFailure" },
   );
+});
+
+test("the Roll Requests threshold remains an action-owned DT and is never flagged as a manual dialog entry", () => {
+  const message = {
+    rolls: [{
+      total: 16,
+      options: { dt: 12 },
+      resultado: { total: 16, sucesso: true, desfecho: "sucesso" },
+    }],
+    flags: { [SYSTEM_ID]: { tipo: "teste" } },
+  };
+  assert.deepEqual(
+    evaluateOp2RollMessage(message, { dc: 12, showDc: false }, {
+      masterControlledDt: true,
+    }),
+    { total: 16, natural: null, success: true, degree: "success" },
+  );
+  assert.equal(isManualDtMessage(message), false);
 });
 
 test("hides an explicit Roll Requests DT in the shared request card and plain chat fallback", () => {
