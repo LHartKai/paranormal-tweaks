@@ -46,12 +46,9 @@ body.pt-srr-op2-mode-moderno .srr-app .srr-body {
   --srr-pass: #6f9a4e;
   --srr-fail: #e0472f;
   --srr-radius: 3px;
-  --srr-tint-str: #e0472f;
-  --srr-tint-dex: #6ba6ec;
-  --srr-tint-con: #86b943;
-  --srr-tint-int: #6ba6ec;
-  --srr-tint-wis: #6ba6ec;
-  --srr-tint-cha: #86b943;
+  --srr-tint-fisico: #e0472f;
+  --srr-tint-mente: #6ba6ec;
+  --srr-tint-emocao: #86b943;
   font-family: "OP2 Corpo", Georgia, serif;
 }
 
@@ -132,12 +129,9 @@ body.pt-srr-op2-mode-vigilia .srr-app .srr-body {
   --srr-pass: #8ca875;
   --srr-fail: #d47a6d;
   --srr-radius: 3px;
-  --srr-tint-str: #d4d0c3;
-  --srr-tint-dex: #a6a395;
-  --srr-tint-con: #a6a395;
-  --srr-tint-int: #a6a395;
-  --srr-tint-wis: #a6a395;
-  --srr-tint-cha: #a6a395;
+  --srr-tint-fisico: #d4d0c3;
+  --srr-tint-mente: #a6a395;
+  --srr-tint-emocao: #a6a395;
   font-family: "OP2 Vigilia Corpo", "Barlow", "Helvetica Neue", sans-serif;
 }
 
