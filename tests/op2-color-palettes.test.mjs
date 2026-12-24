@@ -202,6 +202,12 @@ test("registers the palette dropdown and editor in the standard Foundry module s
       settings: { get: () => null },
     },
   };
+  class MockFormApplication {
+    static get defaultOptions() {
+      return { classes: ["application"] };
+    }
+    activateListeners() {}
+  }
   globalThis.foundry = {
     applications: {
       api: {
@@ -209,6 +215,7 @@ test("registers the palette dropdown and editor in the standard Foundry module s
         HandlebarsApplicationMixin: (Base) => class extends Base {},
       },
     },
+    appv1: { api: { FormApplication: MockFormApplication } },
     utils: { randomID: () => "fixed-id" },
   };
   globalThis.Hooks = {
@@ -244,6 +251,11 @@ test("registers the palette dropdown and editor in the standard Foundry module s
     assert.equal(editor.restricted, false);
     assert.equal(editor.label, "Abrir editor de cores");
     assert.equal(typeof editor.type, "function");
+    assert.equal(editor.type.prototype instanceof MockFormApplication, true);
+    assert.equal(editor.type.defaultOptions.template, "modules/paranormal-tweaks/templates/op2-palette-editor.hbs");
+    assert.equal(editor.type.defaultOptions.closeOnSubmit, false);
+    assert.equal(typeof editor.type.prototype.getData, "function");
+    assert.equal(typeof editor.type.prototype.activateListeners, "function");
     assert.ok(hooks.some((entry) => entry.name === "ready"));
   } finally {
     for (const [key, value] of Object.entries(previous)) {
