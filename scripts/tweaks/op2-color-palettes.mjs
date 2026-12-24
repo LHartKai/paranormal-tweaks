@@ -619,10 +619,12 @@ export function refreshPaletteSettingChoices(gameRef = globalThis.game, document
   return choices;
 }
 
-function editorGroups(colors) {
+function editorGroups(colors, activeGroup = "surfaces") {
   return PALETTE_COLOR_GROUPS.map((group) => ({
     id: group.id,
     label: group.label,
+    description: group.description,
+    selected: group.id === activeGroup,
     fields: group.fields.map((field) => ({ ...field, value: colors[field.id] })),
   }));
 }
@@ -698,7 +700,14 @@ function paletteEditorMethods(Base) {
       const baseMode = activePreset?.baseMode
         ?? (selected === "moderno" || selected === "vigilia" ? selected : resolveOp2SystemMode());
       const colors = activePreset?.colors ?? defaultPaletteColors(baseMode);
+
+      this._activePaletteGroup = PALETTE_COLOR_GROUPS.some((group) => group.id === this._activePaletteGroup)
+        ? this._activePaletteGroup : "surfaces";
+      this._activePaletteScheme = this._activePaletteScheme === "light" ? "light" : "dark";
+      this._activePreviewType = ["chat", "roll", "sheet", "window", "transmission"].includes(this._activePreviewType)
+        ? this._activePreviewType : "chat";
       this._loadedPresetId = activePreset?.id ?? null;
+
       return {
         presets: presets.map((preset) => ({
           id: preset.id,
@@ -710,9 +719,44 @@ function paletteEditorMethods(Base) {
         baseIsModerno: baseMode === "moderno",
         baseIsVigilia: baseMode === "vigilia",
         canUpdate: Boolean(activePreset),
-        darkGroups: editorGroups(colors.dark),
-        lightGroups: editorGroups(colors.light),
+        paletteGroups: PALETTE_COLOR_GROUPS.map((group) => ({
+          id: group.id,
+          label: group.label,
+          selected: group.id === this._activePaletteGroup,
+        })),
+        activeGroup: this._activePaletteGroup,
+        activeScheme: this._activePaletteScheme,
+        activePreviewType: this._activePreviewType,
+        darkGroups: editorGroups(colors.dark, this._activePaletteGroup),
+        lightGroups: editorGroups(colors.light, this._activePaletteGroup),
       };
+    }
+
+    _syncEditorView(root) {
+      const group = this._activePaletteGroup ?? "surfaces";
+      const scheme = this._activePaletteScheme === "light" ? "light" : "dark";
+      const previewType = this._activePreviewType ?? "chat";
+
+      for (const tab of root.querySelectorAll("[data-palette-group-tab]")) {
+        const active = tab.dataset.paletteGroupTab === group;
+        tab.classList.toggle("is-active", active);
+        tab.setAttribute("aria-selected", String(active));
+      }
+      for (const panel of root.querySelectorAll("[data-palette-scheme-panel]")) {
+        panel.hidden = panel.dataset.paletteSchemePanel !== scheme;
+      }
+      for (const panel of root.querySelectorAll("[data-palette-group-panel]")) {
+        panel.hidden = panel.dataset.paletteGroupPanel !== group;
+      }
+      for (const panel of root.querySelectorAll("[data-palette-preview-panel]")) {
+        panel.hidden = panel.dataset.palettePreviewPanel !== previewType;
+      }
+
+      const schemeSelect = root.querySelector("[data-palette-scheme]");
+      if (schemeSelect) schemeSelect.value = scheme;
+      const previewSelect = root.querySelector("[data-preview-type]");
+      if (previewSelect) previewSelect.value = previewType;
+      this._updatePreview(root);
     }
 
     _activatePaletteEditorListeners(root) {
@@ -720,28 +764,21 @@ function paletteEditorMethods(Base) {
       root.dataset.ptPaletteEditorWired = "true";
 
       root.addEventListener("click", async (event) => {
-        const tab = event.target?.closest?.("[data-palette-tab]");
+        const tab = event.target?.closest?.("[data-palette-group-tab]");
         if (tab && root.contains(tab)) {
           event.preventDefault();
-          const selected = tab.dataset.paletteTab;
-          for (const button of root.querySelectorAll("[data-palette-tab]")) {
-            const active = button.dataset.paletteTab === selected;
-            button.classList.toggle("is-active", active);
-            button.setAttribute("aria-selected", String(active));
-          }
-          for (const panel of root.querySelectorAll("[data-palette-panel]")) {
-            panel.hidden = panel.dataset.palettePanel !== selected;
-          }
+          this._activePaletteGroup = tab.dataset.paletteGroupTab;
           const viewport = root.querySelector("[data-palette-scroll-viewport]");
           if (viewport) viewport.scrollTop = 0;
-          this._updatePreview(root);
+          this._syncEditorView(root);
           return;
         }
+
         const button = event.target?.closest?.("[data-palette-action]");
         if (!button || !root.contains(button)) return;
         event.preventDefault();
         const action = button.dataset.paletteAction;
-        if (action === "reset") this._resetToBase(root);
+        if (action === "reset") this._resetToBase(root, {preservePreset: Boolean(this._loadedPresetId)});
         if (action === "save-new") await this._savePreset(root, false);
         if (action === "update") await this._savePreset(root, true);
         if (action === "delete") await this._deletePreset(root);
@@ -752,23 +789,39 @@ function paletteEditorMethods(Base) {
         if (load && root.contains(load)) {
           const preset = getSavedColorPresets().find((entry) => entry.id === load.value);
           if (preset) this._loadPreset(root, preset);
-          else this._resetToBase(root);
+          else this._resetToBase(root, {clearName: true});
           return;
         }
+
         const base = event.target?.closest?.("[data-palette-base]");
         if (base && root.contains(base)) {
-          this._loadedPresetId = null;
-          const load = root.querySelector("[data-palette-load]");
-          if (load) load.value = "";
-          this._resetToBase(root);
+          this._resetToBase(root, {preservePreset: Boolean(this._loadedPresetId)});
+          return;
         }
+
+        const scheme = event.target?.closest?.("[data-palette-scheme]");
+        if (scheme && root.contains(scheme)) {
+          this._activePaletteScheme = scheme.value === "light" ? "light" : "dark";
+          const viewport = root.querySelector("[data-palette-scroll-viewport]");
+          if (viewport) viewport.scrollTop = 0;
+          this._syncEditorView(root);
+          return;
+        }
+
+        const preview = event.target?.closest?.("[data-preview-type]");
+        if (preview && root.contains(preview)) {
+          this._activePreviewType = preview.value;
+          this._syncEditorView(root);
+          return;
+        }
+
         this._updatePreview(root);
       });
 
       root.addEventListener("input", (event) => {
         if (event.target?.matches?.("[data-color-key]")) this._updatePreview(root);
       });
-      this._updatePreview(root);
+      this._syncEditorView(root);
     }
 
     _collectDraft(root) {
@@ -801,7 +854,7 @@ function paletteEditorMethods(Base) {
           if (input) input.value = preset.colors[scheme][field];
         }
       }
-      this._updatePreview(root);
+      this._syncEditorView(root);
     }
 
     _loadPreset(root, preset) {
@@ -813,28 +866,42 @@ function paletteEditorMethods(Base) {
       if (remove) remove.disabled = false;
     }
 
-    _resetToBase(root) {
+    _resetToBase(root, {preservePreset = false, clearName = false} = {}) {
       const baseMode = root.querySelector("[data-palette-base]")?.value === "vigilia" ? "vigilia" : "moderno";
-      this._setDraft(root, { id: "", name: "", baseMode, colors: defaultPaletteColors(baseMode) });
+      const name = clearName ? "" : (root.querySelector("[data-palette-name]")?.value ?? "");
+      const keepId = preservePreset ? this._loadedPresetId : null;
+      this._setDraft(root, {
+        id: keepId ?? "",
+        name,
+        baseMode,
+        colors: defaultPaletteColors(baseMode),
+      });
       const viewport = root.querySelector("[data-palette-scroll-viewport]");
       if (viewport) viewport.scrollTop = 0;
-      this._loadedPresetId = null;
+      this._loadedPresetId = keepId;
       const update = root.querySelector('[data-palette-action="update"]');
       const remove = root.querySelector('[data-palette-action="delete"]');
-      if (update) update.disabled = true;
-      if (remove) remove.disabled = true;
+      if (update) update.disabled = !keepId;
+      if (remove) remove.disabled = !keepId;
       const load = root.querySelector("[data-palette-load]");
-      if (load) load.value = "";
+      if (load && !keepId) load.value = "";
     }
 
     _updatePreview(root) {
       const preview = root.querySelector("[data-palette-preview]");
       if (!preview) return;
 
-      const selectedScheme = root.querySelector("[data-palette-tab].is-active")?.dataset.paletteTab;
-      const scheme = selectedScheme === "light" ? "light" : "dark";
+      const scheme = this._activePaletteScheme === "light" ? "light" : "dark";
       const colors = this._collectDraft(root).colors[scheme];
       const variables = {
+        "--pt-preview-paper": colors.paper,
+        "--pt-preview-surface": colors.surface,
+        "--pt-preview-field": colors.field,
+        "--pt-preview-window-header": colors.windowHeader,
+        "--pt-preview-text": colors.text,
+        "--pt-preview-muted": colors.muted,
+        "--pt-preview-border": colors.border,
+        "--pt-preview-border-strong": colors.borderStrong,
         "--pt-preview-message-background": colors.messageBackground,
         "--pt-preview-message-text": colors.messageText,
         "--pt-preview-message-meta": colors.messageMeta,
@@ -850,20 +917,35 @@ function paletteEditorMethods(Base) {
         "--pt-preview-button-background": colors.buttonBackground,
         "--pt-preview-button-text": colors.buttonText,
         "--pt-preview-button-border": colors.buttonBorder,
-        "--pt-preview-button-hover-background": colors.buttonHoverBackground,
-        "--pt-preview-button-hover-text": colors.buttonHoverText,
         "--pt-preview-success": colors.success,
         "--pt-preview-critical": colors.critical,
         "--pt-preview-danger": colors.danger,
+        "--pt-preview-accent": colors.accent,
+        "--pt-preview-sheet-header": colors.sheetHeader,
+        "--pt-preview-sheet-panel": colors.sheetPanel,
+        "--pt-preview-sheet-field": colors.sheetField,
+        "--pt-preview-sheet-text": colors.sheetText,
+        "--pt-preview-sheet-muted": colors.sheetMuted,
+        "--pt-preview-sheet-border": colors.sheetBorder,
+        "--pt-preview-sheet-pv": colors.sheetPv,
+        "--pt-preview-sheet-pd": colors.sheetPd,
+        "--pt-preview-attribute-physical": colors.physical,
+        "--pt-preview-attribute-mind": colors.mind,
+        "--pt-preview-attribute-emotion": colors.emotion,
         "--pt-preview-profile-executor": colors.profileExecutor,
         "--pt-preview-profile-analyst": colors.profileAnalyst,
         "--pt-preview-profile-vigilante": colors.profileVigilante,
+        "--pt-preview-transmission-pv": colors.transmissionPv,
+        "--pt-preview-transmission-pd": colors.transmissionPd,
+        "--pt-preview-transmission-name": colors.transmissionName,
+        "--pt-preview-transmission-player": colors.transmissionPlayer,
       };
 
       for (const [name, value] of Object.entries(variables)) {
         preview.style.setProperty(name, value);
       }
       preview.dataset.previewScheme = scheme;
+      preview.dataset.previewType = this._activePreviewType ?? "chat";
     }
 
     async _savePreset(root, updateExisting) {
