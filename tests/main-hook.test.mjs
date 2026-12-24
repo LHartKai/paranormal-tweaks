@@ -88,7 +88,10 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(registeredSettings.has("paranormal-tweaks.glimpsePoiDescription"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.sephralsRollRequests"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.sephralsRollRequestsTheme"), true);
+    assert.equal(registeredSettings.has("paranormal-tweaks.unifiedChatAesthetics"), true);
     assert.equal(eventHooks.has("getSceneControlButtons"), true);
+    assert.ok((eventHooks.get("renderChatMessageHTML") ?? []).length >= 2,
+      "SRR decoration and unified chat aesthetics both register on the supported chat hook");
     assert.equal(mockRollClass.prototype[Symbol.for("paranormal-tweaks.readiness-visual-clarity")], true);
     assert.equal(mockRollClass[Symbol.for("paranormal-tweaks.op2-attribute-roll-card-label")], true);
     assert.equal(registeredSettings.has("paranormal-tweaks.conditionStatusSync"), false);
