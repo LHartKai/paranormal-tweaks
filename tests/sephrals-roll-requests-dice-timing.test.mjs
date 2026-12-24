@@ -103,7 +103,7 @@ test("wraps only Sephral's OP2 create/update answer handlers", async () => {
   assert.notEqual(updateHandler, onUpdate);
 
   const message = {
-    id: "roll-message",
+    id: "sephral-answer-roll-message",
     flags: {[ROLL_REQUESTS_ID]: {answer: {cardId: requestCard.id}}},
   };
   createHandler(message);
