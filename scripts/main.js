@@ -11,6 +11,7 @@ import { registerDeferredCriticalSounds } from "./tweaks/deferred-critical-sound
 import { registerReadinessVisualClarity } from "./tweaks/readiness-visual-clarity.mjs";
 import { registerGlimpsePoiDescription } from "./tweaks/glimpse-poi-description.mjs";
 import { registerSephralsRollRequests } from "./tweaks/sephrals-roll-requests.mjs";
+import { registerSephralsRollRequestsTheme } from "./tweaks/sephrals-roll-requests-theme.mjs";
 import { isFeatureEnabled } from "./tweaks/module-settings.mjs";
 import {
   isHideoutVigiliaCard,
@@ -35,6 +36,7 @@ Hooks.once("init", registerBlindFallTableRolls);
 Hooks.once("init", registerMasterControlledDt);
 Hooks.once("init", registerTokenActionHud);
 Hooks.once("ready", registerSephralsRollRequests);
+Hooks.once("ready", registerSephralsRollRequestsTheme);
 
 function isTargetSystem() {
   return game.system?.id === SYSTEM_ID;
