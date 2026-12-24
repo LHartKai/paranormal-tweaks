@@ -457,6 +457,10 @@ body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .srr-card-he
   padding-left: 5px;
 }
 
+.srr-card .srr-entry[data-perfil] .pt-srr-op2-outcome--disaster {
+  color: var(--pt-srr-profile-line);
+}
+
 :root[data-theme="light"] .srr-entry[data-perfil="executor"],
 :root[data-theme="light"] .srr-tile[data-perfil="executor"],
 .theme-light .srr-entry[data-perfil="executor"],
@@ -480,6 +484,10 @@ body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .srr-card-he
 
 /* OP2 result details: RA/RB stay visible with the total; exceptional outcomes
    are distinct from ordinary success/failure, whose visibility follows the DT rule. */
+.srr-card .srr-entry-result {
+  flex-wrap: wrap;
+}
+
 .srr-card .pt-srr-op2-result-details {
   display: inline-flex;
   flex-wrap: wrap;
@@ -780,7 +788,7 @@ export function decorateSephralsRollRequestsResultDetails(message, html, {
           value.textContent = reading;
           details.append(value);
         }
-        outcomeNode.append?.(details);
+        cell.append?.(details);
       }
     }
     decorated += 1;
