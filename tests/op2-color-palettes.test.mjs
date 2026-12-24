@@ -207,6 +207,10 @@ test("registers the palette dropdown and editor in the standard Foundry module s
       return { classes: ["application"] };
     }
     activateListeners() {}
+    render(...args) {
+      this.renderArguments = args;
+      return this;
+    }
   }
   globalThis.foundry = {
     applications: {
@@ -256,6 +260,9 @@ test("registers the palette dropdown and editor in the standard Foundry module s
     assert.equal(editor.type.defaultOptions.closeOnSubmit, false);
     assert.equal(typeof editor.type.prototype.getData, "function");
     assert.equal(typeof editor.type.prototype.activateListeners, "function");
+    const editorInstance = new editor.type();
+    editorInstance.render(false, { width: 700 });
+    assert.deepEqual(editorInstance.renderArguments, [true, { width: 700, focus: true }]);
     assert.ok(hooks.some((entry) => entry.name === "ready"));
   } finally {
     for (const [key, value] of Object.entries(previous)) {
