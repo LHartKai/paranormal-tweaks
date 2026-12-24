@@ -18,6 +18,7 @@ export const FEATURE_SETTINGS = Object.freeze({
   tokenActionHud: "enableTokenActionHud",
   masterControlledDt: "masterControlledDt",
   glimpsePoiDescription: "glimpsePoiDescription",
+  sephralsRollRequests: "sephralsRollRequests",
 });
 
 export const FEATURE_CATEGORIES = Object.freeze([
@@ -79,6 +80,13 @@ export const FEATURE_CATEGORIES = Object.freeze([
         hint: "Usa a Descrição Básica do Ponto de Interesse como texto do cartão Glimpse quando o marcador do OP2 não tem Journal Entry selecionado. Não altera notas vinculadas a diários.",
         default: true,
         requires: ["glimpse-map-notes"],
+      },
+      {
+        id: "sephralsRollRequests",
+        name: "Integração com Sephral's Roll Requests",
+        hint: "Disponibiliza Atributos, Perícias e Aptidões do OP2 na janela de solicitações e executa cada rolagem pela API nativa do sistema, preservando o diálogo, Pavor, condições e dados especiais.",
+        default: true,
+        requires: ["sephrals-roll-requests"],
       },
     ],
   },
@@ -191,6 +199,7 @@ export function featureSettingsContext(activeTab = "visual") {
               "dice-so-nice": "Dice So Nice",
               "token-action-hud-core": "Token Action HUD Core",
               "glimpse-map-notes": "Glimpse: Map Note Preview",
+              "sephrals-roll-requests": "Sephral's Roll Requests",
             };
             const labels = inactiveDependencies.map((moduleId) => names[moduleId] ?? moduleId);
             display.hint += " Para usar esta integração, ative: " + labels.join(", ") + ".";
