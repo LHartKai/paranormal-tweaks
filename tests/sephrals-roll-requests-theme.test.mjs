@@ -208,7 +208,7 @@ function makeFakeElement(tagName = "span") {
     append(...nodes) {
       for (const node of nodes) if (node) this.children.push(node);
     },
-    remove() { this.removed = true; },
+    remove: () => { element.removed = true; },
     setAttribute() {},
   };
   return element;
