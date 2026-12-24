@@ -434,7 +434,7 @@ test("adds RA/RB while suppressing ordinary success/failure for players under Ma
 test("shows critical and disaster as outlined icon-and-label tags beside RA/RB", () => {
   for (const [exceptional, expectedClass, expectedIcon, expectedLabel] of [
     [{critical: true, disaster: false, degree: "criticalSuccess"}, "pt-srr-op2-outcome--critical", "fa-solid fa-star", "Crítico"],
-    [{critical: false, disaster: true, degree: "criticalFailure"}, "pt-srr-op2-outcome--disaster", "fa-solid fa-skull", "Desastre"],
+    [{critical: false, disaster: true, degree: "criticalFailure"}, "pt-srr-op2-outcome--disaster", "fa-solid fa-skull", "Falha Crítica"],
   ]) {
     const dom = makeResultCardDom();
     const message = {
@@ -537,7 +537,7 @@ test("rebuilds all four outcome badges from persisted request flags after a fres
     {success: true, degree: "success", expectedClass: "pt-srr-op2-outcome--success", expectedText: "Sucesso"},
     {success: false, degree: "failure", expectedClass: "pt-srr-op2-outcome--failure", expectedText: "Falha"},
     {success: true, critical: true, degree: "criticalSuccess", expectedClass: "pt-srr-op2-outcome--critical", expectedIcon: "fa-solid fa-star", expectedText: " Crítico"},
-    {success: false, disaster: true, degree: "criticalFailure", expectedClass: "pt-srr-op2-outcome--disaster", expectedIcon: "fa-solid fa-skull", expectedText: " Desastre"},
+    {success: false, disaster: true, degree: "criticalFailure", expectedClass: "pt-srr-op2-outcome--disaster", expectedIcon: "fa-solid fa-skull", expectedText: " Falha Crítica"},
   ];
 
   for (const savedResult of cases) {
