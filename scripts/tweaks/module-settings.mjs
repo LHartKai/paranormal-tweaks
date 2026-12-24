@@ -132,11 +132,21 @@ export function isFeatureAvailable(feature) {
   if (!definition?.requires?.length) return true;
 
   const modules = globalThis.game?.modules;
+  // Installed-but-inactive modules still expose a setting so the GM can
+  // configure the integration before enabling the external module.
+  return definition.requires.every((moduleId) => Boolean(modules?.get?.(moduleId)));
+}
+
+export function areFeatureDependenciesActive(feature) {
+  const definition = FEATURE_DEFINITIONS.get(feature);
+  if (!definition?.requires?.length) return true;
+
+  const modules = globalThis.game?.modules;
   return definition.requires.every((moduleId) => modules?.get?.(moduleId)?.active === true);
 }
 
 export function isFeatureEnabled(feature) {
-  if (!isFeatureAvailable(feature)) return false;
+  if (!areFeatureDependenciesActive(feature)) return false;
   const key = FEATURE_SETTINGS[feature];
   if (!key) return true;
 
@@ -164,6 +174,18 @@ export function featureSettingsContext(activeTab = "visual") {
             && globalThis.game?.modules?.get?.("dice-so-nice")?.active !== true) {
             display.name = "Blind Roll (sem Ghost Dice)";
             display.hint = "Oculta os cards de Lesão, Trauma e Dano Não Letal dos jogadores. A animação Ghost Dice é adicionada quando Dice So Nice estiver ativo.";
+          }
+
+          const inactiveDependencies = (feature.requires ?? [])
+            .filter((moduleId) => globalThis.game?.modules?.get?.(moduleId)?.active !== true);
+          if (inactiveDependencies.length) {
+            const names = {
+              "dice-so-nice": "Dice So Nice",
+              "token-action-hud-core": "Token Action HUD Core",
+              "glimpse-map-notes": "Glimpse: Map Note Preview",
+            };
+            const labels = inactiveDependencies.map((moduleId) => names[moduleId] ?? moduleId);
+            display.hint += " Para usar esta integração, ative: " + labels.join(", ") + ".";
           }
           return display;
         }),
