@@ -174,6 +174,10 @@ test("registers every feature as an individual world setting hidden from the def
       }
     }
 
+    const unifiedChat = mock.registered.get(MODULE_ID + ".unifiedChatAesthetics");
+    assert.ok(unifiedChat);
+    assert.equal(unifiedChat.default, true, "chat unification is enabled for new worlds by default");
+
     const menu = mock.menus.get(MODULE_ID + ".featureSettings");
     assert.ok(menu);
     assert.equal(menu.restricted, true);
@@ -220,6 +224,7 @@ test("feature lookup preserves existing defaults and respects each explicit worl
       glimpsePoiDescription: false,
       sephralsRollRequests: false,
       sephralsRollRequestsTheme: false,
+      unifiedChatAesthetics: false,
     },
   });
   try {
@@ -236,6 +241,7 @@ test("feature lookup preserves existing defaults and respects each explicit worl
     assert.equal(isFeatureEnabled("glimpsePoiDescription"), false);
     assert.equal(isFeatureEnabled("sephralsRollRequests"), false);
     assert.equal(isFeatureEnabled("sephralsRollRequestsTheme"), false);
+    assert.equal(isFeatureEnabled("unifiedChatAesthetics"), false);
     assert.equal(isFeatureEnabled("unknownFeature"), true);
   } finally {
     mock.restore();
@@ -252,6 +258,11 @@ test("the settings context exposes the selected tab and current toggle states", 
       context.categories.find((category) => category.id === "audio").features[0].enabled,
       false,
     );
+    const visual = context.categories.find((category) => category.id === "visual");
+    const unified = visual.features.find((feature) => feature.id === "unifiedChatAesthetics");
+    assert.ok(unified);
+    assert.equal(unified.enabled, true);
+    assert.match(unified.hint, /todas as mensagens do chat/);
   } finally {
     mock.restore();
   }
