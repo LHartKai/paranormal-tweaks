@@ -457,18 +457,22 @@ test("colors Request Rolls character tiles from the actor or unlinked token prof
   assert.equal(tiles[2].dataset.perfil, undefined);
 });
 
-test("applies official OP2 profile colors to Roll, failure mark and character bar", () => {
+test("applies OP2 profile colors only in Moderno mode", () => {
   for (const profile of ["executor", "analista", "vigilante"]) {
-    assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(`.srr-entry[data-perfil="${profile}"]`));
+    assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(
+      `body.pt-srr-op2-mode-moderno .srr-entry[data-perfil="${profile}"]`,
+    ));
+    assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(
+      `body.pt-srr-op2-mode-moderno .srr-tile[data-perfil="${profile}"]`,
+    ));
   }
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--pt-srr-profile-fill: #c8321e/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--pt-srr-profile-fill: #367dde/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--pt-srr-profile-fill: #4b7d20/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-card \.srr-entry\[data-perfil\] \{\s*border-left-color: var\(--pt-srr-profile-line\)/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-card \.srr-entry\[data-perfil\] \.srr-roll \{[\s\S]*?background: var\(--pt-srr-profile-fill\)/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-card \.srr-entry\[data-perfil\] \.srr-fail \{\s*color: var\(--pt-srr-profile-line\)/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] \.srr-entry\[data-perfil="analista"\][\s\S]*?--pt-srr-profile-line: #24589e/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] \.srr-entry\[data-perfil="vigilante"\][\s\S]*?--pt-srr-profile-line: #345818/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card \.srr-entry\[data-perfil\] \{\s*border-left-color: var\(--pt-srr-profile-line\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card \.srr-entry\[data-perfil\] \.srr-roll \{[\s\S]*?background: var\(--pt-srr-profile-fill\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card \.srr-entry\[data-perfil\] \.srr-fail \{\s*color: var\(--pt-srr-profile-line\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-moderno \.srr-entry\[data-perfil="analista"\][\s\S]*?--pt-srr-profile-line: #24589e/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-moderno \.srr-entry\[data-perfil="vigilante"\][\s\S]*?--pt-srr-profile-line: #345818/);
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /(?<!pt-srr-op2-mode-moderno )\.srr-card \.srr-entry\[data-perfil\] \.srr-roll/);
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /(?<!pt-srr-op2-mode-moderno )\.srr-app \.srr-tile\[data-perfil\]/);
 });
 
 test("themes the Request Rolls window like the OP2 Investigation panel in both modes", () => {
