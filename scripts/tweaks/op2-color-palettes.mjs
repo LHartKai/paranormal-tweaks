@@ -616,13 +616,16 @@ function presetsToObject(presets) {
 
 export async function deleteSavedColorPreset(id, gameRef = globalThis.game) {
   if (typeof id !== "string" || !id) return { deleted: false, reason: "invalid-id" };
-  if (typeof gameRef?.settings?.get !== "function" || typeof gameRef?.settings?.set !== "function") {
-    throw new Error("Foundry settings API is unavailable.");
+  if (typeof gameRef?.settings?.get !== "function") {
+    throw new Error("Foundry settings read API is unavailable.");
   }
 
   const existing = getSavedColorPresets(gameRef);
   if (!existing.some((preset) => preset.id === id)) {
     return { deleted: false, reason: "not-found" };
+  }
+  if (typeof gameRef?.settings?.set !== "function") {
+    throw new Error("Foundry settings write API is unavailable.");
   }
 
   const previousSelection = getPaletteSelection(gameRef);
