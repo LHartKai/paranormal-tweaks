@@ -13,6 +13,7 @@ import {
   PRESETS_SETTING_KEY,
   registerOp2ColorPaletteSettings,
   resolvePaletteSelection,
+  resolveOp2SystemMode,
 } from "../scripts/tweaks/op2-color-palettes.mjs";
 
 const MODULE_ID = "paranormal-tweaks";
@@ -87,6 +88,15 @@ test("selects either built-in palette without depending on the world's OP2 mode"
   assert.equal(resolvePaletteSelection("vigilia", gameRef, "moderno").mode, "vigilia");
 });
 
+test("resolves automatic mode from the world setting, not the temporarily selected visual class", () => {
+  const gameRef = makeGame({ mode: "moderno" });
+  const { documentRef, body } = makeDocument();
+  body.classList.add("op2-vigilia");
+
+  assert.equal(resolveOp2SystemMode(gameRef, documentRef), "moderno");
+  assert.equal(resolvePaletteSelection("system", gameRef, resolveOp2SystemMode(gameRef, documentRef)).mode, "moderno");
+});
+
 test("loads saved presets into the palette dropdown and resolves their own base mode", () => {
   const preset = makePreset();
   const gameRef = makeGame({ selected: "custom:nightwatch", presets: { nightwatch: preset } });
@@ -110,7 +120,7 @@ test("ignores malformed preset colors and falls back to the built-in palette", (
   assert.equal(saved.colors.light.paper, defaultPaletteColors("vigilia").light.paper);
 });
 
-test("builds scoped token overrides for selected built-in and custom palettes", () => {
+test("builds scoped token overrides for custom color presets", () => {
   const tokens = buildPaletteTokensCss(makePreset());
   assert.match(tokens, /body\.pt-op2-palette-overrides/);
   assert.match(tokens, /body\.pt-op2-palette-overrides \.chat-message\.op2\.srr-message \.srr-card/);
@@ -221,6 +231,7 @@ test("registers the palette dropdown and editor in the standard Foundry module s
     assert.ok(presetsSetting);
     assert.equal(presetsSetting.config, false);
     assert.equal(presetsSetting.type, Object);
+    assert.equal(presetsSetting.scope, "client");
 
     const editor = menus.get(MODULE_ID + ".op2ColorPaletteEditor");
     assert.ok(editor);
