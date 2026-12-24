@@ -263,7 +263,16 @@ export function createSephralsRollRequestsAdapter({
       if (request.type === "formula") {
         return generic.matches?.(message, request) ?? null;
       }
-      return message?.flags?.[SYSTEM_ID]?.tipo === "teste";
+      if (message?.flags?.[SYSTEM_ID]?.tipo !== "teste") return false;
+
+      // The pending marker carries the requested OP2 key. Match the actual
+      // component list so concurrent requests for different skills/attributes
+      // belonging to the same actor cannot claim one another's roll message.
+      const expectedKey = `pericia.${request.key}`;
+      return (message.rolls ?? []).some((roll) =>
+        (roll?.componentes ?? roll?.options?.componentes ?? [])
+          .some((component) => component?.chave === expectedKey),
+      );
     },
 
     evaluate(message, request) {
