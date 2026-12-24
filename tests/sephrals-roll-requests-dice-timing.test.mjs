@@ -68,6 +68,7 @@ test("wraps only Sephral's OP2 create/update answer handlers", async () => {
   };
   const gameRef = {
     system: {id: SYSTEM_ID},
+    user: {isGM: true, isActiveGM: true},
     modules: {get: id => ({
       active: id === ROLL_REQUESTS_ID || id === DICE_SO_NICE_ID,
     })},
@@ -105,11 +106,11 @@ test("wraps only Sephral's OP2 create/update answer handlers", async () => {
     id: "roll-message",
     flags: {[ROLL_REQUESTS_ID]: {answer: {cardId: requestCard.id}}},
   };
-  const pending = createHandler(message);
+  createHandler(message);
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(originalCallbacks, []);
   finishAnimation();
-  await pending;
+  await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(originalCallbacks, ["create"]);
 
   for (const callback of onceHooks.get("ready") ?? []) callback();

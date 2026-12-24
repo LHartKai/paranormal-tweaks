@@ -75,7 +75,8 @@ function requestAnswerForOp2(message, gameRef) {
 }
 
 function shouldWaitForAnimation(message, gameRef) {
-  return gameRef?.modules?.get?.(DICE_SO_NICE_ID)?.active === true
+  return gameRef?.user?.isActiveGM === true
+    && gameRef?.modules?.get?.(DICE_SO_NICE_ID)?.active === true
     && Boolean(gameRef?.dice3d)
     && Boolean(message?.id)
     && Boolean(requestAnswerForOp2(message, gameRef));
@@ -99,8 +100,19 @@ function deferHandlerUntilAnimation(callback, gameRef) {
       return callback.call(this, message, ...args);
     }
 
-    return waitForSephralsRollRequestAnimation(message.id, {gameRef})
-      .then(() => callback.call(this, message, ...args));
+    // Foundry's Hooks.callAll is synchronous. Return immediately so the
+    // Dice So Nice listener later in the same hook cycle can start its
+    // animation; only invoke Sephral's result writer after that animation.
+    const context = this;
+    waitForSephralsRollRequestAnimation(message.id, {gameRef})
+      .catch(error => {
+        console.warn("[paranormal-tweaks] Could not wait for the Roll Requests dice animation; recording the result anyway.", error);
+      })
+      .then(() => callback.call(context, message, ...args))
+      .catch(error => {
+        console.error("[paranormal-tweaks] Sephral's delayed Roll Requests handler failed.", error);
+      });
+    return undefined;
   };
 }
 
