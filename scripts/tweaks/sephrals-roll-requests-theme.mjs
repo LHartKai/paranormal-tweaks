@@ -1,0 +1,305 @@
+/**
+ * Adaptive visual theme for Sephral's Roll Requests.
+ *
+ * The OP2 world mode is authoritative: Moderno uses the system's red/ink look,
+ * while Vigília uses its charcoal, silver/bone, and editorial type treatment.
+ * The body class is local to Paranormal Tweaks so this remains stable even if
+ * the system's own UI marker is added later during startup.
+ */
+
+import {
+  areFeatureDependenciesActive,
+  FEATURE_CHANGED_HOOK,
+  isFeatureSettingEnabled,
+} from "./module-settings.mjs";
+
+export const SYSTEM_ID = "ordem-paranormal-2e";
+export const ROLL_REQUESTS_ID = "sephrals-roll-requests";
+export const THEME_FEATURE_ID = "sephralsRollRequestsTheme";
+export const THEME_STYLE_ID = "paranormal-tweaks-sephrals-roll-requests-theme";
+export const MODE_CLASSES = Object.freeze([
+  "pt-srr-op2-mode-moderno",
+  "pt-srr-op2-mode-vigilia",
+]);
+
+export const SEPHRALS_ROLL_REQUESTS_THEME_CSS = String.raw`
+/* Paranormal Tweaks — adaptive Ordem Paranormal 2 theme for Sephral's Roll Requests.
+   These selectors only target Roll Requests cards and application windows. */
+
+body.pt-srr-op2-mode-moderno .srr-card,
+body.pt-srr-op2-mode-moderno .srr-app .srr-body {
+  --srr-paper: #0d0908;
+  --srr-card: rgb(242 237 230 / 0.045);
+  --srr-ink: #f2ede6;
+  --srr-muted: #8a7f79;
+  --srr-line: rgb(242 237 230 / 0.12);
+  --srr-soft: rgb(242 237 230 / 0.065);
+  --srr-field: #16100e;
+  --srr-accent: #c8321e;
+  --srr-accent-soft: rgb(200 50 30 / 0.18);
+  --srr-on-accent: #fff;
+  --srr-pass: #6f9a4e;
+  --srr-fail: #e0472f;
+  --srr-radius: 3px;
+  --srr-tint-str: #e0472f;
+  --srr-tint-dex: #6ba6ec;
+  --srr-tint-con: #86b943;
+  --srr-tint-int: #6ba6ec;
+  --srr-tint-wis: #6ba6ec;
+  --srr-tint-cha: #86b943;
+  font-family: "OP2 Corpo", Georgia, serif;
+}
+
+body.pt-srr-op2-mode-moderno .srr-card {
+  border: 1px solid var(--srr-line);
+  border-left: 3px solid var(--srr-accent);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.32);
+}
+
+body.pt-srr-op2-mode-moderno .srr-card-head > i,
+body.pt-srr-op2-mode-moderno .srr-rollgroup h3 > i {
+  color: var(--srr-accent);
+}
+
+body.pt-srr-op2-mode-moderno .srr-card-head strong,
+body.pt-srr-op2-mode-moderno .srr-app h3 {
+  font-family: "OP2 Display", "Oswald", "Arial Narrow", sans-serif;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+body.pt-srr-op2-mode-moderno .srr-app .srr-rollgroup:nth-child(2) h3 > i {
+  color: #6ba6ec;
+}
+
+body.pt-srr-op2-mode-moderno .srr-app .srr-rollgroup:nth-child(3) h3 > i {
+  color: #86b943;
+}
+
+body.pt-srr-op2-mode-moderno .srr-app .srr-rollbtn.is-on,
+body.pt-srr-op2-mode-moderno .srr-app .srr-primary,
+body.pt-srr-op2-mode-moderno .srr-card .srr-roll {
+  color: var(--srr-on-accent);
+  background: var(--srr-accent);
+  border-color: var(--srr-accent);
+}
+
+body.pt-srr-op2-mode-moderno .srr-app .srr-rollbtn.is-on::after {
+  color: var(--srr-accent);
+  border-color: var(--srr-accent);
+}
+
+body.pt-srr-op2-mode-moderno .srr-app .srr-tile.is-checked,
+body.pt-srr-op2-mode-moderno .srr-app .srr-dc-chips button.is-on {
+  border-color: var(--srr-accent);
+  background: var(--srr-accent-soft);
+}
+
+body.pt-srr-op2-mode-moderno .srr-app .srr-tabs {
+  background: rgb(242 237 230 / 0.075);
+}
+
+body.pt-srr-op2-mode-moderno .srr-app .srr-tabs button.is-on {
+  color: var(--srr-accent);
+  box-shadow: inset 0 0 0 1px var(--srr-accent);
+}
+
+body.pt-srr-op2-mode-vigilia .srr-card,
+body.pt-srr-op2-mode-vigilia .srr-app .srr-body {
+  --srr-paper: #0e1315;
+  --srr-card: rgb(238 240 236 / 0.045);
+  --srr-ink: #eef0ec;
+  --srr-muted: #8b9594;
+  --srr-line: rgb(212 208 195 / 0.14);
+  --srr-soft: rgb(212 208 195 / 0.065);
+  --srr-field: #141b1d;
+  --srr-accent: #a6a395;
+  --srr-accent-soft: rgb(166 163 149 / 0.18);
+  --srr-on-accent: #0e1315;
+  --srr-pass: #8ca875;
+  --srr-fail: #d47a6d;
+  --srr-radius: 3px;
+  --srr-tint-str: #d4d0c3;
+  --srr-tint-dex: #a6a395;
+  --srr-tint-con: #a6a395;
+  --srr-tint-int: #a6a395;
+  --srr-tint-wis: #a6a395;
+  --srr-tint-cha: #a6a395;
+  font-family: "OP2 Vigilia Corpo", "Barlow", "Helvetica Neue", sans-serif;
+}
+
+body.pt-srr-op2-mode-vigilia .srr-card {
+  border: 1px solid rgb(212 208 195 / 0.2);
+  border-left: 3px double var(--srr-accent);
+  box-shadow:
+    inset 0 0 0 1px rgb(212 208 195 / 0.09),
+    0 0 0 1px rgb(0 0 0 / 0.2);
+  background-image:
+    radial-gradient(ellipse 60% 40% at 20% 15%, rgb(140 175 175 / 0.045), transparent 70%),
+    radial-gradient(ellipse 50% 45% at 85% 70%, rgb(140 175 175 / 0.04), transparent 70%);
+}
+
+body.pt-srr-op2-mode-vigilia .srr-card-head > i,
+body.pt-srr-op2-mode-vigilia .srr-rollgroup h3 > i,
+body.pt-srr-op2-mode-vigilia .srr-chip.is-preset > button:first-child > i {
+  color: var(--srr-accent);
+}
+
+body.pt-srr-op2-mode-vigilia .srr-card-head strong,
+body.pt-srr-op2-mode-vigilia .srr-app h3 {
+  font-family: "OP2 Vigilia Titulo", "IM Fell English SC", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.015em;
+  text-transform: none;
+}
+
+body.pt-srr-op2-mode-vigilia .srr-app .srr-rollgroup h3 {
+  min-height: 27px;
+  padding: 0 6px;
+  border-block: 1px solid rgb(212 208 195 / 0.22);
+  background: linear-gradient(90deg, rgb(166 163 149 / 0.11), transparent);
+  color: #d4d0c3;
+  font-family: "OP2 Vigilia Corpo", "Barlow", sans-serif;
+  letter-spacing: 0.045em;
+}
+
+body.pt-srr-op2-mode-vigilia .srr-app .srr-rollbtn.is-on,
+body.pt-srr-op2-mode-vigilia .srr-app .srr-primary,
+body.pt-srr-op2-mode-vigilia .srr-card .srr-roll {
+  color: var(--srr-on-accent);
+  background: var(--srr-accent);
+  border-color: var(--srr-accent);
+}
+
+body.pt-srr-op2-mode-vigilia .srr-app .srr-rollbtn.is-on::after {
+  color: var(--srr-accent);
+  border-color: var(--srr-accent);
+}
+
+body.pt-srr-op2-mode-vigilia .srr-app .srr-tile.is-checked,
+body.pt-srr-op2-mode-vigilia .srr-app .srr-dc-chips button.is-on {
+  border-color: var(--srr-accent);
+  background: var(--srr-accent-soft);
+}
+
+body.pt-srr-op2-mode-vigilia .srr-app .srr-tabs {
+  background: rgb(212 208 195 / 0.09);
+  border: 1px double rgb(212 208 195 / 0.18);
+}
+
+body.pt-srr-op2-mode-vigilia .srr-app .srr-tabs button.is-on {
+  color: var(--srr-accent);
+  box-shadow: inset 0 0 0 1px var(--srr-accent);
+}
+
+body.pt-srr-op2-mode-vigilia .srr-app .srr-rq-top,
+body.pt-srr-op2-mode-vigilia .srr-app .srr-rq-foot {
+  border-color: rgb(212 208 195 / 0.2);
+}
+
+/* Keep Foundry's light theme coherent with OP2's own light-mode tokens. */
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-app .srr-body {
+  --srr-paper: #ece7df;
+  --srr-card: rgb(255 255 255 / 0.7);
+  --srr-ink: #1a1512;
+  --srr-muted: #6b615a;
+  --srr-line: rgb(26 21 18 / 0.14);
+  --srr-soft: rgb(26 21 18 / 0.055);
+  --srr-field: #fbf8f3;
+  --srr-accent: #a8281a;
+  --srr-accent-soft: rgb(168 40 26 / 0.12);
+  --srr-on-accent: #fff;
+  --srr-pass: #4f7a30;
+  --srr-fail: #a8281a;
+}
+
+:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-app .srr-body {
+  --srr-paper: #dde4e8;
+  --srr-card: rgb(255 255 255 / 0.62);
+  --srr-ink: #1b2328;
+  --srr-muted: #56636b;
+  --srr-line: rgb(27 35 40 / 0.14);
+  --srr-soft: rgb(27 35 40 / 0.055);
+  --srr-field: #f2f5f7;
+  --srr-accent: #2f5866;
+  --srr-accent-soft: rgb(47 88 102 / 0.14);
+  --srr-on-accent: #fff;
+  --srr-pass: #4f7a30;
+  --srr-fail: #a8281a;
+}
+`;
+
+function resolveOp2Mode(gameRef = globalThis.game) {
+  try {
+    const mode = gameRef?.settings?.get?.(SYSTEM_ID, "modo");
+    return mode === "vigilia" ? "vigilia" : "moderno";
+  } catch {
+    return "moderno";
+  }
+}
+
+function setBodyModeClass(documentRef, mode) {
+  const body = documentRef?.body;
+  if (!body?.classList) return false;
+  for (const className of MODE_CLASSES) body.classList.remove(className);
+  body.classList.add(`pt-srr-op2-mode-${mode}`);
+  body.dataset.ptSrrOp2Mode = mode;
+  return true;
+}
+
+function removeBodyModeClass(documentRef) {
+  const body = documentRef?.body;
+  if (!body?.classList) return;
+  for (const className of MODE_CLASSES) body.classList.remove(className);
+  if (body.dataset) delete body.dataset.ptSrrOp2Mode;
+}
+
+export function applySephralsRollRequestsTheme({
+  enabled = true,
+  gameRef = globalThis.game,
+  documentRef = globalThis.document,
+} = {}) {
+  if (!enabled || gameRef?.system?.id !== SYSTEM_ID
+    || gameRef?.modules?.get?.(ROLL_REQUESTS_ID)?.active !== true) {
+    documentRef?.getElementById?.(THEME_STYLE_ID)?.remove?.();
+    removeBodyModeClass(documentRef);
+    return false;
+  }
+
+  const mode = resolveOp2Mode(gameRef);
+  if (!documentRef?.head || typeof documentRef.createElement !== "function") return false;
+
+  let style = documentRef.getElementById?.(THEME_STYLE_ID);
+  if (!style) {
+    style = documentRef.createElement("style");
+    style.id = THEME_STYLE_ID;
+    style.textContent = SEPHRALS_ROLL_REQUESTS_THEME_CSS;
+    documentRef.head.append(style);
+  }
+
+  setBodyModeClass(documentRef, mode);
+  return true;
+}
+
+export function registerSephralsRollRequestsTheme({
+  gameRef = globalThis.game,
+  documentRef = globalThis.document,
+  hooks = globalThis.Hooks,
+} = {}) {
+  if (gameRef?.system?.id !== SYSTEM_ID) return false;
+  if (gameRef?.modules?.get?.(ROLL_REQUESTS_ID)?.active !== true) return false;
+  if (!areFeatureDependenciesActive(THEME_FEATURE_ID)) return false;
+
+  applySephralsRollRequestsTheme({
+    enabled: isFeatureSettingEnabled(THEME_FEATURE_ID),
+    gameRef,
+    documentRef,
+  });
+
+  hooks?.on?.(FEATURE_CHANGED_HOOK, (feature, enabled) => {
+    if (feature !== THEME_FEATURE_ID) return;
+    applySephralsRollRequestsTheme({ enabled, gameRef, documentRef });
+  });
+  return true;
+}
+
