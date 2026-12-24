@@ -244,35 +244,8 @@ body.pt-srr-op2-mode-vigilia .chat-message.srr-message .message-content {
   color: #eef0ec;
 }
 
-/* Light envelope typography/surface must follow the same OP2 tokens as the native card.
-   The Foundry chat log uses .theme-light on its own list even when the main UI is dark. */
-:root[data-theme="light"] body.pt-srr-op2-mode-moderno .chat-message.srr-message,
-body.pt-srr-op2-mode-moderno .theme-light .chat-message.srr-message,
-.theme-light body.pt-srr-op2-mode-moderno .chat-message.srr-message {
-  background: #f4f0e9;
-  background-image: none;
-  border-color: rgb(26 21 18 / 0.26);
-  border-left-color: #a8281a;
-  color: #1a1512;
-}
-
-:root[data-theme="light"] body.pt-srr-op2-mode-moderno .chat-message.srr-message .message-header,
-:root[data-theme="light"] body.pt-srr-op2-mode-moderno .chat-message.srr-message .message-sender,
-:root[data-theme="light"] body.pt-srr-op2-mode-moderno .chat-message.srr-message .message-metadata,
-:root[data-theme="light"] body.pt-srr-op2-mode-moderno .chat-message.srr-message .flavor-text,
-body.pt-srr-op2-mode-moderno .theme-light .chat-message.srr-message .message-header,
-body.pt-srr-op2-mode-moderno .theme-light .chat-message.srr-message .message-sender,
-body.pt-srr-op2-mode-moderno .theme-light .chat-message.srr-message .message-metadata,
-body.pt-srr-op2-mode-moderno .theme-light .chat-message.srr-message .flavor-text {
-  color: #6b615a;
-}
-
-:root[data-theme="light"] body.pt-srr-op2-mode-moderno .chat-message.srr-message .message-content,
-body.pt-srr-op2-mode-moderno .theme-light .chat-message.srr-message .message-content {
-  background: transparent;
-  background-image: none;
-  color: #1a1512;
-}
+/* Moderno intentionally stays dark even inside Foundry's .theme-light chat log.
+   The OP2 character sheet and native Moderno roll card use this same ink surface. */
 
 :root[data-theme="light"] body.pt-srr-op2-mode-vigilia .chat-message.srr-message,
 body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message,
@@ -302,29 +275,46 @@ body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .message-con
   color: #1b2328;
 }
 
-/* Keep both the request window AND chat cards coherent with OP2's light mode.
-   The chat log may carry .theme-light itself instead of putting data-theme on :root. */
-:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-card,
-:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-app .srr-body,
-body.pt-srr-op2-mode-moderno .theme-light .srr-card,
-body.pt-srr-op2-mode-moderno .theme-light .srr-app .srr-body,
-.theme-light body.pt-srr-op2-mode-moderno .srr-card,
-.theme-light body.pt-srr-op2-mode-moderno .srr-app .srr-body {
-  --srr-paper: #f4f0e9;
-  --srr-card: rgb(255 255 255 / 0.7);
-  --srr-ink: #1a1512;
-  --srr-muted: #6b615a;
-  --srr-line: rgb(26 21 18 / 0.14);
-  --srr-soft: rgb(26 21 18 / 0.055);
-  --srr-field: #fbf8f3;
-  --srr-accent: #a8281a;
-  --srr-accent-soft: rgb(168 40 26 / 0.12);
-  --srr-on-accent: #fff;
-  --srr-pass: #4f7a30;
-  --srr-fail: #a8281a;
-  background-image: none;
+/* The SRR heading uses the same title-label shape as native OP2 .op2-tag.
+   Keep this unlayered and narrowly scoped: Foundry/system CSS layers otherwise
+   can win against the layered OP2 tag rules. */
+body.pt-srr-op2-mode-moderno .chat-message.srr-message .srr-card-head strong.op2-tag {
+  display: inline-block;
+  width: fit-content;
+  padding: 0.15em 0.55em 0.2em;
+  background: #c8321e;
+  color: #fff !important;
+  font-family: "OP2 Display", "Oswald", "Arial Narrow", sans-serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  clip-path: polygon(0 6%, 100% 0, 99% 88%, 1% 100%);
 }
 
+body.pt-srr-op2-mode-vigilia .chat-message.srr-message .srr-card-head strong.op2-tag {
+  display: inline-block;
+  width: fit-content;
+  padding: 0.15em 1.5em 0.2em;
+  background:
+    linear-gradient(to right, transparent 0 0.9em, #5f5e57 1.6em calc(100% - 1.6em), transparent calc(100% - 0.9em)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 14' width='28' height='14'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Crect x='17' y='0' width='8' height='14'/%3E%3C/clipPath%3E%3Cg id='b' fill='none' stroke-linecap='round'%3E%3Cpath d='M0 10C7 10 7 4 14 4S21 10 28 10' stroke='%231a1c1b' stroke-width='3.4'/%3E%3Cpath d='M0 10C7 10 7 4 14 4S21 10 28 10' stroke='%23aaa699' stroke-width='1.6'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23b'/%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 4C7 4 7 10 14 10S21 4 28 4' stroke='%231a1c1b' stroke-width='3.4'/%3E%3Cpath d='M0 4C7 4 7 10 14 10S21 4 28 4' stroke='%23aaa699' stroke-width='1.6'/%3E%3C/g%3E%3Cuse href='%23b' clip-path='url(%23c)'/%3E%3C/svg%3E") repeat-x center / auto 78%,
+    #5f5e57;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(0 0 0 / 0.45);
+  color: #fff !important;
+  font-family: "OP2 Vigilia Corpo", "Barlow", "Arial Narrow", sans-serif;
+  font-weight: 800;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 0 #000;
+  clip-path: polygon(0 12%, 3% 0, 50% 4%, 97% 0, 100% 18%, 98.5% 50%, 100% 84%, 96% 100%, 50% 95%, 4% 100%, 0 86%, 1.5% 50%);
+}
+
+/* Keep both the request window AND chat cards coherent with OP2's light mode.
+   The chat log may carry .theme-light itself instead of putting data-theme on :root. */
 :root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-card,
 :root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-app .srr-body,
 body.pt-srr-op2-mode-vigilia .theme-light .srr-card,
