@@ -255,7 +255,7 @@ export function createSephralsRollRequestsAdapter({
 
 export function sephralsAdapterImportUrl(moduleRecord) {
   const modulePath = String(moduleRecord?.path || `modules/${ROLL_REQUESTS_ID}`)
-    .replace(/\\+$/g, "");
+    .replace(/\/+$/g, "");
   const absolutePath = modulePath.startsWith("/") ? modulePath : `/${modulePath}`;
   return `${absolutePath}/scripts/adapters/index.mjs`;
 }
