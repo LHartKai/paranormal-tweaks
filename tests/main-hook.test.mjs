@@ -48,7 +48,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
   globalThis.ui = { notifications: { info() {}, error() {} } };
   globalThis.game = {
     system: { id: SYSTEM_ID },
-    modules: { get: (id) => (id === "dice-so-nice" ? { active: true, version: "6.4.5" } : undefined) },
+    modules: { get: (id) => (["dice-so-nice", "token-action-hud-core"].includes(id) ? { active: true, version: "6.4.5" } : undefined) },
     settings: {
       register: (moduleId, key, config) => {
         registeredSettings.set(moduleId + "." + key, config);
