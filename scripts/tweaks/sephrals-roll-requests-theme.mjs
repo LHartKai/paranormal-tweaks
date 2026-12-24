@@ -244,6 +244,64 @@ body.pt-srr-op2-mode-vigilia .chat-message.srr-message .message-content {
   color: #eef0ec;
 }
 
+/* Light envelope typography/surface must follow the same OP2 tokens as the native card.
+   The Foundry chat log uses .theme-light on its own list even when the main UI is dark. */
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .chat-message.srr-message,
+body.pt-srr-op2-mode-moderno .theme-light .chat-message.srr-message,
+.theme-light body.pt-srr-op2-mode-moderno .chat-message.srr-message {
+  background: #f4f0e9;
+  background-image: none;
+  border-color: rgb(26 21 18 / 0.26);
+  border-left-color: #a8281a;
+  color: #1a1512;
+}
+
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .chat-message.srr-message .message-header,
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .chat-message.srr-message .message-sender,
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .chat-message.srr-message .message-metadata,
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .chat-message.srr-message .flavor-text,
+body.pt-srr-op2-mode-moderno .theme-light .chat-message.srr-message .message-header,
+body.pt-srr-op2-mode-moderno .theme-light .chat-message.srr-message .message-sender,
+body.pt-srr-op2-mode-moderno .theme-light .chat-message.srr-message .message-metadata,
+body.pt-srr-op2-mode-moderno .theme-light .chat-message.srr-message .flavor-text {
+  color: #6b615a;
+}
+
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .chat-message.srr-message .message-content,
+body.pt-srr-op2-mode-moderno .theme-light .chat-message.srr-message .message-content {
+  background: transparent;
+  background-image: none;
+  color: #1a1512;
+}
+
+:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .chat-message.srr-message,
+body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message,
+.theme-light body.pt-srr-op2-mode-vigilia .chat-message.srr-message {
+  background: #e7ecef;
+  background-image: none;
+  border-color: rgb(27 35 40 / 0.28);
+  border-left-color: #2f5866;
+  color: #1b2328;
+}
+
+:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .chat-message.srr-message .message-header,
+:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .chat-message.srr-message .message-sender,
+:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .chat-message.srr-message .message-metadata,
+:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .chat-message.srr-message .flavor-text,
+body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .message-header,
+body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .message-sender,
+body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .message-metadata,
+body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .flavor-text {
+  color: #56636b;
+}
+
+:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .chat-message.srr-message .message-content,
+body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .message-content {
+  background: transparent;
+  background-image: none;
+  color: #1b2328;
+}
+
 /* Keep both the request window AND chat cards coherent with OP2's light mode.
    The chat log may carry .theme-light itself instead of putting data-theme on :root. */
 :root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-card,
