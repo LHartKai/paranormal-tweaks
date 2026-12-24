@@ -1,10 +1,9 @@
 /**
  * Adaptive visual theme for Sephral's Roll Requests.
  *
- * The OP2 world mode is authoritative: Moderno uses the system's red/ink look,
- * while Vigília uses its charcoal, silver/bone, and editorial type treatment.
- * The body class is local to Paranormal Tweaks so this remains stable even if
- * the system's own UI marker is added later during startup.
+ * The selected visual palette is presentation-only. Automatic follows the real
+ * OP2 world mode; a manual palette changes only the CSS theme, never rules,
+ * skills, actions, or the world's mode setting.
  */
 
 import {
