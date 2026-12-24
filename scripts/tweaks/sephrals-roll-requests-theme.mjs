@@ -235,19 +235,34 @@ body.pt-srr-op2-mode-vigilia .srr-app .srr-body {
   --srr-radius: 3px;
 }
 
-.srr-app .window-content {
-  background: var(--srr-paper);
+body.pt-srr-op2-mode-moderno .srr-app .window-content {
+  background: #0d0908;
 }
 
-.srr-app .window-header {
-  background: var(--srr-window-header, var(--srr-card));
-  border-bottom: 1px solid var(--srr-line);
-  color: var(--srr-ink);
+body.pt-srr-op2-mode-moderno .srr-app .window-header {
+  background: #1e1614;
+  border-bottom: 1px solid rgb(242 237 230 / 0.22);
+  color: #f2ede6;
 }
 
-.srr-app .window-header .window-title,
-.srr-app .window-header .header-control {
-  color: var(--srr-ink);
+body.pt-srr-op2-mode-moderno .srr-app .window-header .window-title,
+body.pt-srr-op2-mode-moderno .srr-app .window-header .header-control {
+  color: #f2ede6;
+}
+
+body.pt-srr-op2-mode-vigilia .srr-app .window-content {
+  background: #0e1315;
+}
+
+body.pt-srr-op2-mode-vigilia .srr-app .window-header {
+  background: #1c2427;
+  border-bottom: 1px solid rgb(212 208 195 / 0.22);
+  color: #eef0ec;
+}
+
+body.pt-srr-op2-mode-vigilia .srr-app .window-header .window-title,
+body.pt-srr-op2-mode-vigilia .srr-app .window-header .header-control {
+  color: #eef0ec;
 }
 
 :root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-app .srr-body,
