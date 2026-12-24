@@ -348,7 +348,7 @@ body.pt-srr-op2-mode-moderno .srr-app.theme-light .srr-body {
 
 :root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-app .window-header .window-title,
 :root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-app .window-header .header-control {
-  color: #1b2328;
+  color: var(--srr-ink);
 }
 
 /* Let the OP2 system paint the outer chat envelope.
