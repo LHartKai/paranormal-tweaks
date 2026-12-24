@@ -16,7 +16,7 @@ const MODULE_ID = "paranormal-tweaks";
 
 function installFoundryMocks({
   settingsValues = {},
-  activeModules = ["dice-so-nice", "token-action-hud-core", "glimpse-map-notes"],
+  activeModules = ["dice-so-nice", "token-action-hud-core", "glimpse-map-notes", "sephrals-roll-requests"],
   inactiveModules = [],
 } = {}) {
   const registered = new Map();
@@ -82,11 +82,13 @@ test("optional integration settings stay hidden when the module is not installed
   try {
     assert.equal(isFeatureAvailable("tokenActionHud"), false);
     assert.equal(isFeatureAvailable("glimpsePoiDescription"), false);
+    assert.equal(isFeatureAvailable("sephralsRollRequests"), false);
     assert.equal(isFeatureAvailable("blindFallTableRolls"), true);
     assert.equal(isFeatureAvailable("readinessVisualClarity"), true);
     assert.equal(isFeatureAvailable("hideoutDiceFix"), false);
     assert.equal(isFeatureEnabled("tokenActionHud"), false);
     assert.equal(isFeatureEnabled("glimpsePoiDescription"), false);
+    assert.equal(isFeatureEnabled("sephralsRollRequests"), false);
     assert.equal(isFeatureEnabled("blindFallTableRolls"), true);
 
     const context = featureSettingsContext("integrations");
@@ -104,19 +106,27 @@ test("optional integration settings stay hidden when the module is not installed
 test("installed-but-inactive optional modules expose settings without activating the integration", () => {
   const mock = installFoundryMocks({
     activeModules: [],
-    inactiveModules: ["glimpse-map-notes"],
+    inactiveModules: ["glimpse-map-notes", "sephrals-roll-requests"],
   });
   try {
     assert.equal(isFeatureAvailable("glimpsePoiDescription"), true);
     assert.equal(areFeatureDependenciesActive("glimpsePoiDescription"), false);
     assert.equal(isFeatureEnabled("glimpsePoiDescription"), false);
     assert.equal(isFeatureSettingEnabled("glimpsePoiDescription"), true);
+    assert.equal(isFeatureAvailable("sephralsRollRequests"), true);
+    assert.equal(areFeatureDependenciesActive("sephralsRollRequests"), false);
+    assert.equal(isFeatureEnabled("sephralsRollRequests"), false);
+    assert.equal(isFeatureSettingEnabled("sephralsRollRequests"), true);
 
     const context = featureSettingsContext("integrations");
     const integrations = context.categories.find((category) => category.id === "integrations");
     assert.deepEqual(integrations.features.map((feature) => feature.id), ["glimpsePoiDescription"]);
     assert.equal(integrations.features[0].enabled, true, "keep the saved switch selected while Glimpse is inactive");
     assert.match(integrations.features[0].hint, /ative: Glimpse: Map Note Preview/);
+    const rollRequests = integrations.features.find((feature) => feature.id === "sephralsRollRequests");
+    assert.ok(rollRequests);
+    assert.equal(rollRequests.enabled, true);
+    assert.match(rollRequests.hint, /ative: Sephral's Roll Requests/);
   } finally {
     mock.restore();
   }
@@ -197,6 +207,7 @@ test("feature lookup preserves existing defaults and respects each explicit worl
       enableTokenActionHud: false,
       masterControlledDt: true,
       glimpsePoiDescription: false,
+      sephralsRollRequests: false,
     },
   });
   try {
@@ -211,6 +222,7 @@ test("feature lookup preserves existing defaults and respects each explicit worl
     assert.equal(isFeatureEnabled("tokenActionHud"), false);
     assert.equal(isFeatureEnabled("masterControlledDt"), true);
     assert.equal(isFeatureEnabled("glimpsePoiDescription"), false);
+    assert.equal(isFeatureEnabled("sephralsRollRequests"), false);
     assert.equal(isFeatureEnabled("unknownFeature"), true);
   } finally {
     mock.restore();
