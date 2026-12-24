@@ -79,7 +79,8 @@ export const PALETTE_COLOR_GROUPS = Object.freeze([
 ]);
 const COLOR_FIELD_IDS = PALETTE_COLOR_GROUPS.flatMap((group) => group.fields.map((field) => field.id));
 
-// Reference colors used to seed custom presets. Built-in selections use the native OP2 theme CSS below.\nconst EDITOR_REFERENCE_COLORS = {
+// Reference colors used to seed custom presets. Built-in selections use the native OP2 theme CSS below.
+const EDITOR_REFERENCE_COLORS = {
   moderno: {
     dark: {
       paper:"#0d0908", surface:"#16100e", field:"#1e1614", windowHeader:"#1e1614",
