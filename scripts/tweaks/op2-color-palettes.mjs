@@ -671,6 +671,7 @@ function paletteEditorMethods(Base) {
           for (const panel of root.querySelectorAll("[data-palette-panel]")) {
             panel.hidden = panel.dataset.palettePanel !== selected;
           }
+          this._updatePreview(root);
           return;
         }
         const button = event.target?.closest?.("[data-palette-action]");
@@ -764,14 +765,40 @@ function paletteEditorMethods(Base) {
     _updatePreview(root) {
       const preview = root.querySelector("[data-palette-preview]");
       if (!preview) return;
-      const colors = this._collectDraft(root).colors.dark;
-      preview.style.setProperty("--pt-preview-paper", colors.paper);
-      preview.style.setProperty("--pt-preview-surface", colors.surface);
-      preview.style.setProperty("--pt-preview-text", colors.text);
-      preview.style.setProperty("--pt-preview-muted", colors.muted);
-      preview.style.setProperty("--pt-preview-accent", colors.accent);
-      preview.style.setProperty("--pt-preview-success", colors.success);
-      preview.style.setProperty("--pt-preview-danger", colors.danger);
+
+      const selectedScheme = root.querySelector("[data-palette-tab].is-active")?.dataset.paletteTab;
+      const scheme = selectedScheme === "light" ? "light" : "dark";
+      const colors = this._collectDraft(root).colors[scheme];
+      const variables = {
+        "--pt-preview-message-background": colors.messageBackground,
+        "--pt-preview-message-text": colors.messageText,
+        "--pt-preview-message-meta": colors.messageMeta,
+        "--pt-preview-message-border": colors.messageBorder,
+        "--pt-preview-card-background": colors.cardBackground,
+        "--pt-preview-card-border": colors.cardBorder,
+        "--pt-preview-card-rail": colors.cardRail,
+        "--pt-preview-ribbon": colors.ribbon,
+        "--pt-preview-ribbon-text": colors.ribbonText,
+        "--pt-preview-row-background": colors.rowBackground,
+        "--pt-preview-row-text": colors.rowText,
+        "--pt-preview-row-border": colors.rowBorder,
+        "--pt-preview-button-background": colors.buttonBackground,
+        "--pt-preview-button-text": colors.buttonText,
+        "--pt-preview-button-border": colors.buttonBorder,
+        "--pt-preview-button-hover-background": colors.buttonHoverBackground,
+        "--pt-preview-button-hover-text": colors.buttonHoverText,
+        "--pt-preview-success": colors.success,
+        "--pt-preview-critical": colors.critical,
+        "--pt-preview-danger": colors.danger,
+        "--pt-preview-profile-executor": colors.profileExecutor,
+        "--pt-preview-profile-analyst": colors.profileAnalyst,
+        "--pt-preview-profile-vigilante": colors.profileVigilante,
+      };
+
+      for (const [name, value] of Object.entries(variables)) {
+        preview.style.setProperty(name, value);
+      }
+      preview.dataset.previewScheme = scheme;
     }
 
     async _savePreset(root, updateExisting) {
