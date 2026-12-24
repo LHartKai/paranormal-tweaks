@@ -11,7 +11,8 @@
 - Reapply Roll Requests result decorations after each stored answer and recover RA/RB from serialized OP2 dice when a remote client's Roll object does not retain the custom result getter.
 - Add the OP2 title band to Roll Requests cards (red torn tag in Moderno, woven knot ribbon in Vigília); Vigília light mode uses its native petroleum-blue ribbon token.
 - Restore the Roll Requests scene-control tool when its native registration is missing, while respecting the SRR Scene Control setting and avoiding duplicate controls.
-- In Moderno, color each Sephral's Roll Requests character row by OP2 Perfil (Executor red, Analista blue, Vigilante green). In Vigília, keep all character rows and controls on the unified beta palette, with no per-profile color accents.
+- In Moderno, color Sephral's Roll Requests rows by the official OP2 profile tokens (Executor red, Analista blue, Vigilante green), resolving linked actors and unlinked token actors through UUID/world fallbacks. In Vigília, clear profile markers and force the row rail to the unified silver beta palette for every result state.
+- Apply the OP2 secondary-button styling to SRR choice, Roll the rest and damage controls: mode-aware border/text hover, subtle pressed state and no generic filled orange/red hover. Preserve the primary per-character Roll button's Moderno profile fill.
 - Show OP2 test totals with RA and RB on Sephral's Roll Requests cards, and add dedicated Crítico/Desastre markers that remain visible with a hidden DT. Ordinary Sucesso/Falha respects DT Controlada pelo Mestre and the manual-DT exception.
 
 - Use a Ponto de Interesse Item's artwork as the Glimpse card image when the map note has no Glimpse image configured; keep an explicitly configured Glimpse image as the priority.
