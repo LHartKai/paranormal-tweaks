@@ -197,6 +197,7 @@ function installGlimpseAdapter(api) {
 /** Register the optional integration; Glimpse is not a hard dependency. */
 export function registerGlimpsePoiDescription() {
   if (globalThis.game?.system?.id !== SYSTEM_ID) return;
+  if (globalThis.game?.modules?.get?.(GLIMPSE_ID)?.active !== true) return;
 
   Hooks.on("glimpseReady", api => {
     if (globalThis.game?.modules?.get(GLIMPSE_ID)?.active) installGlimpseAdapter(api);
