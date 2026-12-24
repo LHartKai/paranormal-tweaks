@@ -12,18 +12,39 @@ export const PALETTE_STYLE_ID = "paranormal-tweaks-op2-color-palette";
 export const PALETTE_EDITOR_STYLE_ID = "paranormal-tweaks-op2-palette-editor";
 
 export const PALETTE_COLOR_GROUPS = Object.freeze([
-  { id: "surfaces", label: "Superfícies e texto", fields: [
-    { id: "paper", label: "Fundo principal" },
-    { id: "surface", label: "Superfície dos cards" },
-    { id: "field", label: "Campos e controles" },
-    { id: "windowHeader", label: "Cabeçalho das janelas" },
+  { id: "surfaces", label: "Sistema, janelas e superfícies", fields: [
+    { id: "paper", label: "Fundo de páginas e painéis" },
+    { id: "surface", label: "Superfícies principais" },
+    { id: "field", label: "Campos e superfícies elevadas" },
+    { id: "windowHeader", label: "Cabeçalho de janelas" },
     { id: "text", label: "Texto principal" },
     { id: "muted", label: "Texto secundário" },
     { id: "border", label: "Linhas e bordas" },
-    { id: "borderStrong", label: "Bordas fortes" },
-    { id: "windowBorder", label: "Contorno das janelas" },
+    { id: "borderStrong", label: "Bordas de destaque" },
+    { id: "windowBorder", label: "Contorno de janelas" },
   ]},
-  { id: "semantic", label: "Cores de estado e destaque", fields: [
+  { id: "chatEnvelope", label: "Chat — mensagens e cards", fields: [
+    { id: "messageBackground", label: "Fundo externo da mensagem" },
+    { id: "messageText", label: "Texto da mensagem" },
+    { id: "messageMeta", label: "Autor, horário e metadados" },
+    { id: "messageBorder", label: "Borda externa da mensagem" },
+    { id: "cardBackground", label: "Fundo interno do card" },
+    { id: "cardBorder", label: "Borda do card" },
+    { id: "cardRail", label: "Faixa lateral do card" },
+  ]},
+  { id: "chatContent", label: "Chat — títulos, linhas e botões", fields: [
+    { id: "ribbon", label: "Fundo de faixas e títulos" },
+    { id: "ribbonText", label: "Texto de faixas e títulos" },
+    { id: "rowBackground", label: "Fundo das linhas de resultado" },
+    { id: "rowText", label: "Texto das linhas de resultado" },
+    { id: "rowBorder", label: "Divisórias das linhas" },
+    { id: "buttonBackground", label: "Fundo dos botões" },
+    { id: "buttonText", label: "Texto dos botões" },
+    { id: "buttonBorder", label: "Borda dos botões" },
+    { id: "buttonHoverBackground", label: "Fundo dos botões ao passar o mouse" },
+    { id: "buttonHoverText", label: "Texto dos botões ao passar o mouse" },
+  ]},
+  { id: "semantic", label: "Estados, resultados e destaques", fields: [
     { id: "accent", label: "Destaque principal" },
     { id: "accentLight", label: "Destaque claro" },
     { id: "accentDark", label: "Destaque escuro" },
@@ -31,16 +52,14 @@ export const PALETTE_COLOR_GROUPS = Object.freeze([
     { id: "success", label: "Sucesso" },
     { id: "critical", label: "Crítico" },
     { id: "defense", label: "Veredito de defesa" },
-    { id: "danger", label: "Perigo / falha" },
-    { id: "ribbon", label: "Faixa do título dos cards" },
-    { id: "ribbonText", label: "Texto da faixa do título" },
+    { id: "danger", label: "Perigo e falha" },
   ]},
-  { id: "groups", label: "Grupos de rolagem", fields: [
+  { id: "rollGroups", label: "Grupos de rolagem", fields: [
     { id: "attribute", label: "Grupo de atributos" },
     { id: "skill", label: "Grupo de perícias" },
-    { id: "formula", label: "Grupo de aptidões / fórmulas" },
+    { id: "formula", label: "Grupo de aptidões e fórmulas" },
   ]},
-  { id: "attributes", label: "Cores dos atributos", fields: [
+  { id: "attributes", label: "Atributos", fields: [
     { id: "strength", label: "Força" },
     { id: "dexterity", label: "Agilidade" },
     { id: "constitution", label: "Vigor" },
@@ -48,7 +67,7 @@ export const PALETTE_COLOR_GROUPS = Object.freeze([
     { id: "wisdom", label: "Presença" },
     { id: "charisma", label: "Carisma" },
   ]},
-  { id: "profiles", label: "Cores dos perfis", fields: [
+  { id: "profiles", label: "Perfis de personagem", fields: [
     { id: "profileExecutor", label: "Executor" },
     { id: "profileExecutorLight", label: "Executor — cor clara" },
     { id: "profileExecutorDark", label: "Executor — cor escura" },
@@ -176,11 +195,31 @@ const DEFAULT_TRANSMISSION_COLORS = {
 };
 for (const mode of Object.keys(EDITOR_REFERENCE_COLORS)) {
   for (const scheme of ["dark", "light"]) {
+    const colors = EDITOR_REFERENCE_COLORS[mode][scheme];
     Object.assign(
-      EDITOR_REFERENCE_COLORS[mode][scheme],
+      colors,
       DEFAULT_SYSTEM_COLORS[mode][scheme],
       DEFAULT_TRANSMISSION_COLORS,
     );
+    // Chat surfaces are independently editable. Seed them from the matching
+    // system surfaces so old presets remain visually coherent when normalized.
+    Object.assign(colors, {
+      messageBackground: colors.surface,
+      messageText: colors.text,
+      messageMeta: colors.muted,
+      messageBorder: colors.borderStrong,
+      cardBackground: colors.surface,
+      cardBorder: colors.border,
+      cardRail: colors.borderStrong,
+      rowBackground: colors.surface,
+      rowText: colors.text,
+      rowBorder: colors.border,
+      buttonBackground: colors.field,
+      buttonText: colors.text,
+      buttonBorder: colors.borderStrong,
+      buttonHoverBackground: colors.accent,
+      buttonHoverText: colors.accentText,
+    });
   }
 }
 
