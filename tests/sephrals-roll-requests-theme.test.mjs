@@ -142,6 +142,9 @@ test("registers the setting hook and updates the theme immediately when toggled"
     assert.equal(registerSephralsRollRequestsTheme({ gameRef, documentRef, hooks }), true);
     assert.equal(styles.size, 1);
     assert.equal(typeof listeners.get("paranormalTweaksFeatureSettingChanged"), "function");
+    assert.equal(typeof listeners.get("renderChatMessageHTML"), "function");
+    assert.equal(typeof listeners.get("renderApplicationV2"), "function");
+    assert.equal(typeof listeners.get("renderApplication"), "function");
 
     const onChange = listeners.get("paranormalTweaksFeatureSettingChanged");
     onChange("anotherFeature", false);
@@ -268,9 +271,7 @@ test("colors Request Rolls character tiles from the actor or unlinked token prof
 
 test("applies official OP2 profile colors to Roll, failure mark and character bar", () => {
   for (const profile of ["executor", "analista", "vigilante"]) {
-    assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, new RegExp(
-      String.raw`\\.srr-entry\\[data-perfil="${profile}"\\]`,
-    ));
+    assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(`.srr-entry[data-perfil="${profile}"]`));
   }
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--pt-srr-profile-fill: #c8321e/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--pt-srr-profile-fill: #367dde/);
