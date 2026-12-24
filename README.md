@@ -14,13 +14,13 @@ It runs alongside it and uses Foundry hooks and narrowly-scoped compatibility ad
 - Dice So Nice is optional. **Blind Roll** remains available without it (the setting is labelled “Blind Roll (sem Ghost Dice)”); its Ghost Dice animation is used when Dice So Nice 5.0+ is active. Prontidão keeps its text label and native re-roll without Dice So Nice, adding the 3D animation when available. The hideout duplicate-animation fix and deferred critical/disaster sounds are shown only while Dice So Nice is active.
 - Token Action HUD Core is optional. Its OP2 action groups and resource-use integration appear only while Token Action HUD Core is active.
 - Glimpse: Map Note Preview is optional. Its POI description/image integration appears only while Glimpse is active (Glimpse currently targets Foundry V14+).
-- None of Dice So Nice, Token Action HUD Core or Glimpse is a required module dependency. Their related controls are hidden while the corresponding module is inactive; the remaining Paranormal Tweaks features continue to work.
+- None of Dice So Nice, Token Action HUD Core or Glimpse is a required module dependency. Controls for an integration are hidden only when its module is not installed. If the module is installed but inactive, the control remains visible with an activation notice; the integration itself stays inactive until the external module is enabled. The remaining Paranormal Tweaks features continue to work either way.
 
 ## Included tweaks
 
 ## Modular feature settings
 
-The GM can open **Configurar funcionalidades** in the module settings. The window groups independent world-level switches into up to four tabs. Tabs and controls for optional integrations appear only when their corresponding module is active; empty tabs are hidden. Previously saved choices are retained if an optional module is deactivated and become effective again when it is reactivated.
+The GM can open **Configurar funcionalidades** in the module settings. The window groups independent world-level switches into up to four tabs. Tabs and controls for optional integrations appear when their corresponding module is installed; empty tabs are hidden. An installed-but-inactive module leaves its control visible with an activation notice, but the integration itself is inert. Previously saved choices are retained if an optional module is deactivated and become effective again when it is reactivated.
 
 - **Efeitos Visuais:** Blind Roll for injury/trauma/nonlethal rolls (with Ghost Dice animation when Dice So Nice is active); the optional hideout duplicate-animation fix; and Prontidão Visual Clarity, which labels re-rolls and adds the 3D animation when Dice So Nice is active.
 - **Efeitos Sonoros:** delay the critical-success bell and critical-failure/disaster sound until Dice So Nice completes. This controls timing only; the OP2 sound settings still determine whether sounds play.
