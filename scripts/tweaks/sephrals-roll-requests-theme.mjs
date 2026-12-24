@@ -197,6 +197,114 @@ body.pt-srr-op2-mode-vigilia .srr-app .srr-rq-foot {
   border-color: rgb(212 208 195 / 0.2);
 }
 
+/* Request window = OP2 Investigation panel palette.
+   Moderno: ink -> panel -> raised panel. Vigília: charcoal-green -> silver surfaces.
+   The category icon tints for attribute/skill/formula are intentionally left alone
+   in Moderno (the blue/green/red group identity remains the existing one). */
+body.pt-srr-op2-mode-moderno .srr-app .srr-body {
+  --srr-paper: #0d0908;
+  --srr-card: #16100e;
+  --srr-field: #1e1614;
+  --srr-window-header: #1e1614;
+  --srr-ink: #f2ede6;
+  --srr-muted: #8a7f79;
+  --srr-line: rgb(242 237 230 / 0.12);
+  --srr-soft: rgb(242 237 230 / 0.065);
+  --srr-accent: #c8321e;
+  --srr-accent-soft: rgb(200 50 30 / 0.18);
+  --srr-on-accent: #fff;
+  --srr-pass: #6f9a4e;
+  --srr-fail: #e0472f;
+  --srr-radius: 3px;
+}
+
+body.pt-srr-op2-mode-vigilia .srr-app .srr-body {
+  --srr-paper: #0e1315;
+  --srr-card: #141b1d;
+  --srr-field: #1c2427;
+  --srr-window-header: #1c2427;
+  --srr-ink: #eef0ec;
+  --srr-muted: #8b9594;
+  --srr-line: rgb(212 208 195 / 0.14);
+  --srr-soft: rgb(212 208 195 / 0.065);
+  --srr-accent: #a6a395;
+  --srr-accent-soft: rgb(166 163 149 / 0.18);
+  --srr-on-accent: #0e1315;
+  --srr-pass: #8ca875;
+  --srr-fail: #d47a6d;
+  --srr-radius: 3px;
+}
+
+.srr-app .window-content {
+  background: var(--srr-paper);
+}
+
+.srr-app .window-header {
+  background: var(--srr-window-header, var(--srr-card));
+  border-bottom: 1px solid var(--srr-line);
+  color: var(--srr-ink);
+}
+
+.srr-app .window-header .window-title,
+.srr-app .window-header .header-control {
+  color: var(--srr-ink);
+}
+
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-app .srr-body,
+.srr-app.theme-light body.pt-srr-op2-mode-moderno .srr-body {
+  --srr-paper: #ece7df;
+  --srr-card: #f4f0e9;
+  --srr-field: #fbf8f3;
+  --srr-window-header: #fbf8f3;
+  --srr-ink: #1a1512;
+  --srr-muted: #6b615a;
+  --srr-line: rgb(26 21 18 / 0.14);
+  --srr-soft: rgb(26 21 18 / 0.055);
+  --srr-accent: #a8281a;
+  --srr-accent-soft: rgb(168 40 26 / 0.12);
+  --srr-on-accent: #fff;
+  --srr-pass: #4f7a30;
+  --srr-fail: #a8281a;
+}
+
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-app .window-content,
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-app .window-header {
+  background: #ece7df;
+  color: #1a1512;
+}
+
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-app .window-header {
+  background: #fbf8f3;
+  border-color: rgb(26 21 18 / 0.14);
+}
+
+:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-app .srr-body {
+  --srr-paper: #dde4e8;
+  --srr-card: #e7ecef;
+  --srr-field: #f2f5f7;
+  --srr-window-header: #f2f5f7;
+  --srr-ink: #1b2328;
+  --srr-muted: #56636b;
+  --srr-line: rgb(27 35 40 / 0.14);
+  --srr-soft: rgb(27 35 40 / 0.055);
+  --srr-accent: #2f5866;
+  --srr-accent-soft: rgb(47 88 102 / 0.14);
+  --srr-on-accent: #fff;
+  --srr-pass: #4f7a30;
+  --srr-fail: #a8281a;
+}
+
+:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-app .window-content,
+:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-app .window-header {
+  background: #dde4e8;
+  color: #1b2328;
+}
+
+:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-app .window-header {
+  background: #f2f5f7;
+  border-color: rgb(27 35 40 / 0.14);
+}
+
 /* Match the outer Foundry chat-message envelope to the OP2 card.
    Sephral's .srr-card is only the inner content; the surrounding <li> keeps
    Foundry's parchment/grey message surface unless it is themed separately. */
