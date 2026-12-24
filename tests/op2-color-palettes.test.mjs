@@ -222,7 +222,7 @@ test("registers the palette dropdown and editor in the standard Foundry module s
     const paletteSetting = registered.get(MODULE_ID + "." + PALETTE_SETTING_KEY);
     assert.ok(paletteSetting);
     assert.equal(paletteSetting.config, true);
-    assert.equal(paletteSetting.scope, "client");
+    assert.equal(paletteSetting.scope, "user");
     assert.equal(paletteSetting.default, "system");
     assert.equal(paletteSetting.choices.moderno, "Moderna");
     assert.equal(paletteSetting.choices.vigilia, "Vigília");
@@ -231,7 +231,7 @@ test("registers the palette dropdown and editor in the standard Foundry module s
     assert.ok(presetsSetting);
     assert.equal(presetsSetting.config, false);
     assert.equal(presetsSetting.type, Object);
-    assert.equal(presetsSetting.scope, "client");
+    assert.equal(presetsSetting.scope, "user");
 
     const editor = menus.get(MODULE_ID + ".op2ColorPaletteEditor");
     assert.ok(editor);
