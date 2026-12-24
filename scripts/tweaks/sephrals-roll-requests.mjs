@@ -70,6 +70,8 @@ export function buildOp2RollGroups({
   };
 
   for (const [key, definition] of Object.entries(config?.PERICIAS ?? {})) {
+    // "aptidao" is a special parent entry in OP2 config, not a standalone roll.
+    if (definition?.especializada) continue;
     if (Array.isArray(definition?.modos) && !definition.modos.includes(mode)) continue;
     const visibleKey = definition?.rotulos?.[mode] ?? key;
     addSkill(
@@ -102,10 +104,13 @@ export function buildOp2RollGroups({
 
     const vigiliaDefaults = new Set(VIGILIA_DEFAULT_APTIDOES);
     const modernDefaults = new Set(config?.APTIDOES_PADRAO ?? []);
+    const knownDefaultAptitudes = new Set([...vigiliaDefaults, ...modernDefaults]);
+    const currentModeDefaults = mode === "vigilia" ? vigiliaDefaults : modernDefaults;
     for (const [key, aptitude] of Object.entries(system.aptidoes ?? {})) {
       const customLabel = aptitude?.rotulo?.trim();
-      const belongsToMode = mode === "vigilia" ? vigiliaDefaults.has(key) : modernDefaults.has(key);
-      if (!customLabel && !belongsToMode) continue;
+      const belongsToMode = currentModeDefaults.has(key);
+      const belongsToOtherMode = knownDefaultAptitudes.has(key) && !belongsToMode;
+      if (!customLabel && belongsToOtherMode) continue;
       const aptitudeName = customLabel
         || translate(`OP2.Aptidao.${key}`, humanize(key));
       addSkill(`aptidao.${key}`, `Aptidão (${aptitudeName})`);
