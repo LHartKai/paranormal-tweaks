@@ -10,6 +10,7 @@ import { registerActionSceneOriginalNames } from "./tweaks/action-scene-original
 import { registerDeferredCriticalSounds } from "./tweaks/deferred-critical-sounds.mjs";
 import { registerReadinessVisualClarity } from "./tweaks/readiness-visual-clarity.mjs";
 import { registerGlimpsePoiDescription } from "./tweaks/glimpse-poi-description.mjs";
+import { registerSephralsRollRequests } from "./tweaks/sephrals-roll-requests.mjs";
 import { isFeatureEnabled } from "./tweaks/module-settings.mjs";
 import {
   isHideoutVigiliaCard,
@@ -33,6 +34,7 @@ Hooks.once("init", registerParanormalTweaksSettings);
 Hooks.once("init", registerBlindFallTableRolls);
 Hooks.once("init", registerMasterControlledDt);
 Hooks.once("init", registerTokenActionHud);
+Hooks.once("ready", registerSephralsRollRequests);
 
 function isTargetSystem() {
   return game.system?.id === SYSTEM_ID;
