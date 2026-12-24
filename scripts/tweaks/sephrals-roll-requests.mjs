@@ -237,8 +237,18 @@ export function evaluateOp2RollMessage(message, request = {}, {
     ?? null;
   const total = Number(systemResult?.total ?? roll?.total);
 
+  const ra = Number(systemResult?.ra);
+  const rb = Number(systemResult?.rb);
+  const critical = systemResult?.critico === true || outcome === "critico";
+  const disaster = systemResult?.falhaCritica === true || outcome === "falha-critica";
+
   if (!Number.isFinite(total)) {
-    return { total: null, natural: null, success: null, degree: null };
+    return {
+      total: null, natural: null, success: null, degree: null,
+      ra: Number.isFinite(ra) ? ra : null,
+      rb: Number.isFinite(rb) ? rb : null,
+      critical, disaster, hideOutcomeFromPlayers: false,
+    };
   }
 
   const hasRequestDc = hasExplicitRequestDt(request.dc);
@@ -246,26 +256,30 @@ export function evaluateOp2RollMessage(message, request = {}, {
 
   // The request card must judge against the GM's requested DT even if a player
   // changed the DT in the native dialog. OP2 critical outcomes always take priority.
-  // OP2 critical outcomes are never hidden by Master Controlled DT.
-  if (outcome === "critico") {
+  if (critical) {
     success = true;
-  } else if (outcome === "falha-critica") {
+  } else if (disaster) {
     success = false;
   } else if (hasRequestDc) {
     success = total >= Number(request.dc);
-  } else if (masterControlledDt && !manualDt) {
-    // The world default is intentionally null while Master Controlled DT is on.
-    // Hide only the ordinary verdict when no action-owned or manual DT exists.
-    success = null;
   } else if (typeof systemResult?.sucesso === "boolean") {
+    // Keep the GM's full result in the stored request. SRR's player view is
+    // filtered below when Master Controlled DT says this ordinary verdict is private.
     success = systemResult.sucesso;
   }
+
+  const hideOutcomeFromPlayers = masterControlledDt && !manualDt && !critical && !disaster;
 
   return {
     total,
     natural: null,
     success,
     degree: resultDegree(outcome, success),
+    ra: Number.isFinite(ra) ? ra : null,
+    rb: Number.isFinite(rb) ? rb : null,
+    critical,
+    disaster,
+    hideOutcomeFromPlayers,
   };
 }
 
