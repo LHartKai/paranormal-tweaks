@@ -75,8 +75,14 @@
             <div class="pt-op2-palette-editor__grid">
               {{#each group.fields as |field|}}
                 <label class="pt-op2-palette-editor__color">
-                  <span>{{field.label}}</span>
-                  <input type="color" value="{{field.value}}" data-color-key="{{field.id}}" data-color-scheme="dark" aria-label="{{field.label}} — interface escura">
+                  <span class="pt-op2-palette-editor__color-label">{{field.label}}</span>
+                  <span class="pt-op2-palette-editor__picker">
+                    <input type="color" value="{{field.value}}" data-color-key="{{field.id}}" data-color-scheme="dark" aria-label="Escolher cor de {{field.label}} — interface escura">
+                    <input type="text" value="{{field.value}}" data-color-hex="{{field.id}}" data-color-scheme="dark" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Código HEX de {{field.label}} — interface escura" pattern="#[0-9a-fA-F]{6}">
+                    <button type="button" data-copy-color="{{field.id}}" data-color-scheme="dark" title="Copiar código HEX" aria-label="Copiar cor de {{field.label}}">
+                      <i class="fa-regular fa-copy"></i>
+                    </button>
+                  </span>
                 </label>
               {{/each}}
             </div>
@@ -93,8 +99,14 @@
             <div class="pt-op2-palette-editor__grid">
               {{#each group.fields as |field|}}
                 <label class="pt-op2-palette-editor__color">
-                  <span>{{field.label}}</span>
-                  <input type="color" value="{{field.value}}" data-color-key="{{field.id}}" data-color-scheme="light" aria-label="{{field.label}} — interface clara">
+                  <span class="pt-op2-palette-editor__color-label">{{field.label}}</span>
+                  <span class="pt-op2-palette-editor__picker">
+                    <input type="color" value="{{field.value}}" data-color-key="{{field.id}}" data-color-scheme="light" aria-label="Escolher cor de {{field.label}} — interface clara">
+                    <input type="text" value="{{field.value}}" data-color-hex="{{field.id}}" data-color-scheme="light" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Código HEX de {{field.label}} — interface clara" pattern="#[0-9a-fA-F]{6}">
+                    <button type="button" data-copy-color="{{field.id}}" data-color-scheme="light" title="Copiar código HEX" aria-label="Copiar cor de {{field.label}}">
+                      <i class="fa-regular fa-copy"></i>
+                    </button>
+                  </span>
                 </label>
               {{/each}}
             </div>
