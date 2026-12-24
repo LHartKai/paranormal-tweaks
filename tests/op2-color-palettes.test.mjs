@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import {
   buildCustomPaletteCss,
   buildPaletteTokensCss,
+  deleteSavedColorPreset,
   PALETTE_COLOR_GROUPS,
   defaultPaletteColors,
   getPaletteChoices,
@@ -449,6 +450,73 @@ test("uses one aligned scroll viewport for the color panels and hides the inacti
   assert.ok(source.includes(".pt-op2-palette-editor__colors[hidden]{display:none!important}"));
   assert.ok(source.includes('const viewport = root.querySelector("[data-palette-scroll-viewport]");'));
   assert.ok(source.includes("viewport.scrollTop = 0"));
+});
+
+test("deletes a stored preset and resets the selected palette to automatic", async () => {
+  const preset = makePreset("to-delete");
+  let storedPresets = { "to-delete": preset, keep: makePreset("keep") };
+  let selection = "custom:to-delete";
+  const writes = [];
+  const gameRef = {
+    system: { id: "ordem-paranormal-2e" },
+    settings: {
+      get: (_moduleId, key) => {
+        if (key === PRESETS_SETTING_KEY) return storedPresets;
+        if (key === PALETTE_SETTING_KEY) return selection;
+        if (key === "modo") return "moderno";
+        return undefined;
+      },
+      set: async (_moduleId, key, value) => {
+        writes.push({ key, value });
+        if (key === PRESETS_SETTING_KEY) storedPresets = structuredClone(value);
+        if (key === PALETTE_SETTING_KEY) selection = value;
+      },
+      settings: { get: () => null },
+    },
+  };
+
+  const result = await deleteSavedColorPreset("to-delete", gameRef);
+  assert.equal(result.deleted, true);
+  assert.equal(result.resetSelection, true);
+  assert.deepEqual(Object.keys(storedPresets), ["keep"]);
+  assert.equal(selection, "system");
+  assert.equal(writes[0].key, PALETTE_SETTING_KEY);
+  assert.equal(writes[1].key, PRESETS_SETTING_KEY);
+  assert.equal(getSavedColorPresets(gameRef).some((entry) => entry.id === "to-delete"), false);
+});
+
+test("deleting an unused preset preserves the currently selected palette", async () => {
+  let storedPresets = { unused: makePreset("unused"), active: makePreset("active") };
+  let selection = "custom:active";
+  const gameRef = {
+    system: { id: "ordem-paranormal-2e" },
+    settings: {
+      get: (_moduleId, key) => {
+        if (key === PRESETS_SETTING_KEY) return storedPresets;
+        if (key === PALETTE_SETTING_KEY) return selection;
+        if (key === "modo") return "moderno";
+        return undefined;
+      },
+      set: async (_moduleId, key, value) => {
+        if (key === PRESETS_SETTING_KEY) storedPresets = structuredClone(value);
+        if (key === PALETTE_SETTING_KEY) selection = value;
+      },
+      settings: { get: () => null },
+    },
+  };
+
+  const result = await deleteSavedColorPreset("unused", gameRef);
+  assert.equal(result.deleted, true);
+  assert.equal(result.resetSelection, false);
+  assert.equal(selection, "custom:active");
+  assert.deepEqual(Object.keys(storedPresets), ["active"]);
+});
+
+test("reports when a preset does not exist instead of claiming it was deleted", async () => {
+  const gameRef = makeGame();
+  const result = await deleteSavedColorPreset("missing", gameRef);
+  assert.deepEqual(result, { deleted: false, reason: "not-found" });
+});
 
 test("previews envelope, native card, Roll Requests rows, buttons and outcome states", async () => {
   const template = await readFile(
