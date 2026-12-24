@@ -51,6 +51,12 @@ function makeDocument() {
     classList: {
       add: (...names) => names.forEach((name) => classes.add(name)),
       remove: (...names) => names.forEach((name) => classes.delete(name)),
+      toggle: (name, force) => {
+        const shouldAdd = force === undefined ? !classes.has(name) : Boolean(force);
+        if (shouldAdd) classes.add(name);
+        else classes.delete(name);
+        return shouldAdd;
+      },
       contains: (name) => classes.has(name),
     },
   };
@@ -129,21 +135,19 @@ test("builds scoped token overrides for selected built-in and custom palettes", 
   assert.doesNotMatch(css, /<script|javascript:/i);
 });
 
-test("applies a built-in palette to the OP2 system without changing its actual mode", () => {
+test("applies the native Vigília visual class without changing the world's actual mode", () => {
   const gameRef = makeGame({ selected: "vigilia", mode: "moderno" });
   const { documentRef, body, styles } = makeDocument();
 
   assert.equal(applyOp2ColorPalette({ gameRef, documentRef }), true);
   assert.equal(gameRef.settings.get("ordem-paranormal-2e", "modo"), "moderno");
-  assert.equal(body.classList.contains("pt-op2-palette-overrides"), true);
+  assert.equal(body.classList.contains("op2-vigilia"), true);
+  assert.equal(body.classList.contains("pt-op2-palette-overrides"), false);
   assert.equal(body.classList.contains("pt-op2-custom-palette"), false);
-  assert.equal(styles.has(PALETTE_STYLE_ID), true);
-  assert.match(styles.get(PALETTE_STYLE_ID).textContent, /body\.pt-op2-palette-overrides \.op2/);
-  assert.match(styles.get(PALETTE_STYLE_ID).textContent, /--op2-preto: #0e1315;/);
-  assert.match(styles.get(PALETTE_STYLE_ID).textContent, /--op2-acento: #a6a395;/);
+  assert.equal(styles.has(PALETTE_STYLE_ID), false);
 });
 
-test("applies saved presets to the system and removes overrides when returning to automatic", () => {
+test("applies a custom preset over its native base theme and restores automatic mode", () => {
   const preset = makePreset();
   const gameRef = makeGame({
     selected: "custom:nightwatch",
@@ -153,6 +157,7 @@ test("applies saved presets to the system and removes overrides when returning t
   const { documentRef, body, styles } = makeDocument();
 
   assert.equal(applyOp2ColorPalette({ gameRef, documentRef }), true);
+  assert.equal(body.classList.contains("op2-vigilia"), true);
   assert.equal(body.classList.contains("pt-op2-palette-overrides"), true);
   assert.equal(body.classList.contains("pt-op2-custom-palette"), true);
   assert.equal(body.dataset.ptOp2Palette, "nightwatch");
@@ -161,6 +166,7 @@ test("applies saved presets to the system and removes overrides when returning t
 
   const automaticGame = makeGame({ selected: "system", mode: "moderno" });
   assert.equal(applyOp2ColorPalette({ gameRef: automaticGame, documentRef }), true);
+  assert.equal(body.classList.contains("op2-vigilia"), false);
   assert.equal(styles.has(PALETTE_STYLE_ID), false);
   assert.equal(body.classList.contains("pt-op2-palette-overrides"), false);
   assert.equal(body.classList.contains("pt-op2-custom-palette"), false);
@@ -206,7 +212,7 @@ test("registers the palette dropdown and editor in the standard Foundry module s
     const paletteSetting = registered.get(MODULE_ID + "." + PALETTE_SETTING_KEY);
     assert.ok(paletteSetting);
     assert.equal(paletteSetting.config, true);
-    assert.equal(paletteSetting.scope, "world");
+    assert.equal(paletteSetting.scope, "client");
     assert.equal(paletteSetting.default, "system");
     assert.equal(paletteSetting.choices.moderno, "Moderna");
     assert.equal(paletteSetting.choices.vigilia, "Vigília");
@@ -218,7 +224,7 @@ test("registers the palette dropdown and editor in the standard Foundry module s
 
     const editor = menus.get(MODULE_ID + ".op2ColorPaletteEditor");
     assert.ok(editor);
-    assert.equal(editor.restricted, true);
+    assert.equal(editor.restricted, false);
     assert.equal(editor.label, "Abrir editor de cores");
     assert.equal(typeof editor.type, "function");
     assert.ok(hooks.some((entry) => entry.name === "ready"));
