@@ -11,7 +11,7 @@ It runs alongside it and uses Foundry hooks and narrowly-scoped compatibility ad
 - Foundry VTT 13+ (verified target: 14)
 - [Ordem Paranormal 2e](https://github.com/SergioSJS/ordem-paranormal-2e-fvtt) 0.11.2+
 - Status Icon Counters is optional; it displays the Pavor die level as a stack count on its mapped status icon.
-- Dice So Nice is optional. Its dependent controls (Blind Roll with Ghost Dice, the hideout duplicate-animation fix, Prontidão re-roll animation and deferred critical/disaster sounds) appear only while Dice So Nice is active; Ghost Dice requires Dice So Nice 5.0 or newer.
+- Dice So Nice is optional. **Blind Roll** remains available without it (the setting is labelled “Blind Roll (sem Ghost Dice)”); its Ghost Dice animation is used when Dice So Nice 5.0+ is active. Prontidão keeps its text label and native re-roll without Dice So Nice, adding the 3D animation when available. The hideout duplicate-animation fix and deferred critical/disaster sounds are shown only while Dice So Nice is active.
 - Token Action HUD Core is optional. Its OP2 action groups and resource-use integration appear only while Token Action HUD Core is active.
 - Glimpse: Map Note Preview is optional. Its POI description/image integration appears only while Glimpse is active (Glimpse currently targets Foundry V14+).
 - None of Dice So Nice, Token Action HUD Core or Glimpse is a required module dependency. Their related controls are hidden while the corresponding module is inactive; the remaining Paranormal Tweaks features continue to work.
@@ -22,7 +22,7 @@ It runs alongside it and uses Foundry hooks and narrowly-scoped compatibility ad
 
 The GM can open **Configurar funcionalidades** in the module settings. The window groups independent world-level switches into up to four tabs. Tabs and controls for optional integrations appear only when their corresponding module is active; empty tabs are hidden. Previously saved choices are retained if an optional module is deactivated and become effective again when it is reactivated.
 
-- **Efeitos Visuais:** Blind Roll with Ghost Dice for injury/trauma/nonlethal rolls; the duplicate-animation fix for hideout tests; and Prontidão Visual Clarity for animated, correctly ordered re-rolls and clearly labeled cards.
+- **Efeitos Visuais:** Blind Roll for injury/trauma/nonlethal rolls (with Ghost Dice animation when Dice So Nice is active); the optional hideout duplicate-animation fix; and Prontidão Visual Clarity, which labels re-rolls and adds the 3D animation when Dice So Nice is active.
 - **Efeitos Sonoros:** delay the critical-success bell and critical-failure/disaster sound until Dice So Nice completes. This controls timing only; the OP2 sound settings still determine whether sounds play.
 - **Integrações:** Token Action HUD and the optional Glimpse: Map Note Preview adapter, which uses a POI’s player-facing Descrição Básica when its OP2 map marker has no Journal Entry.
 - **Tweaks:** OP2 form layout normalization, PV/PD bar dragging, **Controle de PV e PD Aprimorados**, preservation of original creature names in action scenes, and DT Controlada pelo Mestre.
