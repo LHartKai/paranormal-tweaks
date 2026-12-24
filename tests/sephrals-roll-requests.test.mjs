@@ -219,7 +219,7 @@ test("Master Controlled DT still lets the player see a manually entered DT resul
   };
   assert.deepEqual(
     evaluateOp2RollMessage(message, { dc: null, showDc: true }, { masterControlledDt: true }),
-    { total: 14, natural: null, success: true, degree: "success" },
+    { total: 14, natural: null, success: true, degree: "success", ra: null, rb: null, critical: false, disaster: false, hideOutcomeFromPlayers: false },
   );
 });
 
@@ -229,15 +229,21 @@ test("Master Controlled DT suppresses default verdicts but keeps critical outcom
   };
   assert.deepEqual(
     evaluateOp2RollMessage(ordinary, { dc: null, showDc: true }, { masterControlledDt: true }),
-    { total: 14, natural: null, success: null, degree: "success" },
+    { total: 14, natural: null, success: true, degree: "success", ra: null, rb: null, critical: false, disaster: false, hideOutcomeFromPlayers: true },
   );
 
   const critical = {
-    rolls: [{ total: 2, resultado: { total: 2, sucesso: null, desfecho: "falha-critica" } }],
+    rolls: [{
+      total: 2,
+      resultado: {
+        total: 2, ra: 6, rb: 1, critico: false, falhaCritica: true,
+        sucesso: null, desfecho: "falha-critica",
+      },
+    }],
   };
   assert.deepEqual(
     evaluateOp2RollMessage(critical, { dc: null, showDc: true }, { masterControlledDt: true }),
-    { total: 2, natural: null, success: false, degree: "criticalFailure" },
+    { total: 2, natural: null, success: false, degree: "criticalFailure", ra: 6, rb: 1, critical: false, disaster: true, hideOutcomeFromPlayers: false },
   );
 });
 
@@ -246,7 +252,7 @@ test("the Roll Requests threshold remains an action-owned DT and is never flagge
     rolls: [{
       total: 16,
       options: { dt: 12 },
-      resultado: { total: 16, sucesso: true, desfecho: "sucesso" },
+      resultado: { total: 16, ra: 8, rb: 3, sucesso: true, desfecho: "sucesso" },
     }],
     flags: { [SYSTEM_ID]: { tipo: "teste" } },
   };
@@ -254,7 +260,7 @@ test("the Roll Requests threshold remains an action-owned DT and is never flagge
     evaluateOp2RollMessage(message, { dc: 12, showDc: false }, {
       masterControlledDt: true,
     }),
-    { total: 16, natural: null, success: true, degree: "success" },
+    { total: 16, natural: null, success: true, degree: "success", ra: 8, rb: 3, critical: false, disaster: false, hideOutcomeFromPlayers: true },
   );
   assert.equal(isManualDtMessage(message), false);
 });
@@ -395,15 +401,15 @@ test("judges hidden DCs in Roll Requests while retaining OP2 critical outcomes",
 
   assert.deepEqual(
     evaluateOp2RollMessage(hiddenResult(16), { dc: 15, showDc: false }),
-    { total: 16, natural: null, success: true, degree: "success" },
+    { total: 16, natural: null, success: true, degree: "success", ra: null, rb: null, critical: false, disaster: false, hideOutcomeFromPlayers: false },
   );
   assert.deepEqual(
     evaluateOp2RollMessage(hiddenResult(20, "falha-critica"), { dc: 15, showDc: false }),
-    { total: 20, natural: null, success: false, degree: "criticalFailure" },
+    { total: 20, natural: null, success: false, degree: "criticalFailure", ra: null, rb: null, critical: false, disaster: true, hideOutcomeFromPlayers: false },
   );
   assert.deepEqual(
     evaluateOp2RollMessage(hiddenResult(3, "critico"), { dc: 15, showDc: false }),
-    { total: 3, natural: null, success: true, degree: "criticalSuccess" },
+    { total: 3, natural: null, success: true, degree: "criticalSuccess", ra: null, rb: null, critical: true, disaster: false, hideOutcomeFromPlayers: false },
   );
 });
 
@@ -416,7 +422,7 @@ test("uses the OP2 system verdict for visible and default DTs", () => {
   };
   assert.deepEqual(
     evaluateOp2RollMessage(message, { dc: 15, showDc: true }),
-    { total: 12, natural: null, success: false, degree: "failure" },
+    { total: 12, natural: null, success: false, degree: "failure", ra: null, rb: null, critical: false, disaster: false, hideOutcomeFromPlayers: false },
   );
 });
 
@@ -430,7 +436,7 @@ test("the Roll Requests card applies the GM's visible DT even if the native dial
   };
   assert.deepEqual(
     evaluateOp2RollMessage(message, { dc: 15, showDc: true }),
-    { total: 17, natural: null, success: true, degree: "success" },
+    { total: 17, natural: null, success: true, degree: "success", ra: null, rb: null, critical: false, disaster: false, hideOutcomeFromPlayers: false },
   );
 });
 
