@@ -462,6 +462,17 @@ body.pt-srr-op2-mode-vigilia .chat-message.srr-message .srr-card-head strong {
   clip-path: polygon(0 12%, 3% 0, 50% 4%, 97% 0, 100% 18%, 98.5% 50%, 100% 84%, 96% 100%, 50% 95%, 4% 100%, 0 86%, 1.5% 50%);
 }
 
+/* In Vigília's light palette, the native OP2 label uses the petroleum-blue
+   --op2-faixa token (#4c6874), not the dark-mode charcoal (#5f5e57). */
+:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .chat-message.srr-message .srr-card-head strong,
+body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .srr-card-head strong,
+.theme-light body.pt-srr-op2-mode-vigilia .chat-message.srr-message .srr-card-head strong {
+  background:
+    linear-gradient(to right, transparent 0 0.9em, #4c6874 1.6em calc(100% - 1.6em), transparent calc(100% - 0.9em)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 14' width='28' height='14'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Crect x='17' y='0' width='8' height='14'/%3E%3C/clipPath%3E%3Cg id='b' fill='none' stroke-linecap='round'%3E%3Cpath d='M0 10C7 10 7 4 14 4S21 10 28 10' stroke='%231a1c1b' stroke-width='3.4'/%3E%3Cpath d='M0 10C7 10 7 4 14 4S21 10 28 10' stroke='%23aaa699' stroke-width='1.6'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23b'/%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 4C7 4 7 10 14 10S21 4 28 4' stroke='%231a1c1b' stroke-width='3.4'/%3E%3Cpath d='M0 4C7 4 7 10 14 10S21 4 28 4' stroke='%23aaa699' stroke-width='1.6'/%3E%3C/g%3E%3Cuse href='%23b' clip-path='url(%23c)'/%3E%3C/svg%3E") repeat-x center / auto 78%,
+    #4c6874;
+}
+
 /* Keep both the request window AND chat cards coherent with OP2's light mode.
    The chat log may carry .theme-light itself instead of putting data-theme on :root. */
 :root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-card,
