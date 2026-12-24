@@ -20,6 +20,9 @@ const ATTRIBUTE_FALLBACKS = {
   mente: "Mente",
   emocao: "Emoção",
 };
+const VIGILIA_DEFAULT_APTIDOES = [
+  "artes", "erudicao", "folclore", "guerra", "nobreza", "religiao",
+];
 
 function localize(key, fallback) {
   const translated = globalThis.game?.i18n?.localize?.(key);
@@ -75,7 +78,10 @@ export function buildOp2RollGroups({
     );
   }
 
-  for (const aptitude of config?.APTIDOES_PADRAO ?? []) {
+  const modeDefaultAptitudes = mode === "vigilia"
+    ? VIGILIA_DEFAULT_APTIDOES
+    : (config?.APTIDOES_PADRAO ?? []);
+  for (const aptitude of modeDefaultAptitudes) {
     const key = `aptidao.${aptitude}`;
     addSkill(
       key,
@@ -94,7 +100,7 @@ export function buildOp2RollGroups({
       }
     }
 
-    const vigiliaDefaults = new Set(["artes", "erudicao", "folclore", "guerra", "nobreza", "religiao"]);
+    const vigiliaDefaults = new Set(VIGILIA_DEFAULT_APTIDOES);
     const modernDefaults = new Set(config?.APTIDOES_PADRAO ?? []);
     for (const [key, aptitude] of Object.entries(system.aptidoes ?? {})) {
       const customLabel = aptitude?.rotulo?.trim();
