@@ -239,10 +239,12 @@ function makeFakeElement(tagName = "span") {
     className: "",
     textContent: "",
     children: [],
+    dataset: {},
+    attributes: {},
     removed: false,
     classList: {
       add(...names) {
-        const current = new Set(element.className.split(/\\s+/).filter(Boolean));
+        const current = new Set(element.className.split(/\s+/).filter(Boolean));
         names.forEach(name => current.add(name));
         element.className = [...current].join(" ");
       },
@@ -251,7 +253,7 @@ function makeFakeElement(tagName = "span") {
       for (const node of nodes) if (node) this.children.push(node);
     },
     remove: () => { element.removed = true; },
-    setAttribute() {},
+    setAttribute(name, value) { element.attributes[name] = value; },
   };
   return element;
 }
@@ -338,10 +340,10 @@ test("adds RA/RB while suppressing ordinary success/failure for players under Ma
   assert.equal(dom.row.children.filter(child => !child.removed && child.className === "pt-srr-op2-result-details").length, 1);
 });
 
-test("shows critical and disaster labels even when ordinary verdict visibility is disabled", () => {
-  for (const [exceptional, expectedLabel, expectedClass] of [
-    [{critical: true, disaster: false, degree: "criticalSuccess"}, "Crítico", "pt-srr-op2-outcome--critical"],
-    [{critical: false, disaster: true, degree: "criticalFailure"}, "Desastre", "pt-srr-op2-outcome--disaster"],
+test("shows critical and disaster as icon-only squares beside RA/RB even when ordinary verdicts are hidden", () => {
+  for (const [exceptional, expectedClass, expectedIcon, expectedLabel] of [
+    [{critical: true, disaster: false, degree: "criticalSuccess"}, "pt-srr-op2-outcome--critical", "fa-solid fa-star", "Crítico"],
+    [{critical: false, disaster: true, degree: "criticalFailure"}, "pt-srr-op2-outcome--disaster", "fa-solid fa-skull", "Desastre"],
   ]) {
     const dom = makeResultCardDom();
     const message = {
@@ -359,14 +361,89 @@ test("shows critical and disaster labels even when ordinary verdict visibility i
     }), 1);
     assert.equal(dom.genericIcon.removed, true);
     assert.equal(dom.genericText.removed, true);
-    const badge = dom.outcome.children.find(child => child.className?.includes(expectedClass));
-    assert.ok(badge);
-    assert.equal(badge.children[1].textContent, expectedLabel);
+
     const details = dom.row.children.find(child => child.className === "pt-srr-op2-result-details");
-    assert.deepEqual(details.children.map(pair => [
+    const badge = details.children.find(child => child.className?.includes(expectedClass));
+    assert.ok(badge);
+    assert.equal(badge.dataset.outcome, exceptional.critical ? "critical" : "disaster");
+    assert.equal(badge.textContent, "", "exceptional square badges contain no caption");
+    assert.equal(badge.children.length, 1, "the square contains only its icon");
+    assert.equal(badge.children[0].className, expectedIcon);
+    assert.equal(badge.attributes["aria-label"], expectedLabel);
+    assert.deepEqual(details.children.filter(child => child.tagName === "div").map(pair => [
       pair.children[0].textContent,
       pair.children[1].textContent,
     ]), [["RA", "8"], ["RB", "6"]]);
+    assert.equal(dom.outcome.children.some(child => child.className?.includes("pt-srr-op2-outcome")), false,
+      "the badge must not be placed beside the total");
+  }
+});
+
+test("shows ordinary success and failure to the GM even with Master Controlled DT enabled", () => {
+  for (const [success, degree, expectedClass, expectedText] of [
+    [true, "success", "pt-srr-op2-outcome--success", "Sucesso"],
+    [false, "failure", "pt-srr-op2-outcome--failure", "Falha"],
+  ]) {
+    const dom = makeResultCardDom();
+    const message = {
+      flags: {"sephrals-roll-requests": {request: {
+        entries: [{id: "entry-1"}],
+        results: {"entry-1": {
+          total: 14, ra: 6, rb: 2, success, degree, hideOutcomeFromPlayers: true,
+        }},
+      }}},
+    };
+
+    assert.equal(decorateSephralsRollRequestsResultDetails(message, dom.root, {
+      gameRef: {user: {isGM: true}},
+      documentRef: dom.documentRef,
+    }), 1);
+
+    const details = dom.row.children.find(child => child.className === "pt-srr-op2-result-details");
+    const badge = details.children.find(child => child.className?.includes(expectedClass));
+    assert.ok(badge);
+    assert.equal(badge.textContent, expectedText);
+    assert.equal(badge.children.length, 0, "ordinary outcomes are text-only");
+    assert.equal(dom.genericIcon.removed, true);
+    assert.equal(dom.genericText.removed, true);
+  }
+});
+
+test("rebuilds all four outcome badges from persisted request flags after a fresh render", () => {
+  const cases = [
+    {success: true, degree: "success", expectedClass: "pt-srr-op2-outcome--success", expectedText: "Sucesso"},
+    {success: false, degree: "failure", expectedClass: "pt-srr-op2-outcome--failure", expectedText: "Falha"},
+    {success: true, critical: true, degree: "criticalSuccess", expectedClass: "pt-srr-op2-outcome--critical", expectedIcon: "fa-solid fa-star"},
+    {success: false, disaster: true, degree: "criticalFailure", expectedClass: "pt-srr-op2-outcome--disaster", expectedIcon: "fa-solid fa-skull"},
+  ];
+
+  for (const savedResult of cases) {
+    // The message flags represent the data that remains after a Foundry reload.
+    const message = {
+      flags: {"sephrals-roll-requests": {request: {
+        entries: [{id: "entry-1"}],
+        results: {"entry-1": {
+          total: 14, ra: 6, rb: 2, ...savedResult,
+        }},
+      }}},
+    };
+    const freshDom = makeResultCardDom();
+    assert.equal(decorateSephralsRollRequestsResultDetails(message, freshDom.root, {
+      gameRef: {user: {isGM: true}},
+      documentRef: freshDom.documentRef,
+    }), 1);
+
+    const details = freshDom.row.children.find(child => child.className === "pt-srr-op2-result-details");
+    const badge = details.children.find(child => child.className?.includes(savedResult.expectedClass));
+    assert.ok(badge, "expected " + savedResult.expectedClass + " to be rebuilt from saved flags");
+    if (savedResult.expectedIcon) {
+      assert.equal(badge.textContent, "");
+      assert.equal(badge.children.length, 1);
+      assert.equal(badge.children[0].className, savedResult.expectedIcon);
+    } else {
+      assert.equal(badge.textContent, savedResult.expectedText);
+      assert.equal(badge.children.length, 0);
+    }
   }
 });
 
@@ -560,6 +637,10 @@ test("applies OP2 profile colors only in Moderno mode", () => {
   assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(
     "body.pt-srr-op2-mode-vigilia .srr-card .srr-entry.is-rolled {"
   ));
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-card \.pt-srr-op2-result-details \{[\s\S]*?flex-wrap: wrap/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.pt-srr-op2-outcome--critical,[\s\S]*?\.pt-srr-op2-outcome--disaster \{[\s\S]*?width: 1\.7rem/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card \.srr-entry\[data-perfil\] \.pt-srr-op2-outcome \{[\s\S]*?background: var\(--pt-srr-profile-fill\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-card \.pt-srr-op2-outcome \{[\s\S]*?background: var\(--srr-accent\)/);
   assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(
     "border-left-color: var(--op2-linha-forte);"
   ));
