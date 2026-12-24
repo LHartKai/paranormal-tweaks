@@ -300,6 +300,7 @@ async function relayTrustedBlindRollMessage(message) {
 
 export function registerBlindFallTableRolls() {
   if (game.system?.id !== SYSTEM_ID) return false;
+  if (game.modules?.get?.(DICE_SO_NICE_ID)?.active !== true) return false;
 
   game.settings.register(MODULE_ID, SIGNING_KEY_SETTING, {
     name: "Blind Roll Ghost Dice signing key",
