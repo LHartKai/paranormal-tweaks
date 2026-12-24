@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add **Unificação estética do chat**, an enabled-by-default world setting that applies the OP2 native mode-aware message envelope to all chat messages (including cards from other modules), following Moderno/Vigília and Foundry light/dark themes without rewriting card internals.
+
 - Add an optional Sephral's Roll Requests adapter for OP2 Attributes, Skills and Aptitudes; execute requests through the native OP2 test API. With DT Controlada pelo Mestre enabled, a GM-selected request DT is treated as an action-owned (not manual) DT, so OP2 hides its threshold and ordinary verdict from players while preserving criticals; requests without a DT leave the native blank/manual field available.
 - Add an adaptive Sephral's Roll Requests theme that follows the OP2 world mode, switching the request window and chat cards between the Moderno red/ink palette and the Vigília charcoal/silver/bone identity.
 - Match the Sephral's Roll Requests window to the OP2 Investigation panel's mode-dependent surfaces and window header; preserve the existing Moderno category colors for Attributes, Skills and Formula.
