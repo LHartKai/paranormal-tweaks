@@ -278,7 +278,7 @@ body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .message-con
 /* The SRR heading uses the same title-label shape as native OP2 .op2-tag.
    Keep this unlayered and narrowly scoped: Foundry/system CSS layers otherwise
    can win against the layered OP2 tag rules. */
-body.pt-srr-op2-mode-moderno .chat-message.srr-message .srr-card-head strong,
+body.pt-srr-op2-mode-moderno .chat-message.srr-message .srr-card-head strong {
   display: inline-block;
   width: fit-content;
   padding: 0.15em 0.55em 0.2em;
