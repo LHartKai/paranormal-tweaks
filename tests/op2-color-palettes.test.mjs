@@ -190,6 +190,7 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
     foundry: globalThis.foundry,
     Hooks: globalThis.Hooks,
     document: globalThis.document,
+    window: globalThis.window,
   };
   const registered = new Map();
   const menus = new Map();
@@ -264,6 +265,7 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
     on: (name, callback) => hooks.push({ name, callback }),
     callAll() {},
   };
+  globalThis.window = { innerWidth: 864, innerHeight: 768 };
   delete globalThis.document;
 
   try {
@@ -298,8 +300,8 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
     assert.equal(dialog.rendered, true);
     assert.deepEqual(dialog.renderArguments, { force: true });
     assert.equal(dialog.options.window.title, "Personalizar paleta de cores do sistema");
-    assert.equal(dialog.options.position.width, 820);
-    assert.equal(dialog.options.position.height, 760);
+    assert.equal(dialog.options.position.width, 794);
+    assert.equal(dialog.options.position.height, 675);
     assert.deepEqual(dialog.options.buttons, [{
       action: "close",
       label: "Fechar",
