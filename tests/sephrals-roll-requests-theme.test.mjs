@@ -880,13 +880,13 @@ test("applies OP2 profile colors only in Moderno mode", () => {
 
 test("themes the Request Rolls window like the OP2 Investigation panel in both modes", () => {
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-app \.srr-body \{[\s\S]*?--srr-paper: #0d0908;[\s\S]*?--srr-card: #16100e;[\s\S]*?--srr-field: #1e1614/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-app \.window-header \{\s*background: #1e1614/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-app \.window-header \{\s*background: var\(--srr-window-header\)/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-window-header: #1e1614/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-app \.srr-rq \{\s*--srr-line-strong: rgb\(242 237 230 \/ 0\.26\)/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-app \.srr-body \{[\s\S]*?--srr-paper: #0e1315;[\s\S]*?--srr-card: #141b1d;[\s\S]*?--srr-field: #1c2427/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-window-header: #1c2427/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-app \.srr-rq \{\s*--srr-line-strong: rgb\(212 208 195 \/ 0\.3\)/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-app \.window-header \{\s*background: #1c2427/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-app \.window-header \{\s*background: var\(--srr-window-header\)/);
 
   // Foundry light theme follows the OP2 Investigation panel surface tokens.
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-moderno \.srr-app \.srr-body,[\s\S]*?\{[\s\S]*?--srr-paper: #ece7df;[\s\S]*?--srr-card: #f4f0e9;[\s\S]*?--srr-field: #fbf8f3/);
@@ -894,8 +894,8 @@ test("themes the Request Rolls window like the OP2 Investigation panel in both m
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-vigilia \.srr-app \.srr-body \{[\s\S]*?--srr-paper: #dde4e8;[\s\S]*?--srr-card: #e7ecef;[\s\S]*?--srr-field: #f2f5f7/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-moderno \.srr-app \.window-content,[\s\S]*?background: #ece7df/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-vigilia \.srr-app \.window-content,[\s\S]*?background: #dde4e8/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-moderno \.srr-app \.window-header \.window-title,[\s\S]*?color: #1a1512/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-vigilia \.srr-app \.window-header \.window-title,[\s\S]*?color: #1b2328/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-moderno \.srr-app \.window-header \.window-title,[\s\S]*?color: var\(--srr-ink\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-vigilia \.srr-app \.window-header \.window-title,[\s\S]*?color: var\(--srr-ink\)/);
 
   // Preserve the current Moderno category colors: Attribute remains red,
   // Skill remains blue, and Formula remains green.
@@ -952,17 +952,19 @@ test("reuses the native OP2 chat envelope tokens for Moderno cards", () => {
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-accent: var\(--op2-acento\)/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-on-accent: var\(--op2-sobre-acento\)/);
   assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.chat-message\.srr-message \{\s*background:/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.chat-message\.srr-message \.srr-card-head strong \{[\s\S]*?background: #c8321e/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.chat-message\.srr-message \.srr-card-head strong \{[\s\S]*?background: var\(--srr-ribbon\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.chat-message\.srr-message \.srr-card-head strong \{[\s\S]*?color: var\(--srr-ribbon-text\)/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-card-head strong \{[\s\S]*?clip-path: polygon\(0 6%, 100% 0/);
 });
 
-test("uses the Vigília title ribbon and its light chat palette", () => {
+test("uses the editable Vigília title ribbon without treating chat-log theme-light as active theme", () => {
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-card/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-paper: #0e1315/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.chat-message\.op2\.srr-message \.srr-card \{[\s\S]*?--srr-paper: var\(--op2-superficie\)/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.chat-message\.srr-message \.srr-card-head strong \{[\s\S]*?data:image\/svg\+xml/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-vigilia \.chat-message\.srr-message \.srr-card-head strong,[\s\S]*?background:[\s\S]*?#4c6874/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.theme-light body\.pt-srr-op2-mode-vigilia \.chat-message\.srr-message \.srr-card-head strong/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.chat-message\.srr-message \.srr-card-head strong \{[\s\S]*?var\(--srr-ribbon\)/);
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.theme-light body\.pt-srr-op2-mode-vigilia \.chat-message\.srr-message \.srr-card-head strong/);
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-vigilia \.chat-message\.srr-message \.srr-card-head strong/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-accent: #2f5866/);
   assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.chat-message\s*\{/);
 });
