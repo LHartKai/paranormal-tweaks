@@ -442,7 +442,7 @@ test("keeps preset selection, base palette and renaming aligned in the editor he
   assert.ok(template.includes("Salvar preset"));
 });
 
-test("keeps the color group viewport flexible while preview and dialog close action stay outside it", async () => {
+test("keeps the editor, color viewport, preview and DialogV2 footer in separate layout regions", async () => {
   const source = await readFile(
     new URL("../scripts/tweaks/op2-color-palettes.mjs", import.meta.url),
     "utf8",
@@ -451,11 +451,13 @@ test("keeps the color group viewport flexible while preview and dialog close act
     new URL("../templates/op2-palette-editor.hbs", import.meta.url),
     "utf8",
   );
-  assert.ok(source.includes(".pt-op2-palette-editor__workspace{display:flex;flex:1 1 auto"));
-  assert.ok(source.includes(".pt-op2-palette-editor__colors-viewport{position:relative;display:block;flex:1 1 0;min-height:0"));
-  assert.ok(source.includes("overflow-y:auto"));
-  assert.ok(source.includes(".pt-op2-palette-editor__preview{display:flex;flex:0 0 auto"));
-  assert.ok(source.includes(".pt-op2-palette-editor-window .dialog-buttons{display:flex;flex:0 0 auto"));
+  assert.ok(source.includes('classes: ["pt-op2-palette-editor-dialog"]'));
+  assert.ok(source.includes(".pt-op2-palette-editor-dialog{display:flex!important;flex-direction:column!important"));
+  assert.ok(source.includes(".pt-op2-palette-editor-dialog .dialog-buttons{display:flex!important;flex:0 0 auto!important"));
+  assert.ok(source.includes(".pt-op2-palette-editor-window .pt-op2-palette-editor{display:grid!important;grid-template-rows:auto minmax(0,1fr) auto"));
+  assert.ok(source.includes(".pt-op2-palette-editor__workspace{display:grid!important;grid-template-rows:auto auto minmax(0,1fr)"));
+  assert.ok(source.includes(".pt-op2-palette-editor__colors-viewport{display:block!important;flex:initial!important;min-height:0!important"));
+  assert.ok(source.includes(".pt-op2-palette-editor__preview{display:flex!important;flex:initial!important"));
   assert.ok(template.indexOf("data-palette-scroll-viewport") < template.indexOf("data-palette-preview"));
   assert.match(source, /label: "Fechar"/);
 });
@@ -633,7 +635,7 @@ test("uses only the three OP2 attributes and migrates colors from old presets", 
   assert.equal(restored.colors.dark.emotion, "#334455");
 });
 
-test("palette editor uses functional category tabs, scheme selector and preview selector", async () => {
+test("palette editor uses functional category tabs and a separate color-scheme selector", async () => {
   const template = await readFile(
     new URL("../templates/op2-palette-editor.hbs", import.meta.url),
     "utf8",
