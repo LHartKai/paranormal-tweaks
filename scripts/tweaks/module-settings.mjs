@@ -31,18 +31,21 @@ export const FEATURE_CATEGORIES = Object.freeze([
         name: "Blind Roll com Ghost Dice",
         hint: "Oculta os cards de Lesão, Trauma e Dano Não Letal dos jogadores e exibe os dados fantasma por cliente.",
         default: true,
+        requires: ["dice-so-nice"],
       },
       {
         id: "hideoutDiceFix",
         name: "Corrigir animação duplicada de Furtividade",
         hint: "Impede que o Dice So Nice anime novamente no chat o mesmo teste que o sistema já animou diretamente.",
         default: true,
+        requires: ["dice-so-nice"],
       },
       {
         id: "readinessVisualClarity",
         name: "Prontidão Visual Clarity",
         hint: "Anima o dado rerrolado por Prontidão no Dice So Nice, espera a animação terminar antes de atualizar o teste e identifica o uso no título do card.",
         default: true,
+        requires: ["dice-so-nice"],
       },
     ],
   },
@@ -56,6 +59,7 @@ export const FEATURE_CATEGORIES = Object.freeze([
         name: "Adiar sons de crítico e desastre",
         hint: "Toca o sino de crítico e o som dissonante de desastre depois que a animação do Dice So Nice termina. Não desativa os sons do sistema.",
         default: true,
+        requires: ["dice-so-nice"],
       },
     ],
   },
@@ -69,12 +73,14 @@ export const FEATURE_CATEGORIES = Object.freeze([
         name: "Integração com Token Action HUD",
         hint: "Adiciona grupos de ações e comandos do Ordem Paranormal 2 ao Token Action HUD Core.",
         default: true,
+        requires: ["token-action-hud-core"],
       },
       {
         id: "glimpsePoiDescription",
         name: "Integração com Glimpse: Map Note Preview",
         hint: "Usa a Descrição Básica do Ponto de Interesse como texto do cartão Glimpse quando o marcador do OP2 não tem Journal Entry selecionado. Não altera notas vinculadas a diários.",
         default: true,
+        requires: ["glimpse-map-notes"],
       },
     ],
   },
@@ -123,7 +129,16 @@ const FEATURE_DEFINITIONS = new Map(
   ),
 );
 
+export function isFeatureAvailable(feature) {
+  const definition = FEATURE_DEFINITIONS.get(feature);
+  if (!definition?.requires?.length) return true;
+
+  const modules = globalThis.game?.modules;
+  return definition.requires.every((moduleId) => modules?.get?.(moduleId)?.active === true);
+}
+
 export function isFeatureEnabled(feature) {
+  if (!isFeatureAvailable(feature)) return false;
   const key = FEATURE_SETTINGS[feature];
   if (!key) return true;
 
@@ -138,18 +153,27 @@ export function isFeatureEnabled(feature) {
 }
 
 export function featureSettingsContext(activeTab = "visual") {
-  const active = FEATURE_CATEGORIES.some((category) => category.id === activeTab)
+  const categories = FEATURE_CATEGORIES
+    .map((category) => ({
+      ...category,
+      features: category.features
+        .filter((feature) => isFeatureAvailable(feature.id))
+        .map((feature) => ({
+          ...feature,
+          enabled: isFeatureEnabled(feature.id),
+        })),
+    }))
+    // Do not show empty tabs when all their optional integrations are absent.
+    .filter((category) => category.features.length > 0);
+
+  const active = categories.some((category) => category.id === activeTab)
     ? activeTab
-    : FEATURE_CATEGORIES[0].id;
+    : categories[0]?.id;
 
   return {
-    categories: FEATURE_CATEGORIES.map((category) => ({
+    categories: categories.map((category) => ({
       ...category,
       active: category.id === active,
-      features: category.features.map((feature) => ({
-        ...feature,
-        enabled: isFeatureEnabled(feature.id),
-      })),
     })),
   };
 }
