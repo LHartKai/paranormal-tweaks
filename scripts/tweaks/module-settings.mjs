@@ -175,10 +175,13 @@ export function featureSettingsContext(activeTab = "visual") {
           const display = { ...feature, enabled: isFeatureSettingEnabled(feature.id) };
           // Blind result visibility is useful without Dice So Nice; only its
           // Ghost Dice presentation is added when that module is active.
-          if (feature.id === "blindFallTableRolls"
-            && globalThis.game?.modules?.get?.("dice-so-nice")?.active !== true) {
+          const diceSoNiceActive = globalThis.game?.modules?.get?.("dice-so-nice")?.active === true;
+          if (feature.id === "blindFallTableRolls" && !diceSoNiceActive) {
             display.name = "Blind Roll (sem Ghost Dice)";
             display.hint = "Oculta os cards de Lesão, Trauma e Dano Não Letal dos jogadores. A animação Ghost Dice é adicionada quando Dice So Nice estiver ativo.";
+          }
+          if (feature.id === "readinessVisualClarity" && !diceSoNiceActive) {
+            display.hint = "Identifica o uso de Prontidão no título e preserva o rerrol nativo. Com Dice So Nice ativo, também anima o dado substituto e aguarda a animação.";
           }
 
           const inactiveDependencies = (feature.requires ?? [])
