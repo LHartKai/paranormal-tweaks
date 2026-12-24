@@ -271,3 +271,71 @@ test("registers the palette dropdown and editor in the standard Foundry module s
     }
   }
 });
+
+test("uses ApplicationV2 on Foundry V14 and forces the settings submenu to open", async () => {
+  const previous = {
+    game: globalThis.game,
+    foundry: globalThis.foundry,
+    Hooks: globalThis.Hooks,
+    document: globalThis.document,
+  };
+  const registered = new Map();
+  const menus = new Map();
+  const hooks = [];
+
+  class MockApplicationV2 {
+    render(...args) {
+      this.renderArguments = args;
+      return Promise.resolve(this);
+    }
+  }
+
+  globalThis.game = {
+    release: { generation: 14 },
+    system: { id: "ordem-paranormal-2e" },
+    settings: {
+      register: (moduleId, key, config) => registered.set(moduleId + "." + key, config),
+      registerMenu: (moduleId, key, config) => menus.set(moduleId + "." + key, config),
+      get: (_moduleId, key) => key === PRESETS_SETTING_KEY ? {} : "system",
+      settings: { get: () => null },
+    },
+  };
+  globalThis.foundry = {
+    applications: {
+      api: {
+        ApplicationV2: MockApplicationV2,
+        HandlebarsApplicationMixin: (Base) => class extends Base {
+          async _onRender() {}
+        },
+      },
+    },
+    utils: { randomID: () => "v14-id" },
+  };
+  globalThis.Hooks = {
+    once: (name, callback) => hooks.push({ name, callback }),
+    on: (name, callback) => hooks.push({ name, callback }),
+    callAll() {},
+  };
+  delete globalThis.document;
+
+  try {
+    const { registerOp2ColorPaletteSettings: registerV14 } = await import(
+      "../scripts/tweaks/op2-color-palettes.mjs?v14-submenu-test"
+    );
+    assert.equal(registerV14(), true);
+    const menu = menus.get(MODULE_ID + ".op2ColorPaletteEditor");
+    assert.ok(menu);
+    assert.equal(menu.type.prototype instanceof MockApplicationV2, true);
+    assert.equal(menu.type.PARTS.body.template, "modules/paranormal-tweaks/templates/op2-palette-editor.hbs");
+
+    const instance = new menu.type();
+    await instance.render(false, { width: 700 });
+    assert.deepEqual(instance.renderArguments, [true, { width: 700, focus: true }]);
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete globalThis[key];
+      else globalThis[key] = value;
+    }
+  }
+});
+
