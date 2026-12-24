@@ -5,6 +5,7 @@
 - Add an optional Sephral's Roll Requests adapter for OP2 Attributes, Skills and Aptitudes; execute requests through the native OP2 test API and preserve secret-DT and critical-result behavior.
 - Add an adaptive Sephral's Roll Requests theme that follows the OP2 world mode, switching the request window and chat cards between the Moderno red/ink palette and the Vigília charcoal/silver/bone identity.
 - Match the Sephral's Roll Requests window to the OP2 Investigation panel's mode-dependent surfaces and window header; preserve the existing Moderno category colors for Attributes, Skills and Formula.
+- Use the OP2 Vigília light-mode petroleum-blue ribbon color (#4c6874) for Roll Requests card titles while preserving the dark-mode charcoal ribbon.
 - Keep the full Roll Requests chat-message envelope and inner card on the native OP2 dark Moderno palette even inside Foundry's `.theme-light` chat log; add the OP2 title band (red torn tag in Moderno, woven knot ribbon in Vigília). Vigília keeps its charcoal/silver palette and its own light chat palette when appropriate.
 - Restore the Roll Requests scene-control tool when its native registration is missing, while respecting the SRR Scene Control setting and avoiding duplicate controls.
 
