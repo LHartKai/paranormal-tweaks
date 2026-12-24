@@ -300,6 +300,8 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
     }
   }
 
+  let worldMode = "moderno";
+  let selectedPalette = "system";
   globalThis.game = {
     system: { id: "ordem-paranormal-2e" },
     settings: {
@@ -307,8 +309,8 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
       registerMenu: (moduleId, key, config) => menus.set(moduleId + "." + key, config),
       get: (_moduleId, key) => {
         if (key === PRESETS_SETTING_KEY) return {};
-        if (key === PALETTE_SETTING_KEY) return "system";
-        if (key === "modo") return "moderno";
+        if (key === PALETTE_SETTING_KEY) return selectedPalette;
+        if (key === "modo") return worldMode;
         return {};
       },
       settings: { get: () => null },
@@ -380,6 +382,25 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
     assert.equal(templateCalls.length, 1);
     assert.equal(templateCalls[0].path, "modules/paranormal-tweaks/templates/op2-palette-editor.hbs");
     assert.equal(templateCalls[0].context.baseMode, "moderno");
+    assert.equal(templateCalls[0].context.baseIsModerno, true);
+    assert.equal(templateCalls[0].context.baseIsVigilia, false);
+
+    // Automatic creation follows the world's current mode; explicit palette
+    // selections override that only as the preset's structural starting point.
+    worldMode = "vigilia";
+    const vigiliaWorldContext = launcher._preparePaletteEditorContext();
+    assert.equal(vigiliaWorldContext.baseMode, "vigilia");
+    assert.equal(vigiliaWorldContext.baseIsVigilia, true);
+    assert.equal(vigiliaWorldContext.baseIsModerno, false);
+
+    selectedPalette = "moderno";
+    const explicitModernContext = launcher._preparePaletteEditorContext();
+    assert.equal(explicitModernContext.baseMode, "moderno");
+
+    selectedPalette = "vigilia";
+    const explicitVigiliaContext = launcher._preparePaletteEditorContext();
+    assert.equal(explicitVigiliaContext.baseMode, "vigilia");
+
     assert.equal(listeners.has("click"), true);
     assert.equal(listeners.has("change"), true);
     assert.equal(listeners.has("input"), true);
@@ -396,6 +417,38 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
   }
 });
 
+
+test("keeps the Moderno/Vigília preset base selector visible and independent", async () => {
+  const template = await readFile(
+    new URL("../templates/op2-palette-editor.hbs", import.meta.url),
+    "utf8",
+  );
+  const nameRow = template.indexOf('data-palette-name');
+  const baseRow = template.indexOf('class="pt-op2-palette-editor__base-row"');
+  const loadPreset = template.indexOf('data-palette-load');
+  const viewport = template.indexOf('data-palette-scroll-viewport');
+  const darkPanel = template.indexOf('data-palette-panel="dark"');
+  const lightPanel = template.indexOf('data-palette-panel="light"');
+
+  assert.ok(nameRow >= 0 && baseRow > nameRow, "base selector should be a distinct row after the preset name");
+  assert.ok(loadPreset >= 0, "saved presets remain loadable");
+  assert.ok(template.includes('select data-palette-base'), "the preset base selector should be visible");
+  assert.match(template, /option value="moderno"[^>]*>Moderna<\\/option>/);
+  assert.match(template, /option value="vigilia"[^>]*>Vigília<\\/option>/);
+  assert.ok(viewport >= 0 && viewport < darkPanel && darkPanel < lightPanel, "both schemes should share one scroll viewport");
+  assert.match(template.slice(viewport, lightPanel), /data-palette-panel="dark"/);
+});
+
+test("uses one aligned scroll viewport for the color panels and hides the inactive panel", async () => {
+  const source = await readFile(
+    new URL("../scripts/tweaks/op2-color-palettes.mjs", import.meta.url),
+    "utf8",
+  );
+  assert.match(source, /__colors-viewport\\{[^}]*overflow-y:auto/);
+  assert.match(source, /__colors-viewport\\{[^}]*scrollbar-gutter:stable/);
+  assert.match(source, /__colors\\[hidden\\]\\{display:none!important\\}/);
+  assert.match(source, /const viewport = root\\.querySelector\\("\\[data-palette-scroll-viewport\\]"\\);[\\s\\S]*?viewport\\.scrollTop = 0/);
+});
 
 test("previews envelope, native card, Roll Requests rows, buttons and outcome states", async () => {
   const template = await readFile(
