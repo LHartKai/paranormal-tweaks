@@ -12,18 +12,48 @@ export const PALETTE_STYLE_ID = "paranormal-tweaks-op2-color-palette";
 export const PALETTE_EDITOR_STYLE_ID = "paranormal-tweaks-op2-palette-editor";
 
 export const PALETTE_COLOR_GROUPS = Object.freeze([
-  { id: "surfaces", label: "Sistema, janelas e superfícies", fields: [
-    { id: "paper", label: "Fundo de páginas e painéis" },
-    { id: "surface", label: "Superfícies principais" },
-    { id: "field", label: "Campos e superfícies elevadas" },
-    { id: "windowHeader", label: "Cabeçalho de janelas" },
+  { id: "surfaces", label: "Superfícies e interface", description: "Fundos, janelas, textos e divisórias.", fields: [
+    { id: "paper", label: "Fundo principal" },
+    { id: "surface", label: "Superfícies e painéis" },
+    { id: "field", label: "Campos e controles" },
+    { id: "windowHeader", label: "Cabeçalho das janelas" },
     { id: "text", label: "Texto principal" },
     { id: "muted", label: "Texto secundário" },
     { id: "border", label: "Linhas e bordas" },
     { id: "borderStrong", label: "Bordas de destaque" },
-    { id: "windowBorder", label: "Contorno de janelas" },
+    { id: "windowBorder", label: "Contorno das janelas" },
   ]},
-  { id: "chatEnvelope", label: "Chat — mensagens e cards", fields: [
+  { id: "sheet", label: "Fichas", description: "Aparência da ficha de personagem e dos blocos de atributos e recursos.", fields: [
+    { id: "sheetHeader", label: "Cabeçalho da ficha" },
+    { id: "sheetPanel", label: "Painéis da ficha" },
+    { id: "sheetField", label: "Campos da ficha" },
+    { id: "sheetText", label: "Texto da ficha" },
+    { id: "sheetMuted", label: "Texto auxiliar da ficha" },
+    { id: "sheetBorder", label: "Bordas da ficha" },
+    { id: "sheetPv", label: "Destaque de PV" },
+    { id: "sheetPd", label: "Destaque de PD" },
+  ]},
+  { id: "rollGroups", label: "Grupos de rolagem", description: "Cores usadas para distinguir os grupos nas janelas de rolagem.", fields: [
+    { id: "attribute", label: "Grupo de atributos" },
+    { id: "skill", label: "Grupo de perícias" },
+    { id: "formula", label: "Grupo de fórmulas e aptidões" },
+  ]},
+  { id: "attributes", label: "Atributos", description: "Os três atributos reais do Ordem Paranormal 2.", fields: [
+    { id: "physical", label: "Físico" },
+    { id: "mind", label: "Mente" },
+    { id: "emotion", label: "Emoção" },
+  ]},
+  { id: "semantic", label: "Estados, resultados e destaques", description: "Sucesso, crítico, falha, defesa e cores de ênfase.", fields: [
+    { id: "accent", label: "Destaque principal" },
+    { id: "accentLight", label: "Destaque claro" },
+    { id: "accentDark", label: "Destaque escuro" },
+    { id: "accentText", label: "Texto sobre o destaque" },
+    { id: "success", label: "Sucesso" },
+    { id: "critical", label: "Crítico" },
+    { id: "defense", label: "Veredito de defesa" },
+    { id: "danger", label: "Perigo e falha" },
+  ]},
+  { id: "chat", label: "Chat", description: "Mensagens, cards, títulos, resultados e botões do chat.", fields: [
     { id: "messageBackground", label: "Fundo externo da mensagem" },
     { id: "messageText", label: "Texto da mensagem" },
     { id: "messageMeta", label: "Autor, horário e metadados" },
@@ -31,8 +61,6 @@ export const PALETTE_COLOR_GROUPS = Object.freeze([
     { id: "cardBackground", label: "Fundo interno do card" },
     { id: "cardBorder", label: "Borda do card" },
     { id: "cardRail", label: "Faixa lateral do card" },
-  ]},
-  { id: "chatContent", label: "Chat — títulos, linhas e botões", fields: [
     { id: "ribbon", label: "Fundo de faixas e títulos" },
     { id: "ribbonText", label: "Texto de faixas e títulos" },
     { id: "rowBackground", label: "Fundo das linhas de resultado" },
@@ -44,30 +72,7 @@ export const PALETTE_COLOR_GROUPS = Object.freeze([
     { id: "buttonHoverBackground", label: "Fundo dos botões ao passar o mouse" },
     { id: "buttonHoverText", label: "Texto dos botões ao passar o mouse" },
   ]},
-  { id: "semantic", label: "Estados, resultados e destaques", fields: [
-    { id: "accent", label: "Destaque principal" },
-    { id: "accentLight", label: "Destaque claro" },
-    { id: "accentDark", label: "Destaque escuro" },
-    { id: "accentText", label: "Texto sobre o destaque" },
-    { id: "success", label: "Sucesso" },
-    { id: "critical", label: "Crítico" },
-    { id: "defense", label: "Veredito de defesa" },
-    { id: "danger", label: "Perigo e falha" },
-  ]},
-  { id: "rollGroups", label: "Grupos de rolagem", fields: [
-    { id: "attribute", label: "Grupo de atributos" },
-    { id: "skill", label: "Grupo de perícias" },
-    { id: "formula", label: "Grupo de aptidões e fórmulas" },
-  ]},
-  { id: "attributes", label: "Atributos", fields: [
-    { id: "strength", label: "Força" },
-    { id: "dexterity", label: "Agilidade" },
-    { id: "constitution", label: "Vigor" },
-    { id: "intelligence", label: "Intelecto" },
-    { id: "wisdom", label: "Presença" },
-    { id: "charisma", label: "Carisma" },
-  ]},
-  { id: "profiles", label: "Perfis de personagem", fields: [
+  { id: "profiles", label: "Perfis", description: "Identidade visual de Executor, Analista e Vigilante.", fields: [
     { id: "profileExecutor", label: "Executor" },
     { id: "profileExecutorLight", label: "Executor — cor clara" },
     { id: "profileExecutorDark", label: "Executor — cor escura" },
@@ -78,7 +83,7 @@ export const PALETTE_COLOR_GROUPS = Object.freeze([
     { id: "profileVigilanteLight", label: "Vigilante — cor clara" },
     { id: "profileVigilanteDark", label: "Vigilante — cor escura" },
   ]},
-  { id: "transmission", label: "Transmissão e OBS", fields: [
+  { id: "transmission", label: "Transmissão e OBS", description: "Cards de personagens, recursos e dados no overlay.", fields: [
     { id: "transmissionPv", label: "PV" },
     { id: "transmissionPd", label: "PD" },
     { id: "transmissionName", label: "Nome do personagem" },
@@ -97,6 +102,7 @@ export const PALETTE_COLOR_GROUPS = Object.freeze([
   ]},
 ]);
 const COLOR_FIELD_IDS = PALETTE_COLOR_GROUPS.flatMap((group) => group.fields.map((field) => field.id));
+const COLOR_FIELD_IDS = PALETTE_COLOR_GROUPS.flatMap((group) => group.fields.map((field) => field.id));
 
 // Reference colors used to seed custom presets. Built-in selections use the native OP2 theme CSS below.
 const EDITOR_REFERENCE_COLORS = {
@@ -105,18 +111,14 @@ const EDITOR_REFERENCE_COLORS = {
       paper:"#0d0908", surface:"#16100e", field:"#1e1614", windowHeader:"#1e1614",
       text:"#f2ede6", muted:"#8a7f79", border:"#f2ede6", accent:"#c8321e", accentText:"#ffffff",
       success:"#6f9a4e", danger:"#c8321e", ribbon:"#c8321e", ribbonText:"#ffffff",
-      attribute:"#e0472f", skill:"#6ba6ec", formula:"#86b943", strength:"#e0472f",
-      dexterity:"#6ba6ec", constitution:"#86b943", intelligence:"#6ba6ec",
-      wisdom:"#6ba6ec", charisma:"#86b943", profileExecutor:"#aa271d",
+      attribute:"#e0472f", skill:"#6ba6ec", formula:"#86b943", physical:"#e0472f", mind:"#6ba6ec", emotion:"#86b943", profileExecutor:"#aa271d",
       profileAnalyst:"#367dde", profileVigilante:"#4b7d20",
     },
     light: {
       paper:"#ece7df", surface:"#f4f0e9", field:"#fbf8f3", windowHeader:"#fbf8f3",
       text:"#1a1512", muted:"#6b615a", border:"#1a1512", accent:"#a8281a", accentText:"#ffffff",
       success:"#4f7a30", danger:"#a8281a", ribbon:"#a8281a", ribbonText:"#ffffff",
-      attribute:"#a8281a", skill:"#3c76b4", formula:"#5f8d35", strength:"#a8281a",
-      dexterity:"#3c76b4", constitution:"#5f8d35", intelligence:"#3c76b4",
-      wisdom:"#3c76b4", charisma:"#5f8d35", profileExecutor:"#a8281a",
+      attribute:"#a8281a", skill:"#3c76b4", formula:"#5f8d35", physical:"#a8281a", mind:"#3c76b4", emotion:"#5f8d35", profileExecutor:"#a8281a",
       profileAnalyst:"#3c76b4", profileVigilante:"#5f8d35",
     },
   },
@@ -125,18 +127,14 @@ const EDITOR_REFERENCE_COLORS = {
       paper:"#0e1315", surface:"#141b1d", field:"#1c2427", windowHeader:"#1c2427",
       text:"#eef0ec", muted:"#8b9594", border:"#d4d0c3", accent:"#a6a395", accentText:"#0e1315",
       success:"#6f9a4e", danger:"#c8321e", ribbon:"#5f5e57", ribbonText:"#ffffff",
-      attribute:"#d4d0c3", skill:"#a6a395", formula:"#a6a395", strength:"#d4d0c3",
-      dexterity:"#a6a395", constitution:"#a6a395", intelligence:"#a6a395",
-      wisdom:"#a6a395", charisma:"#a6a395", profileExecutor:"#a6a395",
+      attribute:"#d4d0c3", skill:"#a6a395", formula:"#a6a395", physical:"#d4d0c3", mind:"#a6a395", emotion:"#a6a395", profileExecutor:"#a6a395",
       profileAnalyst:"#a6a395", profileVigilante:"#a6a395",
     },
     light: {
       paper:"#dde4e8", surface:"#e7ecef", field:"#f2f5f7", windowHeader:"#f2f5f7",
       text:"#1b2328", muted:"#56636b", border:"#1b2328", accent:"#2f5866", accentText:"#ffffff",
       success:"#4f7a30", danger:"#c8321e", ribbon:"#4c6874", ribbonText:"#ffffff",
-      attribute:"#2f5866", skill:"#2f5866", formula:"#2f5866", strength:"#2f5866",
-      dexterity:"#2f5866", constitution:"#2f5866", intelligence:"#2f5866",
-      wisdom:"#2f5866", charisma:"#2f5866", profileExecutor:"#2f5866",
+      attribute:"#2f5866", skill:"#2f5866", formula:"#2f5866", physical:"#2f5866", mind:"#2f5866", emotion:"#2f5866", profileExecutor:"#2f5866",
       profileAnalyst:"#2f5866", profileVigilante:"#2f5866",
     },
   },
@@ -204,6 +202,14 @@ for (const mode of Object.keys(EDITOR_REFERENCE_COLORS)) {
     // Chat surfaces are independently editable. Seed them from the matching
     // system surfaces so old presets remain visually coherent when normalized.
     Object.assign(colors, {
+      sheetHeader: colors.windowHeader,
+      sheetPanel: colors.surface,
+      sheetField: colors.field,
+      sheetText: colors.text,
+      sheetMuted: colors.muted,
+      sheetBorder: colors.border,
+      sheetPv: colors.transmissionPv,
+      sheetPd: colors.transmissionPd,
       messageBackground: colors.surface,
       messageText: colors.text,
       messageMeta: colors.muted,
@@ -238,7 +244,17 @@ export function defaultPaletteColors(mode = "moderno") {
   return colors;
 }
 function normalizeColors(value, defaults) {
-  return Object.fromEntries(COLOR_FIELD_IDS.map((field) => [field, safeColor(value?.[field], defaults[field])]));
+  // Migrate colors from the former six-attribute editor into OP2's actual
+  // Físico / Mente / Emoção model without discarding older user presets.
+  const legacy = {
+    physical: value?.physical ?? value?.strength,
+    mind: value?.mind ?? value?.intelligence,
+    emotion: value?.emotion ?? value?.charisma ?? value?.wisdom,
+  };
+  return Object.fromEntries(COLOR_FIELD_IDS.map((field) => [
+    field,
+    safeColor(value?.[field] ?? legacy[field], defaults[field]),
+  ]));
 }
 function normalizePreset(id, value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
