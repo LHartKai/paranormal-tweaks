@@ -9,18 +9,21 @@
         {{/each}}
       </select>
     </label>
-    <label>
-      Paleta estrutural de referência
-      <select data-palette-base>
-        <option value="moderno" {{#if baseIsModerno}}selected{{/if}}>Moderna</option>
-        <option value="vigilia" {{#if baseIsVigilia}}selected{{/if}}>Vigília</option>
-      </select>
-    </label>
   </div>
   <div class="pt-op2-palette-editor__name-row">
     <label>
       Nome do preset
       <input type="text" maxlength="48" data-palette-name value="{{presetName}}" placeholder="Ex.: Minha paleta paranormal">
+    </label>
+  </div>
+  <div class="pt-op2-palette-editor__base-row">
+    <label>
+      Paleta estrutural de referência
+      <select data-palette-base aria-label="Paleta estrutural de referência do preset">
+        <option value="moderno" {{#if baseIsModerno}}selected{{/if}}>Moderna</option>
+        <option value="vigilia" {{#if baseIsVigilia}}selected{{/if}}>Vigília</option>
+      </select>
+      <small>Define as cores iniciais do preset. Você pode personalizar todas elas depois.</small>
     </label>
   </div>
   <div class="pt-op2-palette-editor__actions pt-op2-palette-editor__actions--top">
@@ -43,6 +46,7 @@
     <button type="button" class="is-active" data-palette-tab="dark" aria-selected="true">Tema escuro</button>
     <button type="button" data-palette-tab="light" aria-selected="false">Tema claro</button>
   </div>
+  <div class="pt-op2-palette-editor__colors-viewport" data-palette-scroll-viewport>
   <div class="pt-op2-palette-editor__colors" data-palette-panel="dark">
     {{#each darkGroups as |group|}}
       <section class="pt-op2-palette-editor__group">
@@ -72,6 +76,7 @@
         </div>
       </section>
     {{/each}}
+  </div>
   </div>
   <section class="pt-op2-palette-editor__preview" data-palette-preview aria-label="Prévia completa da paleta">
     <div class="pt-op2-palette-editor__preview-heading">
