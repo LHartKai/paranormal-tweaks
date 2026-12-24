@@ -573,52 +573,49 @@ body.pt-srr-op2-mode-vigilia .srr-card .srr-entry.is-rolled {
   font-size: 0.9rem;
 }
 
-/* All four OP2 outcomes share the RA/RB line. Exceptional outcomes are
-   compact icon-only squares; ordinary success/failure remain text labels. */
+/* Four compact, outlined verdict tags. Exceptional results add OP2's native
+   star/skull icon; every label and icon inherits the active result color. */
 .srr-card .pt-srr-op2-outcome {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-width: 1.7rem;
-  height: 1.7rem;
-  padding: 0 0.5rem;
-  border: 1px solid var(--srr-accent);
+  min-height: 1.55rem;
+  padding: 0.08rem 0.48rem;
+  border: 1px solid currentColor;
   border-radius: 2px;
-  background: var(--srr-accent);
-  color: var(--srr-on-accent);
+  background: transparent;
+  color: var(--srr-accent);
   font-family: var(--op2-fonte-display, inherit);
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.035em;
-  line-height: 1;
+  line-height: 1.15;
   text-align: center;
   text-transform: uppercase;
   white-space: nowrap;
+  gap: 0.32rem;
 }
 
-.srr-card .pt-srr-op2-outcome--critical,
-.srr-card .pt-srr-op2-outcome--disaster {
-  width: 1.7rem;
-  min-width: 1.7rem;
-  padding: 0;
-  font-size: 0.85rem;
+.srr-card .pt-srr-op2-outcome > i {
+  color: currentColor;
+  font-size: 0.9em;
 }
 
-/* Moderno follows the same official profile colors used by each entry's Roll button. */
+/* Moderno follows the character profile accent used by its Roll button/row. */
 body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .pt-srr-op2-outcome {
   border-color: var(--pt-srr-profile-line);
-  background: var(--pt-srr-profile-fill);
-  color: #fff;
+  background: transparent;
+  color: var(--pt-srr-profile-line);
 }
 
-/* Vigília reuses the Roll button's own accent variables. In its light palette
-   this is the system's petroleum blue; in the dark palette it follows OP2's token. */
+/* Vigília uses the exact accent exposed to the Roll button: petroleum blue
+   in the light palette and the system's neutral accent in the dark palette. */
 body.pt-srr-op2-mode-vigilia .srr-card .pt-srr-op2-outcome {
   border-color: var(--srr-accent);
-  background: var(--srr-accent);
-  color: var(--srr-on-accent);
+  background: transparent;
+  color: var(--srr-accent);
 }
 
 /* Keep both the request window AND chat cards coherent with OP2's light mode.
@@ -876,6 +873,34 @@ function localizeOp2(gameRef, key, fallback) {
  * The source of truth is the persisted request.results object in ChatMessage
  * flags, so a new render (including an F5 reload) reconstructs the same UI.
  */
+function isGameMaster(gameRef) {
+  const user = gameRef?.user;
+  const gmRole = globalThis.CONST?.USER_ROLES?.GAMEMASTER ?? 4;
+  return user?.isGM === true || (Number.isFinite(Number(user?.role)) && Number(user.role) >= gmRole);
+}
+
+function outcomeForSephralsResult(result) {
+  const degree = String(result?.degree ?? result?.outcome ?? "")
+    .replace(/[\s_-]/g, "")
+    .toLowerCase();
+
+  if (result?.critical === true || result?.critico === true
+    || degree === "criticalsuccess" || degree === "critico") return "critical";
+  if (result?.disaster === true || result?.falhaCritica === true
+    || degree === "criticalfailure" || degree === "falhacritica") return "disaster";
+  if (result?.success === true || degree === "success" || degree === "sucesso") return "success";
+  if (result?.success === false || degree === "failure" || degree === "falha") return "failure";
+  return null;
+}
+
+/**
+ * Add OP2's RA/RB readings and outcome markers to the shared result line.
+ * The existing SRR total visibility remains the gate: blind/silent or
+ * unauthorized viewers never receive derived readings or outcome details.
+ *
+ * The source of truth is the persisted request.results object in ChatMessage
+ * flags, so a new render (including an F5 reload) reconstructs the same UI.
+ */
 export function decorateSephralsRollRequestsResultDetails(message, html, {
   gameRef = globalThis.game,
   documentRef = globalThis.document,
@@ -889,7 +914,7 @@ export function decorateSephralsRollRequestsResultDetails(message, html, {
   const request = message?.flags?.[ROLL_REQUESTS_ID]?.request;
   if (!Array.isArray(request?.entries)) return 0;
   const results = request.results ?? {};
-  const isGM = gameRef?.user?.isGM === true;
+  const isGM = isGameMaster(gameRef);
   const entries = new Map(request.entries.map(entry => [entry.id, entry]));
   let decorated = 0;
 
@@ -907,21 +932,10 @@ export function decorateSephralsRollRequestsResultDetails(message, html, {
     removeAll(row, ".pt-srr-op2-result-details");
     removeAll(cell, ".pt-srr-op2-outcome");
 
-    let outcome = null;
-    if (result.critical === true || result.critico === true
-      || result.degree === "criticalSuccess") {
-      outcome = "critical";
-    } else if (result.disaster === true || result.falhaCritica === true
-      || result.degree === "criticalFailure") {
-      outcome = "disaster";
-    } else if (result.degree === "success" || result.success === true) {
-      outcome = "success";
-    } else if (result.degree === "failure" || result.success === false) {
-      outcome = "failure";
-    }
+    const outcome = outcomeForSephralsResult(result);
 
-    // Ordinary success/failure stays hidden from players when the GM controls
-    // the DT. The GM still gets the full outcome marker in the same situation.
+    // Master Controlled DT hides ordinary verdicts only from non-GM viewers.
+    // A GM keeps the stored success/failure even while the threshold is hidden.
     const hideOrdinaryOutcome = !isGM
       && result.hideOutcomeFromPlayers === true
       && outcome !== "critical"
@@ -964,16 +978,18 @@ export function decorateSephralsRollRequestsResultDetails(message, html, {
           badge.dataset.outcome = outcome;
 
           if (outcome === "critical" || outcome === "disaster") {
-            const icon = documentRef.createElement("i");
-            // Reuse the exact Font Awesome icons used by native OP2 chat cards.
-            icon.className = outcome === "critical" ? "fa-solid fa-star" : "fa-solid fa-skull";
-            icon.setAttribute?.("aria-hidden", "true");
-            badge.setAttribute?.("aria-label", localizeOp2(
+            const isCritical = outcome === "critical";
+            const label = localizeOp2(
               gameRef,
-              outcome === "critical" ? "OP2.Critico" : "OP2.FalhaCriticaTitulo",
-              outcome === "critical" ? "Crítico" : "Desastre",
-            ));
-            badge.append(icon);
+              isCritical ? "OP2.Critico" : "OP2.FalhaCriticaTitulo",
+              isCritical ? "Crítico" : "Falha Crítica",
+            );
+            const icon = documentRef.createElement("i");
+            // Reuse the exact star/skull icons already used by native OP2 chat cards.
+            icon.className = isCritical ? "fa-solid fa-star" : "fa-solid fa-skull";
+            icon.setAttribute?.("aria-hidden", "true");
+            badge.setAttribute?.("aria-label", label);
+            badge.append(icon, documentRef.createTextNode(" " + label));
           } else {
             badge.textContent = localizeOp2(
               gameRef,
