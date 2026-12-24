@@ -971,6 +971,7 @@ function createPaletteEditorApplication() {
           title: "Personalizar paleta de cores do sistema",
           icon: "fa-solid fa-palette",
           resizable: true,
+          contentClasses: ["pt-op2-palette-editor-window"],
         },
         position: { width: dialogWidth, height: dialogHeight },
         content,
@@ -1005,7 +1006,9 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
   const style = documentRef.createElement("style");
   style.id = PALETTE_EDITOR_STYLE_ID;
   style.textContent = [
-    ".pt-op2-palette-editor{display:flex;flex-direction:column;gap:.65rem;min-height:0;height:100%;max-height:min(100%,calc(88vh - 4.25rem));overflow:hidden;box-sizing:border-box}",
+    ".pt-op2-palette-editor-window{display:flex!important;flex-direction:column!important;min-height:0!important;height:100%!important;overflow:hidden!important}",
+    ".pt-op2-palette-editor-window .window-content{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;overflow:hidden}",
+    ".pt-op2-palette-editor{display:flex;flex:1 1 auto;flex-direction:column;gap:.65rem;min-height:0;height:100%;max-height:100%;overflow:hidden;box-sizing:border-box}",
     ".pt-op2-palette-editor__toolbar,.pt-op2-palette-editor__name-row,.pt-op2-palette-editor__base-row{display:flex;align-items:end;flex-wrap:wrap;gap:.65rem;min-width:0}",
     ".pt-op2-palette-editor__toolbar label,.pt-op2-palette-editor__name-row label,.pt-op2-palette-editor__base-row label{display:flex;flex:1 1 220px;flex-direction:column;gap:.25rem;font-weight:600;min-width:0}",
     ".pt-op2-palette-editor__base-row{padding:.45rem .6rem;border:1px solid var(--color-border-light-primary);border-radius:5px;background:var(--color-cool-5,rgba(0,0,0,.12))}",
@@ -1015,7 +1018,7 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
     ".pt-op2-palette-editor__tabs{display:flex;gap:.35rem;border-bottom:1px solid var(--color-border-light-primary)}",
     ".pt-op2-palette-editor__tabs button{border:0;border-bottom:2px solid transparent;border-radius:4px 4px 0 0;padding:.55rem .8rem;background:transparent;color:var(--color-text-primary)}",
     ".pt-op2-palette-editor__tabs button.is-active{border-bottom-color:var(--color-warm-2,var(--color-border-highlight));font-weight:700}",
-    ".pt-op2-palette-editor__colors-viewport{position:relative;display:block;flex:0 1 auto;min-height:140px;max-height:min(36vh,340px);width:100%;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;padding:.15rem .5rem .55rem 0;box-sizing:border-box}",
+    ".pt-op2-palette-editor__colors-viewport{position:relative;display:block;flex:1 1 0;min-height:160px;max-height:none;height:auto;width:100%;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;padding:.15rem .65rem .55rem .15rem;margin:0 .1rem 0 0;box-sizing:border-box}",
     ".pt-op2-palette-editor__colors{display:flex;flex-direction:column;gap:.7rem;width:100%;min-width:0;overflow:visible;box-sizing:border-box}",
     ".pt-op2-palette-editor__colors[hidden]{display:none!important}",
     ".pt-op2-palette-editor__colors-viewport{scrollbar-width:thin;scrollbar-color:var(--color-border-highlight,var(--color-border-light-primary)) transparent}",
