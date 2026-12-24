@@ -835,7 +835,7 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
   const style = documentRef.createElement("style");
   style.id = PALETTE_EDITOR_STYLE_ID;
   style.textContent = [
-    ".pt-op2-palette-editor{display:flex;flex-direction:column;gap:.65rem;min-height:0;max-height:100%;overflow:hidden}",
+    ".pt-op2-palette-editor{display:flex;flex-direction:column;gap:.65rem;min-height:0;max-height:min(100%,calc(88vh - 4.25rem));overflow:hidden}",
     ".pt-op2-palette-editor__toolbar,.pt-op2-palette-editor__name-row{display:flex;align-items:end;flex-wrap:wrap;gap:.65rem}",
     ".pt-op2-palette-editor__toolbar label,.pt-op2-palette-editor__name-row label{display:flex;flex:1 1 220px;flex-direction:column;gap:.25rem;font-weight:600}",
     ".pt-op2-palette-editor input[type=text],.pt-op2-palette-editor select{width:100%;min-width:0}",
