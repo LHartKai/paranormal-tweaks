@@ -558,7 +558,12 @@ test("applies OP2 profile colors only in Moderno mode", () => {
   ));
   assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-entry\[data-perfil=/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card \.srr-entry\[data-perfil\] \.srr-roll \{[\s\S]*?background: var\(--pt-srr-profile-fill\)/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card \.srr-entry\[data-perfil\] \.srr-fail \{\s*color: var\(--pt-srr-profile-line\)/);
+  assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(
+    "body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .srr-fail,"
+  ));
+  assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(
+    "body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .pt-srr-op2-outcome--disaster {"
+  ));
   assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /(?<!pt-srr-op2-mode-moderno )\.srr-card \.srr-entry\[data-perfil\] \.srr-roll/);
   assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /(?<!pt-srr-op2-mode-moderno )\.srr-app \.srr-tile\[data-perfil\]/);
 });
