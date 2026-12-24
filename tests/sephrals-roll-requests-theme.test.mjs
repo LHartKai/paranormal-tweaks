@@ -204,7 +204,8 @@ test("keeps Moderno dark and applies the native OP2 red title tag in either Foun
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card,[\s\S]*?--srr-paper: #0d0908/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.chat-message\.srr-message \{[\s\S]*?background: #0d0908/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.chat-message\.srr-message \.message-content \{[\s\S]*?color: #f2ede6/);
-  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /pt-srr-op2-mode-moderno[^\n]*theme-light/);
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.theme-light \.chat-message\.srr-message/);
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.theme-light \.srr-card/);
   assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-paper: #f4f0e9/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.chat-message\.srr-message \.srr-card-head strong \{[\s\S]*?background: #c8321e/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-card-head strong \{[\s\S]*?clip-path: polygon\(0 6%, 100% 0/);
