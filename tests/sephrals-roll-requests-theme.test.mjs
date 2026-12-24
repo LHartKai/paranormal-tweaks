@@ -330,7 +330,7 @@ test("adds RA/RB while suppressing ordinary success/failure for players under Ma
     gameRef: {user: {isGM: false}},
     documentRef: dom.documentRef,
   }), 1);
-  assert.equal(dom.row.children.filter(child => child.className === "pt-srr-op2-result-details").length, 1);
+  assert.equal(dom.row.children.filter(child => !child.removed && child.className === "pt-srr-op2-result-details").length, 1);
 });
 
 test("shows critical and disaster labels even when ordinary verdict visibility is disabled", () => {
