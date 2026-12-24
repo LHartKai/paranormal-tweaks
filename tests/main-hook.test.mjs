@@ -78,7 +78,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
   try {
     await import(`../scripts/main.js?hook-test=${Date.now()}`);
     for (const callback of onceHooks.get("init") ?? []) callback();
-    for (const callback of onceHooks.get("ready") ?? []) callback();
+    for (const callback of onceHooks.get("ready") ?? []) await callback();
 
     assert.equal(registeredSettings.has("paranormal-tweaks.masterControlledDt"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.enableTokenActionHud"), true);
@@ -86,6 +86,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(registeredSettings.has("paranormal-tweaks.readinessVisualClarity"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.resourceValueAdjustment"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.glimpsePoiDescription"), true);
+    assert.equal(registeredSettings.has("paranormal-tweaks.sephralsRollRequests"), true);
     assert.equal(mockRollClass.prototype[Symbol.for("paranormal-tweaks.readiness-visual-clarity")], true);
     assert.equal(mockRollClass[Symbol.for("paranormal-tweaks.op2-attribute-roll-card-label")], true);
     assert.equal(registeredSettings.has("paranormal-tweaks.conditionStatusSync"), false);
