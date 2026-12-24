@@ -807,6 +807,35 @@ function paletteEditorMethods(Base) {
       root.dataset.ptPaletteEditorWired = "true";
 
       root.addEventListener("click", async (event) => {
+        const copyButton = event.target?.closest?.("[data-copy-color]");
+        if (copyButton && root.contains(copyButton)) {
+          event.preventDefault();
+          const key = copyButton.dataset.copyColor;
+          const scheme = copyButton.dataset.colorScheme === "light" ? "light" : "dark";
+          const hexInput = root.querySelector('[data-color-hex="' + key + '"][data-color-scheme="' + scheme + '"]');
+          const value = hexInput?.value?.trim();
+          if (!/^#[0-9a-f]{6}$/i.test(value ?? "")) {
+            notify("warn", "Insira um código HEX válido antes de copiar.");
+            return;
+          }
+          try {
+            if (globalThis.navigator?.clipboard?.writeText) {
+              await globalThis.navigator.clipboard.writeText(value.toUpperCase());
+            } else if (hexInput && globalThis.document?.execCommand) {
+              hexInput.focus();
+              hexInput.select();
+              if (!globalThis.document.execCommand("copy")) throw new Error("Clipboard copy command failed.");
+            } else {
+              throw new Error("Clipboard API is unavailable.");
+            }
+            notify("info", "Código HEX copiado: " + value.toUpperCase());
+          } catch (error) {
+            console.warn("[paranormal-tweaks] Could not copy palette color.", error);
+            notify("error", "Não foi possível copiar o código HEX.");
+          }
+          return;
+        }
+
         const tab = event.target?.closest?.("[data-palette-group-tab]");
         if (tab && root.contains(tab)) {
           event.preventDefault();
@@ -855,8 +884,45 @@ function paletteEditorMethods(Base) {
       });
 
       root.addEventListener("input", (event) => {
-        if (event.target?.matches?.("[data-color-key]")) this._updatePreview(root);
+        const target = event.target;
+        if (target?.matches?.("[data-color-key]")) {
+          const key = target.dataset.colorKey;
+          const scheme = target.dataset.colorScheme === "light" ? "light" : "dark";
+          const hexInput = root.querySelector('[data-color-hex="' + key + '"][data-color-scheme="' + scheme + '"]');
+          if (hexInput) hexInput.value = target.value.toUpperCase();
+          this._updatePreview(root);
+          return;
+        }
+
+        if (target?.matches?.("[data-color-hex]")) {
+          const key = target.dataset.colorHex;
+          const scheme = target.dataset.colorScheme === "light" ? "light" : "dark";
+          const colorInput = root.querySelector('[data-color-key="' + key + '"][data-color-scheme="' + scheme + '"]');
+          if (/^#[0-9a-f]{6}$/i.test(target.value.trim()) && colorInput) {
+            target.value = target.value.trim().toUpperCase();
+            colorInput.value = target.value;
+            this._updatePreview(root);
+          }
+        }
       });
+
+      root.addEventListener("change", (event) => {
+        const target = event.target;
+        if (target?.matches?.("[data-color-hex]")) {
+          const key = target.dataset.colorHex;
+          const scheme = target.dataset.colorScheme === "light" ? "light" : "dark";
+          const colorInput = root.querySelector('[data-color-key="' + key + '"][data-color-scheme="' + scheme + '"]');
+          const value = target.value.trim();
+          if (!/^#[0-9a-f]{6}$/i.test(value)) {
+            target.value = colorInput?.value?.toUpperCase() ?? "#000000";
+          } else {
+            target.value = value.toUpperCase();
+            if (colorInput) colorInput.value = target.value;
+          }
+          this._updatePreview(root);
+        }
+      });
+
       this._syncEditorView(root);
     }
 
@@ -888,6 +954,8 @@ function paletteEditorMethods(Base) {
         for (const field of COLOR_FIELD_IDS) {
           const input = root.querySelector('[data-color-key="' + field + '"][data-color-scheme="' + scheme + '"]');
           if (input) input.value = preset.colors[scheme][field];
+          const hexInput = root.querySelector('[data-color-hex="' + field + '"][data-color-scheme="' + scheme + '"]');
+          if (hexInput) hexInput.value = preset.colors[scheme][field].toUpperCase();
         }
       }
       this._syncEditorView(root);
@@ -1211,10 +1279,16 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
     ".pt-op2-palette-editor__group-intro h3{margin:0;font-size:1rem;font-weight:800;}",
     ".pt-op2-palette-editor__group-intro p{margin:0;color:var(--color-text-secondary);font-size:.75rem;text-align:right;}",
     ".pt-op2-palette-editor__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:.5rem .65rem;}",
-    ".pt-op2-palette-editor__color{display:flex;align-items:center;justify-content:space-between;gap:.8rem;min-width:0;min-height:2.65rem;padding:.42rem .6rem;border:1px solid var(--color-border-light-primary);border-radius:6px;background:var(--color-cool-5,rgba(0,0,0,.07));}",
+    ".pt-op2-palette-editor__color{display:flex;align-items:center;justify-content:space-between;gap:.65rem;min-width:0;min-height:3.05rem;padding:.42rem .6rem;border:1px solid var(--color-border-light-primary);border-radius:6px;background:var(--color-cool-5,rgba(0,0,0,.07));}",
     ".pt-op2-palette-editor__color:hover{border-color:var(--color-border-highlight);background:var(--color-cool-4,rgba(0,0,0,.12));}",
-    ".pt-op2-palette-editor__color span{min-width:0;overflow:hidden;color:var(--color-text-primary);font-size:.8rem;font-weight:600;text-overflow:ellipsis;white-space:nowrap;}",
-    ".pt-op2-palette-editor__color input[type=color]{flex:0 0 46px;width:46px;height:30px;margin:0;padding:2px;border:1px solid var(--color-border-light-primary);border-radius:4px;background:transparent;cursor:pointer;}",
+    ".pt-op2-palette-editor__color-label{flex:1 1 auto;min-width:0;overflow:hidden;color:var(--color-text-primary);font-size:.8rem;font-weight:650;text-overflow:ellipsis;white-space:nowrap;}",
+    ".pt-op2-palette-editor__picker{display:flex;flex:0 0 auto;align-items:center;gap:.3rem;min-width:0;}",
+    ".pt-op2-palette-editor__picker input[type=color]{flex:0 0 48px;width:48px;height:32px;margin:0;padding:2px;border:1px solid var(--color-border-highlight,var(--color-border-light-primary));border-radius:5px;background:var(--color-cool-5,rgba(0,0,0,.15));cursor:pointer;}",
+    ".pt-op2-palette-editor__picker input[type=text]{width:88px;min-width:0;height:2rem;margin:0;padding:.25rem .35rem;border:1px solid var(--color-border-light-primary);border-radius:4px;background:var(--color-input-bg,var(--color-cool-5,rgba(0,0,0,.12)));color:var(--color-text-primary);font-family:var(--font-monospace,monospace);font-size:.72rem;text-align:center;text-transform:uppercase;}",
+    ".pt-op2-palette-editor__picker input[type=text]:focus{border-color:var(--color-border-highlight);box-shadow:0 0 0 1px var(--color-border-highlight);outline:none;}",
+    ".pt-op2-palette-editor__picker button{display:grid;flex:0 0 1.9rem;width:1.9rem;height:1.9rem;place-items:center;margin:0;padding:0;border:1px solid var(--color-border-light-primary);border-radius:4px;background:transparent;color:var(--color-text-secondary);}",
+    ".pt-op2-palette-editor__picker button:hover{border-color:var(--color-border-highlight);background:var(--color-cool-4,rgba(0,0,0,.12));color:var(--color-text-primary);}",
+    ".pt-op2-palette-editor__picker button:focus-visible{outline:2px solid var(--color-border-highlight);outline-offset:1px;}",
     ".pt-op2-palette-editor__preview{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.45rem;min-width:0;min-height:0;max-height:230px;overflow:hidden;padding:.55rem .65rem;border:1px solid var(--color-border-light-primary);border-radius:7px;background:var(--color-cool-5,rgba(0,0,0,.1));}",
     ".pt-op2-palette-editor__preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:.6rem;min-width:0;}",
     ".pt-op2-palette-editor__preview-toolbar>div{display:flex;min-width:0;flex-direction:column;gap:.12rem;}",
@@ -1295,7 +1369,7 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
     ".pt-op2-palette-editor__preview-transmission-dice span{padding:.18rem .4rem;border:1px solid var(--pt-preview-sheet-border);background:var(--pt-preview-sheet-field);color:var(--pt-preview-sheet-text);}",
     "@media(max-width:900px){.pt-op2-palette-editor__header-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.pt-op2-palette-editor__name-field{grid-column:1/-1;}.pt-op2-palette-editor__preview-chat-grid{grid-template-columns:1fr;}}",
     "@media(max-width:620px){.pt-op2-palette-editor__header-grid{grid-template-columns:minmax(0,1fr);}.pt-op2-palette-editor__name-field{grid-column:auto;}.pt-op2-palette-editor__actions{align-items:stretch;flex-direction:column;}.pt-op2-palette-editor__actions-right{justify-content:stretch;}.pt-op2-palette-editor__actions-right button{flex:1 1 auto;}.pt-op2-palette-editor__group-intro{align-items:flex-start;flex-direction:column;}.pt-op2-palette-editor__group-intro p{text-align:left;}}",
-    "@media(max-height:760px){.pt-op2-palette-editor-window>.pt-op2-palette-editor{grid-template-rows:auto minmax(120px,1fr) minmax(120px,auto)!important;}.pt-op2-palette-editor__preview{max-height:175px;}.pt-op2-palette-editor__color{min-height:2.35rem;padding:.3rem .5rem;}}",
+    "@media(max-height:760px){.pt-op2-palette-editor-window>.pt-op2-palette-editor{grid-template-rows:auto minmax(120px,1fr) minmax(120px,auto)!important;}.pt-op2-palette-editor__preview{max-height:175px;}.pt-op2-palette-editor__color{min-height:2.7rem;padding:.3rem .5rem;}.pt-op2-palette-editor__picker input[type=text]{width:76px;}}",
   ].join("\n");
 
   documentRef.head.append(style);
