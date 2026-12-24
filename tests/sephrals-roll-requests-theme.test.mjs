@@ -8,6 +8,7 @@ import {
   decorateSephralsRollRequestsResultDetails,
   decorateSephralsRollRequestsWindow,
   scheduleSephralsRollRequestsResultRefresh,
+  observeSephralsRollRequestsCardRedraws,
   registerSephralsRollRequestsTheme,
   resolveOp2Mode,
   resolveProfileDocument,
@@ -151,6 +152,7 @@ test("registers the setting hook and updates the theme immediately when toggled"
     assert.equal(typeof listeners.get("sephrals-roll-requests.result"), "function");
     assert.equal(typeof listeners.get("renderApplicationV2"), "function");
     assert.equal(typeof listeners.get("renderApplication"), "function");
+    assert.equal(typeof listeners.get("renderChatMessageHTML"), "function");
 
     const onChange = listeners.get("paranormalTweaksFeatureSettingChanged");
     onChange("anotherFeature", false);
@@ -167,6 +169,61 @@ test("registers the setting hook and updates the theme immediately when toggled"
     if (previousGame === undefined) delete globalThis.game;
     else globalThis.game = previousGame;
   }
+});
+
+test("reapplies OP2 styling when Sephral directly redraws an existing chat card", () => {
+  let callback;
+  let observedRoot;
+  let observedOptions;
+  const frames = [];
+  const message = {
+    id: "persisted-card-1",
+    flags: {"sephrals-roll-requests": {request: {entries: [], results: {}}}},
+  };
+  const classes = new Set(["chat-message", "srr-message"]);
+  const messageElement = {
+    dataset: {messageId: message.id},
+    classList: {contains: name => classes.has(name)},
+  };
+  const content = {
+    parentElement: {
+      closest: selector => selector === ".chat-message" ? messageElement : null,
+    },
+    closest: selector => selector === ".chat-message" ? messageElement : null,
+  };
+  const insertedCard = {
+    nodeType: 1,
+    matches: selector => selector === ".srr-card",
+    querySelector: () => null,
+  };
+  const documentRef = {
+    body: {},
+    defaultView: {
+      requestAnimationFrame: fn => frames.push(fn),
+      MutationObserver: class {
+        constructor(fn) { callback = fn; }
+        observe(root, options) { observedRoot = root; observedOptions = options; }
+        disconnect() {}
+      },
+    },
+    querySelectorAll: selector => selector === ".chat-message.srr-message" ? [messageElement] : [],
+  };
+  const gameRef = {messages: {get: id => id === message.id ? message : null}};
+  const observer = observeSephralsRollRequestsCardRedraws({gameRef, documentRef});
+
+  assert.ok(observer);
+  assert.equal(observedRoot, documentRef.body);
+  assert.deepEqual(observedOptions, {childList: true, subtree: true});
+
+  // Sephral's redraw replaces message-content.innerHTML directly; no Foundry
+  // render hook fires. The added .srr-card must nevertheless trigger a refresh.
+  callback([{target: content, addedNodes: [insertedCard]}]);
+  assert.equal(frames.length, 1);
+  frames.shift()();
+  assert.equal(frames.length, 1);
+  frames.shift()();
+  // Decoration is invoked after the second animation frame; with an empty
+  // request this still validates that the persisted message was found.
 });
 
 test("reapplies result details after Sephral's Roll Requests updates a card", () => {

@@ -1052,6 +1052,66 @@ export function scheduleSephralsRollRequestsResultRefresh(messageOrSummary, {
   return true;
 }
 
+
+/**
+ * Sephral redraws existing request cards directly from its ready-time redraw()
+ * routine instead of emitting renderChatMessageHTML again. That replaces the
+ * card markup after our normal render hook has already decorated it.
+ *
+ * Watch only for a newly inserted .srr-card, then reapply the OP2 presentation
+ * from the persisted ChatMessage flags. Our own derived result row is not an
+ * .srr-card, so this observer does not react to its own DOM updates.
+ */
+let sephralsCardRedrawObserver = null;
+
+export function observeSephralsRollRequestsCardRedraws({
+  gameRef = globalThis.game,
+  documentRef = globalThis.document,
+  MutationObserverClass = documentRef?.defaultView?.MutationObserver ?? globalThis.MutationObserver,
+  requestFrame = documentRef?.defaultView?.requestAnimationFrame?.bind(documentRef.defaultView)
+    ?? globalThis.requestAnimationFrame,
+  enqueue = globalThis.queueMicrotask,
+} = {}) {
+  const root = documentRef?.body ?? documentRef?.documentElement;
+  if (!root || typeof MutationObserverClass !== "function") return null;
+
+  sephralsCardRedrawObserver?.disconnect?.();
+
+  const observer = new MutationObserverClass((mutations) => {
+    const messageElements = new Set();
+
+    for (const mutation of mutations ?? []) {
+      const insertedCard = [...(mutation.addedNodes ?? [])].some((node) => {
+        if (node?.nodeType !== 1) return false;
+        return node.matches?.(".srr-card") === true
+          || Boolean(node.querySelector?.(".srr-card"));
+      });
+      if (!insertedCard) continue;
+
+      const messageElement = mutation.target?.closest?.(".chat-message")
+        ?? mutation.target?.parentElement?.closest?.(".chat-message");
+      if (messageElement?.classList?.contains?.("srr-message")) {
+        messageElements.add(messageElement);
+      }
+    }
+
+    for (const messageElement of messageElements) {
+      const messageId = messageElement.dataset?.messageId;
+      if (!messageId) continue;
+      scheduleSephralsRollRequestsResultRefresh(messageId, {
+        gameRef,
+        documentRef,
+        requestFrame,
+        enqueue,
+      });
+    }
+  });
+
+  observer.observe(root, {childList: true, subtree: true});
+  sephralsCardRedrawObserver = observer;
+  return observer;
+}
+
 export function registerSephralsRollRequestsTheme({
   gameRef = globalThis.game,
   documentRef = globalThis.document,
@@ -1096,6 +1156,10 @@ export function registerSephralsRollRequestsTheme({
   for (const appElement of documentRef?.querySelectorAll?.(".srr-app") ?? []) {
     decorateSephralsRollRequestsWindow(null, appElement);
   }
+
+  // The SRR module's ready-time redraw() calls renderCard() directly, bypassing
+  // Foundry's renderChatMessageHTML hook. Observe that replacement path too.
+  observeSephralsRollRequestsCardRedraws({gameRef, documentRef});
   return true;
 }
 
