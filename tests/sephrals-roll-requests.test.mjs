@@ -98,7 +98,7 @@ test("uses OP2's native roll API, passing visible DT and preserving quick-roll b
   const adapter = createSephralsRollRequestsAdapter({
     generic: { async roll() {}, evaluate() {} },
     getConfig: () => config,
-    getRollTest: async (...args) => {
+    getRollTest: () => async (...args) => {
       call = args;
       return roll;
     },
@@ -134,7 +134,7 @@ test("hides the native OP2 verdict for secret DCs and opposed contests", async (
   const adapter = createSephralsRollRequestsAdapter({
     generic: { async roll() {}, evaluate() {} },
     getConfig: () => config,
-    getRollTest: async (_actor, options) => {
+    getRollTest: () => async (_actor, options) => {
       calls.push(options);
       return {};
     },
