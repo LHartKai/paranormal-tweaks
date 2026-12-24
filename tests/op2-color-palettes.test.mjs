@@ -377,8 +377,9 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
     assert.deepEqual(dialog.renderArguments, { force: true });
     assert.equal(dialog.options.window.title, "Personalizar paleta de cores do sistema");
     assert.ok(dialog.options.classes.includes("pt-op2-palette-editor-dialog"));
-    assert.equal(dialog.options.position.width, 829);
-    assert.equal(dialog.options.position.height, 691);
+    assert.equal(dialog.options.position.width, 777);
+    assert.equal(dialog.options.position.height, 675);
+    assert.equal(dialog.options.modal, true);
     assert.deepEqual(dialog.options.buttons, [{
       action: "close",
       label: "Fechar",
@@ -452,12 +453,15 @@ test("keeps the editor, color viewport, preview and DialogV2 footer in separate 
     "utf8",
   );
   assert.ok(source.includes('classes: ["pt-op2-palette-editor-dialog"]'));
-  assert.ok(source.includes(".pt-op2-palette-editor-dialog{display:flex!important;flex-direction:column!important"));
+  assert.ok(source.includes('contentClasses: ["pt-op2-palette-editor-window"]'));
+  assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window{display:flex!important"));
   assert.ok(source.includes(".pt-op2-palette-editor-dialog .dialog-buttons{display:flex!important;flex:0 0 auto!important"));
-  assert.ok(source.includes(".pt-op2-palette-editor-window .pt-op2-palette-editor{display:grid!important;grid-template-rows:auto minmax(0,1fr) auto"));
-  assert.ok(source.includes(".pt-op2-palette-editor__workspace{display:grid!important;grid-template-rows:auto auto minmax(0,1fr)"));
-  assert.ok(source.includes(".pt-op2-palette-editor__colors-viewport{display:block!important;flex:initial!important;min-height:0!important"));
-  assert.ok(source.includes(".pt-op2-palette-editor__preview{display:flex!important;flex:initial!important"));
+  assert.ok(source.includes(".pt-op2-palette-editor-window>.pt-op2-palette-editor{display:grid!important;grid-template-rows:auto minmax(0,1fr) minmax(150px,auto)!important"));
+  assert.ok(source.includes(".pt-op2-palette-editor__workspace{display:grid;grid-template-rows:auto auto minmax(0,1fr)"));
+  assert.ok(source.includes(".pt-op2-palette-editor__colors-viewport{display:block;min-width:0;min-height:0"));
+  assert.ok(source.includes(".pt-op2-palette-editor__preview{display:grid;grid-template-rows:auto minmax(0,1fr)"));
+  assert.doesNotMatch(source, /\.pt-op2-palette-editor-dialog\{[^}]*width:100%!important/);
+  assert.doesNotMatch(source, /\.pt-op2-palette-editor-window \.window-content/);
   assert.ok(template.indexOf("data-palette-scroll-viewport") < template.indexOf("data-palette-preview"));
   assert.match(source, /label: "Fechar"/);
 });
