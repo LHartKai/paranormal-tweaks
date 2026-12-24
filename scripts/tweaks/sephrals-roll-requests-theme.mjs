@@ -15,6 +15,7 @@ import {
   PALETTE_CHANGED_HOOK,
   getPaletteSelection,
   resolvePaletteSelection,
+  resolveOp2SystemMode,
 } from "./op2-color-palettes.mjs";
 
 export const SYSTEM_ID = "ordem-paranormal-2e";
@@ -799,15 +800,11 @@ export function decorateSephralsRollRequestsButtons(card) {
 }
 
 export function resolveOp2Mode(gameRef = globalThis.game, documentRef = globalThis.document) {
-  // The OP2 system itself marks Vigília on <body> and reloads when the mode
-  // changes. Prefer that authoritative marker over a possibly stale setting read.
-  if (documentRef?.body?.classList?.contains?.("op2-vigilia")) return "vigilia";
-  try {
-    const mode = gameRef?.settings?.get?.(SYSTEM_ID, "modo");
-    return mode === "vigilia" ? "vigilia" : "moderno";
-  } catch {
-    return "moderno";
-  }
+  // This is the effective VISUAL mode, not the world's rules mode. The native
+  // OP2 CSS marker is intentionally not used as a source of truth: the palette
+  // selector also toggles it independently from game.settings("modo").
+  const worldMode = resolveOp2SystemMode(gameRef, documentRef);
+  return resolvePaletteSelection(getPaletteSelection(gameRef), gameRef, worldMode).mode;
 }
 
 function setBodyModeClass(documentRef, mode) {
@@ -838,9 +835,7 @@ export function applySephralsRollRequestsTheme({
     return false;
   }
 
-  const systemMode = resolveOp2Mode(gameRef, documentRef);
-  const palette = resolvePaletteSelection(getPaletteSelection(gameRef), gameRef, systemMode);
-  const mode = palette.mode;
+  const mode = resolveOp2Mode(gameRef, documentRef);
   if (!documentRef?.head || typeof documentRef.createElement !== "function") return false;
 
   let style = documentRef.getElementById?.(THEME_STYLE_ID);
