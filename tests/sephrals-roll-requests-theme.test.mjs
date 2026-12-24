@@ -38,7 +38,7 @@ function makeDocument() {
     dataset: {},
     classList: {
       add: (name) => classes.add(name),
-      remove: (name) => classes.delete(name),
+      remove: (...names) => names.forEach((name) => classes.delete(name)),
       contains: (name) => classes.has(name),
     },
   };
@@ -93,6 +93,56 @@ test("switches the same Roll Requests theme to Vigília when the OP2 world mode 
   assert.equal(body.classList.contains("pt-srr-op2-mode-moderno"), false);
   assert.equal(body.classList.contains("pt-srr-op2-mode-vigilia"), true);
   assert.equal(body.dataset.ptSrrOp2Mode, "vigilia");
+});
+
+test("allows Vigília colors while the actual OP2 world mode remains Moderno", () => {
+  const gameRef = makeGame({ mode: "moderno" });
+  gameRef.settings.get = (_systemId, key) => {
+    if (key === "modo") return "moderno";
+    if (key === "sephralsRollRequestsPalette") return "vigilia";
+    return true;
+  };
+  const { documentRef, body, styles } = makeDocument();
+
+  assert.equal(applySephralsRollRequestsTheme({ gameRef, documentRef }), true);
+  assert.equal(resolveOp2Mode(gameRef, documentRef), "moderno");
+  assert.equal(body.classList.contains("pt-srr-op2-mode-vigilia"), true);
+  assert.equal(body.classList.contains("pt-srr-op2-mode-moderno"), false);
+  assert.equal(body.classList.contains("pt-op2-palette-overrides"), false);
+  assert.equal(styles.size, 1);
+  assert.equal(body.dataset.ptSrrOp2Mode, "vigilia");
+  assert.equal(gameRef.settings.get(SYSTEM_ID, "modo"), "moderno");
+});
+
+test("injects and removes the saved custom palette without replacing the base theme", () => {
+  const preset = {
+    id: "my-palette",
+    name: "Minha Paleta",
+    baseMode: "vigilia",
+    colors: {
+      dark: { accent: "#123456" },
+      light: { accent: "#654321" },
+    },
+  };
+  const gameRef = makeGame({ mode: "moderno" });
+  gameRef.settings.get = (_systemId, key) => {
+    if (key === "modo") return "moderno";
+    if (key === "sephralsRollRequestsPalette") return "custom:my-palette";
+    if (key === "sephralsRollRequestsColorPresets") return { "my-palette": preset };
+    return true;
+  };
+  const { documentRef, body, styles } = makeDocument();
+
+  assert.equal(applySephralsRollRequestsTheme({ gameRef, documentRef }), true);
+  assert.equal(styles.size, 1);
+  assert.equal(styles.has(THEME_STYLE_ID), true);
+  assert.equal(body.classList.contains("pt-srr-op2-custom-palette"), false);
+  assert.equal(body.classList.contains("pt-srr-op2-mode-vigilia"), true);
+  assert.equal(body.dataset.ptSrrOp2Mode, "vigilia");
+
+  assert.equal(applySephralsRollRequestsTheme({ enabled: false, gameRef, documentRef }), false);
+  assert.equal(styles.size, 0);
+  assert.equal(body.classList.contains("pt-srr-op2-mode-vigilia"), false);
 });
 
 test("removes the style and mode marker when the theme is disabled", () => {
