@@ -83,12 +83,14 @@ test("optional integration settings stay hidden when the module is not installed
     assert.equal(isFeatureAvailable("tokenActionHud"), false);
     assert.equal(isFeatureAvailable("glimpsePoiDescription"), false);
     assert.equal(isFeatureAvailable("sephralsRollRequests"), false);
+    assert.equal(isFeatureAvailable("sephralsRollRequestsTheme"), false);
     assert.equal(isFeatureAvailable("blindFallTableRolls"), true);
     assert.equal(isFeatureAvailable("readinessVisualClarity"), true);
     assert.equal(isFeatureAvailable("hideoutDiceFix"), false);
     assert.equal(isFeatureEnabled("tokenActionHud"), false);
     assert.equal(isFeatureEnabled("glimpsePoiDescription"), false);
     assert.equal(isFeatureEnabled("sephralsRollRequests"), false);
+    assert.equal(isFeatureEnabled("sephralsRollRequestsTheme"), false);
     assert.equal(isFeatureEnabled("blindFallTableRolls"), true);
 
     const context = featureSettingsContext("integrations");
@@ -117,6 +119,10 @@ test("installed-but-inactive optional modules expose settings without activating
     assert.equal(areFeatureDependenciesActive("sephralsRollRequests"), false);
     assert.equal(isFeatureEnabled("sephralsRollRequests"), false);
     assert.equal(isFeatureSettingEnabled("sephralsRollRequests"), true);
+    assert.equal(isFeatureAvailable("sephralsRollRequestsTheme"), true);
+    assert.equal(areFeatureDependenciesActive("sephralsRollRequestsTheme"), false);
+    assert.equal(isFeatureEnabled("sephralsRollRequestsTheme"), false);
+    assert.equal(isFeatureSettingEnabled("sephralsRollRequestsTheme"), true);
 
     const context = featureSettingsContext("integrations");
     const integrations = context.categories.find((category) => category.id === "integrations");
@@ -127,6 +133,10 @@ test("installed-but-inactive optional modules expose settings without activating
     assert.ok(rollRequests);
     assert.equal(rollRequests.enabled, true);
     assert.match(rollRequests.hint, /ative: Sephral's Roll Requests/);
+    const rollTheme = integrations.features.find((feature) => feature.id === "sephralsRollRequestsTheme");
+    assert.ok(rollTheme);
+    assert.equal(rollTheme.enabled, true);
+    assert.match(rollTheme.hint, /modo Moderno ou Vigília/);
   } finally {
     mock.restore();
   }
@@ -136,6 +146,7 @@ test("each optional integration becomes available independently when its own mod
   const mock = installFoundryMocks({ activeModules: ["glimpse-map-notes"] });
   try {
     assert.equal(isFeatureAvailable("glimpsePoiDescription"), true);
+    assert.equal(isFeatureAvailable("sephralsRollRequestsTheme"), false);
     assert.equal(isFeatureAvailable("tokenActionHud"), false);
     assert.equal(isFeatureAvailable("deferredCriticalSounds"), false);
     const context = featureSettingsContext("integrations");
@@ -208,6 +219,7 @@ test("feature lookup preserves existing defaults and respects each explicit worl
       masterControlledDt: true,
       glimpsePoiDescription: false,
       sephralsRollRequests: false,
+      sephralsRollRequestsTheme: false,
     },
   });
   try {
@@ -223,6 +235,7 @@ test("feature lookup preserves existing defaults and respects each explicit worl
     assert.equal(isFeatureEnabled("masterControlledDt"), true);
     assert.equal(isFeatureEnabled("glimpsePoiDescription"), false);
     assert.equal(isFeatureEnabled("sephralsRollRequests"), false);
+    assert.equal(isFeatureEnabled("sephralsRollRequestsTheme"), false);
     assert.equal(isFeatureEnabled("unknownFeature"), true);
   } finally {
     mock.restore();
