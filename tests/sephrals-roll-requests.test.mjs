@@ -186,16 +186,30 @@ test("delegates formula requests to Roll Requests' generic adapter", async () =>
   assert.deepEqual(adapter.evaluate({}, request), { total: 9 });
 });
 
-test("accepts only OP2 test cards for system test requests", () => {
+test("matches OP2 request answers by the requested test key", () => {
   const adapter = createSephralsRollRequestsAdapter({
     generic: { roll() {}, evaluate() {} },
   });
+  const message = {
+    flags: { [SYSTEM_ID]: { tipo: "teste" } },
+    rolls: [{
+      componentes: [
+        { chave: "pericia.furtividade", tipo: "pericia" },
+        { chave: "atributo.fisico", tipo: "atributo" },
+      ],
+    }],
+  };
+
+  assert.equal(adapter.matches(message, { type: "skill", key: "furtividade" }), true);
+  assert.equal(adapter.matches(message, { type: "attribute", key: "fisico" }), false);
   assert.equal(adapter.matches({
     flags: { [SYSTEM_ID]: { tipo: "teste" } },
-  }, { type: "skill" }), true);
+    rolls: [{ componentes: [{ chave: "pericia.atletismo" }] }],
+  }, { type: "skill", key: "furtividade" }), false);
   assert.equal(adapter.matches({
     flags: { [SYSTEM_ID]: { tipo: "ataque" } },
-  }, { type: "skill" }), false);
+    rolls: [{ componentes: [{ chave: "pericia.furtividade" }] }],
+  }, { type: "skill", key: "furtividade" }), false);
 });
 
 test("judges hidden DCs in Roll Requests while retaining OP2 critical outcomes", () => {
