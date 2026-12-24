@@ -145,8 +145,8 @@ export function areFeatureDependenciesActive(feature) {
   return definition.requires.every((moduleId) => modules?.get?.(moduleId)?.active === true);
 }
 
-export function isFeatureEnabled(feature) {
-  if (!areFeatureDependenciesActive(feature)) return false;
+/** Read the GM's saved switch, independently of runtime dependency availability. */
+export function isFeatureSettingEnabled(feature) {
   const key = FEATURE_SETTINGS[feature];
   if (!key) return true;
 
@@ -160,6 +160,11 @@ export function isFeatureEnabled(feature) {
   return FEATURE_DEFINITIONS.get(feature)?.default ?? true;
 }
 
+/** Runtime guard: a saved switch cannot activate an adapter without its dependency. */
+export function isFeatureEnabled(feature) {
+  return areFeatureDependenciesActive(feature) && isFeatureSettingEnabled(feature);
+}
+
 export function featureSettingsContext(activeTab = "visual") {
   const categories = FEATURE_CATEGORIES
     .map((category) => ({
@@ -167,7 +172,7 @@ export function featureSettingsContext(activeTab = "visual") {
       features: category.features
         .filter((feature) => isFeatureAvailable(feature.id))
         .map((feature) => {
-          const display = { ...feature, enabled: isFeatureEnabled(feature.id) };
+          const display = { ...feature, enabled: isFeatureSettingEnabled(feature.id) };
           // Blind result visibility is useful without Dice So Nice; only its
           // Ghost Dice presentation is added when that module is active.
           if (feature.id === "blindFallTableRolls"
