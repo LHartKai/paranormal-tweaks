@@ -415,6 +415,69 @@ body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .srr-card-he
     #4c6874;
 }
 
+/* Character identity follows the OP2 profile, not the request's result state.
+   Use the official Moderno profile fills; retain readable light/dark line tints. */
+.srr-entry[data-perfil="executor"],
+.srr-tile[data-perfil="executor"] {
+  --pt-srr-profile-fill: #c8321e;
+  --pt-srr-profile-line: #e0472f;
+}
+.srr-entry[data-perfil="analista"],
+.srr-tile[data-perfil="analista"] {
+  --pt-srr-profile-fill: #367dde;
+  --pt-srr-profile-line: #6ba6ec;
+}
+.srr-entry[data-perfil="vigilante"],
+.srr-tile[data-perfil="vigilante"] {
+  --pt-srr-profile-fill: #4b7d20;
+  --pt-srr-profile-line: #86b943;
+}
+
+.srr-card .srr-entry[data-perfil] {
+  border-left-color: var(--pt-srr-profile-line);
+}
+
+.srr-card .srr-entry[data-perfil] .srr-roll {
+  color: #fff;
+  background: var(--pt-srr-profile-fill);
+  border-color: var(--pt-srr-profile-fill);
+}
+
+.srr-card .srr-entry[data-perfil] .srr-roll:hover,
+.srr-card .srr-entry[data-perfil] .srr-roll:focus-visible {
+  filter: brightness(1.12);
+}
+
+.srr-card .srr-entry[data-perfil] .srr-fail {
+  color: var(--pt-srr-profile-line);
+}
+
+.srr-app .srr-tile[data-perfil] {
+  border-left: 3px solid var(--pt-srr-profile-line);
+  padding-left: 5px;
+}
+
+:root[data-theme="light"] .srr-entry[data-perfil="executor"],
+:root[data-theme="light"] .srr-tile[data-perfil="executor"],
+.theme-light .srr-entry[data-perfil="executor"],
+.theme-light .srr-tile[data-perfil="executor"] {
+  --pt-srr-profile-line: #aa271d;
+}
+
+:root[data-theme="light"] .srr-entry[data-perfil="analista"],
+:root[data-theme="light"] .srr-tile[data-perfil="analista"],
+.theme-light .srr-entry[data-perfil="analista"],
+.theme-light .srr-tile[data-perfil="analista"] {
+  --pt-srr-profile-line: #24589e;
+}
+
+:root[data-theme="light"] .srr-entry[data-perfil="vigilante"],
+:root[data-theme="light"] .srr-tile[data-perfil="vigilante"],
+.theme-light .srr-entry[data-perfil="vigilante"],
+.theme-light .srr-tile[data-perfil="vigilante"] {
+  --pt-srr-profile-line: #345818;
+}
+
 /* Keep both the request window AND chat cards coherent with OP2's light mode.
    The chat log may carry .theme-light itself instead of putting data-theme on :root. */
 :root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-card,
@@ -446,7 +509,82 @@ body.pt-srr-op2-mode-vigilia .theme-light .srr-app .srr-body,
 
 `;
 
-export function resolveOp2Mode(gameRef = globalThis.game) {
+export const OP2_PROFILE_IDS = new Set(["executor", "analista", "vigilante"]);
+
+/** Resolve actor/token UUIDs synchronously for render hooks. */
+function resolveProfileDocument(uuid) {
+  if (!uuid) return null;
+  try {
+    if (typeof globalThis.fromUuidSync === "function") return globalThis.fromUuidSync(uuid);
+  } catch {
+    // An unloaded unlinked token has no profile to paint yet.
+  }
+  return null;
+}
+
+function actorFromProfileDocument(document) {
+  return document?.documentName === "Token" ? document.actor
+    : (document?.actor ?? document);
+}
+
+function setProfile(element, actor) {
+  const profile = actor?.system?.perfil;
+  if (!OP2_PROFILE_IDS.has(profile)) return false;
+  element.dataset.perfil = profile;
+  return true;
+}
+
+/**
+ * Apply a character's profile to the corresponding Roll Requests result row.
+ * Unlinked token entries resolve through tokenUuid; linked actors use actorUuid.
+ */
+export function decorateSephralsRollRequestsProfiles(message, html, {
+  resolveUuid = resolveProfileDocument,
+} = {}) {
+  const element = html?.jquery ? html[0] : html;
+  const chatMessage = element?.classList?.contains?.("chat-message")
+    ? element
+    : element?.closest?.(".chat-message");
+  if (!chatMessage?.classList?.contains?.("srr-message")) return 0;
+
+  const request = message?.flags?.[ROLL_REQUESTS_ID]?.request;
+  if (!Array.isArray(request?.entries)) return 0;
+  const entries = new Map(request.entries.map(entry => [entry.id, entry]));
+  let decorated = 0;
+
+  for (const row of chatMessage.querySelectorAll?.(".srr-entry[data-entry-id]") ?? []) {
+    const entry = entries.get(row.dataset.entryId);
+    if (!entry) continue;
+    const token = entry.tokenUuid ? resolveUuid(entry.tokenUuid) : null;
+    const actorDocument = token?.actor ? token : resolveUuid(entry.actorUuid);
+    const actor = actorFromProfileDocument(actorDocument);
+    if (setProfile(row, actor)) decorated += 1;
+  }
+  return decorated;
+}
+
+/**
+ * Color-code the character tiles in the Request Rolls window itself.
+ * The tile's checkbox value is the actor UUID or unlinked token UUID.
+ */
+export function decorateSephralsRollRequestsWindow(app, html, {
+  resolveUuid = resolveProfileDocument,
+} = {}) {
+  const element = html?.jquery ? html[0] : html ?? app?.element;
+  if (!element?.querySelectorAll) return 0;
+  const tiles = element.querySelectorAll(".srr-tile");
+  let decorated = 0;
+
+  for (const tile of tiles) {
+    const input = tile.querySelector?.('input[name="actor"]');
+    const document = resolveUuid(input?.value);
+    const actor = actorFromProfileDocument(document);
+    if (setProfile(tile, actor)) decorated += 1;
+  }
+  return decorated;
+}
+
+function resolveOp2Mode(gameRef = globalThis.game) {
   try {
     const mode = gameRef?.settings?.get?.(SYSTEM_ID, "modo");
     return mode === "vigilia" ? "vigilia" : "moderno";
@@ -503,7 +641,7 @@ export function applySephralsRollRequestsTheme({
  * Moderno receives the torn red tag; Vigília receives the woven knot banner
  * from the system's own .op2-tag rules. Only SRR cards are touched.
  */
-export function decorateSephralsRollRequestsCard(message, html) {
+export function decorateSephralsRollRequestsCard(message, html, options = {}) {
   const element = html?.jquery ? html[0] : html;
   const chatMessage = element?.classList?.contains?.("chat-message")
     ? element
@@ -519,6 +657,8 @@ export function decorateSephralsRollRequestsCard(message, html) {
 
   const title = card.querySelector?.(".srr-card-head strong");
   if (title?.classList?.add) title.classList.add("op2-tag", "op2-tag--pequena");
+
+  decorateSephralsRollRequestsProfiles(message, chatMessage, options);
   return true;
 }
 
@@ -544,11 +684,17 @@ export function registerSephralsRollRequestsTheme({
   // SRR registers its card renderer during init. This ready-time listener runs
   // after it and can decorate the already-rendered header without replacing card HTML.
   hooks?.on?.("renderChatMessageHTML", decorateSephralsRollRequestsCard);
+  hooks?.on?.("renderApplicationV2", decorateSephralsRollRequestsWindow);
+  hooks?.on?.("renderApplication", decorateSephralsRollRequestsWindow);
 
   // Persisted messages may have rendered before the ready hook was registered.
   // Apply the same native OP2 envelope marker to cards already present in the log.
   for (const element of documentRef?.querySelectorAll?.(".chat-message.srr-message") ?? []) {
-    decorateSephralsRollRequestsCard(null, element);
+    const message = gameRef.messages?.get?.(element.dataset?.messageId);
+    decorateSephralsRollRequestsCard(message, element);
+  }
+  for (const appElement of documentRef?.querySelectorAll?.(".srr-app") ?? []) {
+    decorateSephralsRollRequestsWindow(null, appElement);
   }
   return true;
 }
