@@ -765,13 +765,7 @@ function paletteEditorMethods(Base) {
         activeScheme: this._activePaletteScheme,
         activeSchemeDark: this._activePaletteScheme === "dark",
         activeSchemeLight: this._activePaletteScheme === "light",
-        activePreviewType: previewType,
         activeGroupLabel: activeGroupDefinition.label,
-        previewIsChat: previewType === "chat",
-        previewIsRoll: previewType === "roll",
-        previewIsSheet: previewType === "sheet",
-        previewIsWindow: previewType === "window",
-        previewIsTransmission: previewType === "transmission",
         darkGroups: editorGroups(colors.dark, this._activePaletteGroup),
         lightGroups: editorGroups(colors.light, this._activePaletteGroup),
       };
@@ -1322,7 +1316,7 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
     "@media(max-width:760px){.pt-op2-palette-editor__header-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pt-op2-palette-editor__name-field{grid-column:1/-1}.pt-op2-palette-editor__preview-chat-grid{grid-template-columns:1fr}.pt-op2-palette-editor__preview{max-height:200px}}",
     "@media(max-height:720px){.pt-op2-palette-editor__preview{max-height:165px}.pt-op2-palette-editor__preview-panel{max-height:115px}.pt-op2-palette-editor__colors-viewport{min-height:80px}}",
     /* DialogV2 outer frame: keep the actual footer in the window's flex flow. */
-    ".pt-op2-palette-editor-dialog{display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important}",
+    ".pt-op2-palette-editor-dialog{display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;overflow:hidden!important}",
     ".pt-op2-palette-editor-dialog .window-content,.pt-op2-palette-editor-dialog .dialog-content{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;height:100%!important;overflow:hidden!important}",
     ".pt-op2-palette-editor-dialog .dialog-buttons{display:flex!important;flex:0 0 auto!important;align-items:center!important;gap:.45rem!important;padding:.5rem .7rem!important;margin:0!important;border-top:1px solid var(--color-border-light-primary)!important}",
     ".pt-op2-palette-editor-dialog .dialog-buttons button{display:flex!important;flex:1 1 auto!important;justify-content:center!important;min-height:2.15rem!important;margin:0!important}",
