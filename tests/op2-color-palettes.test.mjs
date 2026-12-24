@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   buildCustomPaletteCss,
   buildPaletteTokensCss,
@@ -322,4 +323,22 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
       else globalThis[key] = value;
     }
   }
+});
+
+
+test("shows the save preset action before the palette color editor", async () => {
+  const template = await readFile(
+    new URL("../templates/op2-palette-editor.hbs", import.meta.url),
+    "utf8",
+  );
+  const saveButton = template.indexOf('data-palette-action="save-new"');
+  const nameField = template.indexOf("data-palette-name");
+  const tabs = template.indexOf('data-palette-tab="dark"');
+  const colors = template.indexOf('data-palette-panel="dark"');
+
+  assert.notEqual(saveButton, -1, "the Save preset button must exist");
+  assert.ok(saveButton > nameField, "the Save preset button must follow the preset name");
+  assert.ok(saveButton < tabs, "the Save preset button must be visible before the theme tabs");
+  assert.ok(saveButton < colors, "the Save preset button must be visible before the color editor");
+  assert.match(template, />\\s*<i class="fa-solid fa-save"><\\/i> Salvar preset/);
 });
