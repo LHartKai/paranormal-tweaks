@@ -1,145 +1,207 @@
 <div class="pt-op2-palette-editor">
-  <div class="pt-op2-palette-editor__toolbar">
-    <label>
-      Carregar preset salvo
-      <select data-palette-load>
-        <option value="">Criar um preset novo</option>
-        {{#each presets}}
-          <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+  <header class="pt-op2-palette-editor__header">
+    <div class="pt-op2-palette-editor__header-grid">
+      <label>
+        <span>Preset salvo</span>
+        <select data-palette-load>
+          <option value="">Novo preset</option>
+          {{#each presets}}
+            <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+          {{/each}}
+        </select>
+      </label>
+      <label>
+        <span>Paleta-base</span>
+        <select data-palette-base aria-label="Paleta-base do preset">
+          <option value="moderno" {{#if baseIsModerno}}selected{{/if}}>Moderna</option>
+          <option value="vigilia" {{#if baseIsVigilia}}selected{{/if}}>Vigília</option>
+        </select>
+      </label>
+      <label class="pt-op2-palette-editor__name-field">
+        <span>Nome do preset</span>
+        <input type="text" maxlength="48" data-palette-name value="{{presetName}}" placeholder="Ex.: Minha paleta paranormal">
+      </label>
+    </div>
+    <div class="pt-op2-palette-editor__actions">
+      <button type="button" data-palette-action="reset">
+        <i class="fa-solid fa-rotate-left"></i> Restaurar grupo-base
+      </button>
+      <div class="pt-op2-palette-editor__actions-right">
+        <button type="button" data-palette-action="delete" {{#unless canUpdate}}disabled{{/unless}}>
+          <i class="fa-solid fa-trash"></i> Excluir
+        </button>
+        <button type="button" data-palette-action="update" {{#unless canUpdate}}disabled{{/unless}}>
+          <i class="fa-solid fa-floppy-disk"></i> Atualizar
+        </button>
+        <button type="button" class="pt-op2-palette-editor__primary" data-palette-action="save-new">
+          <i class="fa-solid fa-save"></i> Salvar preset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="pt-op2-palette-editor__workspace">
+    <nav class="pt-op2-palette-editor__group-tabs" role="tablist" aria-label="Categorias de cores">
+      {{#each paletteGroups}}
+        <button
+          type="button"
+          role="tab"
+          class="{{#if selected}}is-active{{/if}}"
+          data-palette-group-tab="{{id}}"
+          aria-selected="{{selected}}"
+        >{{label}}</button>
+      {{/each}}
+    </nav>
+
+    <div class="pt-op2-palette-editor__scheme-row">
+      <label>
+        <span>Conjunto de cores</span>
+        <select data-palette-scheme>
+          <option value="dark" {{#if activeScheme}}{{#if (eq activeScheme "dark")}}selected{{/if}}{{/if}}>Interface escura</option>
+          <option value="light" {{#if activeScheme}}{{#if (eq activeScheme "light")}}selected{{/if}}{{/if}}>Interface clara</option>
+        </select>
+      </label>
+      <p>Escolha uma categoria acima e edite apenas as cores relacionadas a ela.</p>
+    </div>
+
+    <div class="pt-op2-palette-editor__colors-viewport" data-palette-scroll-viewport>
+      <div class="pt-op2-palette-editor__scheme-panel" data-palette-scheme-panel="dark">
+        {{#each darkGroups as |group|}}
+          <section class="pt-op2-palette-editor__group-panel" data-palette-group-panel="{{group.id}}" {{#unless group.selected}}hidden{{/unless}}>
+            <div class="pt-op2-palette-editor__group-intro">
+              <h3>{{group.label}}</h3>
+              <p>{{group.description}}</p>
+            </div>
+            <div class="pt-op2-palette-editor__grid">
+              {{#each group.fields as |field|}}
+                <label class="pt-op2-palette-editor__color">
+                  <span>{{field.label}}</span>
+                  <input type="color" value="{{field.value}}" data-color-key="{{field.id}}" data-color-scheme="dark" aria-label="{{field.label}} — interface escura">
+                </label>
+              {{/each}}
+            </div>
+          </section>
         {{/each}}
-      </select>
-    </label>
-  </div>
-  <div class="pt-op2-palette-editor__name-row">
-    <label>
-      Nome do preset
-      <input type="text" maxlength="48" data-palette-name value="{{presetName}}" placeholder="Ex.: Minha paleta paranormal">
-    </label>
-  </div>
-  <div class="pt-op2-palette-editor__base-row">
-    <label>
-      Paleta estrutural de referência
-      <select data-palette-base aria-label="Paleta estrutural de referência do preset">
-        <option value="moderno" {{#if baseIsModerno}}selected{{/if}}>Moderna</option>
-        <option value="vigilia" {{#if baseIsVigilia}}selected{{/if}}>Vigília</option>
-      </select>
-      <small>Define as cores iniciais do preset. Você pode personalizar todas elas depois.</small>
-    </label>
-  </div>
-  <div class="pt-op2-palette-editor__actions pt-op2-palette-editor__actions--top">
-    <button type="button" data-palette-action="reset">
-      <i class="fa-solid fa-rotate-left"></i> Restaurar cores
-    </button>
-    <span>
-      <button type="button" data-palette-action="delete" {{#unless canUpdate}}disabled{{/unless}}>
-        <i class="fa-solid fa-trash"></i> Excluir preset
-      </button>
-      <button type="button" data-palette-action="update" {{#unless canUpdate}}disabled{{/unless}}>
-        <i class="fa-solid fa-floppy-disk"></i> Atualizar preset
-      </button>
-      <button type="button" class="pt-op2-palette-editor__primary" data-palette-action="save-new">
-        <i class="fa-solid fa-save"></i> Salvar preset
-      </button>
-    </span>
-  </div>
-  <div class="pt-op2-palette-editor__tabs" role="tablist" aria-label="Esquema de cores">
-    <button type="button" class="is-active" data-palette-tab="dark" aria-selected="true">Tema escuro</button>
-    <button type="button" data-palette-tab="light" aria-selected="false">Tema claro</button>
-  </div>
-  <div class="pt-op2-palette-editor__colors-viewport" data-palette-scroll-viewport>
-  <div class="pt-op2-palette-editor__colors" data-palette-panel="dark">
-    {{#each darkGroups as |group|}}
-      <section class="pt-op2-palette-editor__group">
-        <h3>{{group.label}}</h3>
-        <div class="pt-op2-palette-editor__grid">
-          {{#each group.fields as |field|}}
-            <label class="pt-op2-palette-editor__color">
-              <span>{{field.label}}</span>
-              <input type="color" value="{{field.value}}" data-color-key="{{field.id}}" data-color-scheme="dark" aria-label="{{field.label}} — tema escuro">
-            </label>
-          {{/each}}
-        </div>
-      </section>
-    {{/each}}
-  </div>
-  <div class="pt-op2-palette-editor__colors" data-palette-panel="light" hidden>
-    {{#each lightGroups as |group|}}
-      <section class="pt-op2-palette-editor__group">
-        <h3>{{group.label}}</h3>
-        <div class="pt-op2-palette-editor__grid">
-          {{#each group.fields as |field|}}
-            <label class="pt-op2-palette-editor__color">
-              <span>{{field.label}}</span>
-              <input type="color" value="{{field.value}}" data-color-key="{{field.id}}" data-color-scheme="light" aria-label="{{field.label}} — tema claro">
-            </label>
-          {{/each}}
-        </div>
-      </section>
-    {{/each}}
-  </div>
-  </div>
-  <section class="pt-op2-palette-editor__preview" data-palette-preview aria-label="Prévia completa da paleta">
-    <div class="pt-op2-palette-editor__preview-heading">
-      <strong>Prévia do chat</strong>
-      <span>Mensagem OP2 e Roll Requests</span>
+      </div>
+      <div class="pt-op2-palette-editor__scheme-panel" data-palette-scheme-panel="light" hidden>
+        {{#each lightGroups as |group|}}
+          <section class="pt-op2-palette-editor__group-panel" data-palette-group-panel="{{group.id}}" {{#unless group.selected}}hidden{{/unless}}>
+            <div class="pt-op2-palette-editor__group-intro">
+              <h3>{{group.label}}</h3>
+              <p>{{group.description}}</p>
+            </div>
+            <div class="pt-op2-palette-editor__grid">
+              {{#each group.fields as |field|}}
+                <label class="pt-op2-palette-editor__color">
+                  <span>{{field.label}}</span>
+                  <input type="color" value="{{field.value}}" data-color-key="{{field.id}}" data-color-scheme="light" aria-label="{{field.label}} — interface clara">
+                </label>
+              {{/each}}
+            </div>
+          </section>
+        {{/each}}
+      </div>
     </div>
-    <div class="pt-op2-palette-editor__preview-grid">
-      <article class="pt-op2-palette-editor__preview-message">
-        <header class="pt-op2-palette-editor__preview-message-meta">
-          <strong>Sorcha Roth</strong>
-          <span>Agora · Mensagem OP2</span>
-        </header>
-        <div class="pt-op2-palette-editor__preview-card">
-          <div class="pt-op2-palette-editor__preview-card-head">
-            <strong>PERSEGUIÇÃO</strong>
-            <span>DT 10</span>
+  </main>
+
+  <section class="pt-op2-palette-editor__preview" data-palette-preview aria-label="Prévia da paleta">
+    <div class="pt-op2-palette-editor__preview-toolbar">
+      <div>
+        <strong>Prévia da aparência</strong>
+        <span>O exemplo acompanha a categoria e o conjunto de cores selecionados.</span>
+      </div>
+      <label>
+        <span>Visualizar</span>
+        <select data-preview-type>
+          <option value="chat" {{#if activePreviewType}}{{#if (eq activePreviewType "chat")}}selected{{/if}}{{/if}}>Chat</option>
+          <option value="roll" {{#if activePreviewType}}{{#if (eq activePreviewType "roll")}}selected{{/if}}{{/if}}>Rolagem e resultados</option>
+          <option value="sheet" {{#if activePreviewType}}{{#if (eq activePreviewType "sheet")}}selected{{/if}}{{/if}}>Ficha de personagem</option>
+          <option value="window" {{#if activePreviewType}}{{#if (eq activePreviewType "window")}}selected{{/if}}{{/if}}>Janela e formulário</option>
+          <option value="transmission" {{#if activePreviewType}}{{#if (eq activePreviewType "transmission")}}selected{{/if}}{{/if}}>Transmissão / OBS</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="pt-op2-palette-editor__preview-panel" data-palette-preview-panel="chat">
+      <div class="pt-op2-palette-editor__preview-chat-grid">
+        <article class="pt-op2-palette-editor__preview-message">
+          <header class="pt-op2-palette-editor__preview-message-meta">
+            <strong>Sorcha Roth</strong><span>Agora · Mensagem OP2</span>
+          </header>
+          <div class="pt-op2-palette-editor__preview-card">
+            <div class="pt-op2-palette-editor__preview-card-head"><strong>PERSEGUIÇÃO</strong><span>DT 10</span></div>
+            <div class="pt-op2-palette-editor__preview-dice"><span>4</span><span>6</span><b>= 10</b></div>
+            <div class="pt-op2-palette-editor__preview-outcome is-success">✓ SUCESSO</div>
+            <div class="pt-op2-palette-editor__preview-details"><span>RA <b>8</b></span><span>RB <b>2</b></span></div>
+            <div class="pt-op2-palette-editor__preview-actions"><button type="button">DANO RA (8)</button><button type="button">DANO RB (2)</button></div>
           </div>
-          <div class="pt-op2-palette-editor__preview-dice">
-            <span>4</span><span>6</span><b>= 10</b>
+        </article>
+        <article class="pt-op2-palette-editor__preview-message">
+          <header class="pt-op2-palette-editor__preview-message-meta"><strong>Gamemaster</strong><span>Roll Requests</span></header>
+          <div class="pt-op2-palette-editor__preview-card">
+            <div class="pt-op2-palette-editor__preview-card-head"><strong>RESULTADOS</strong><span>3 personagens</span></div>
+            <div class="pt-op2-palette-editor__preview-entry"><span class="is-executor">E</span><span>Executor</span><b>10</b><em>RA 8 · RB 2</em></div>
+            <div class="pt-op2-palette-editor__preview-entry"><span class="is-analyst">A</span><span>Analista</span><b>8</b><em>RA 6 · RB 2</em></div>
+            <div class="pt-op2-palette-editor__preview-entry"><span class="is-vigilante">V</span><span>Vigilante</span><b>6</b><em>RA 4 · RB 2</em></div>
           </div>
-          <div class="pt-op2-palette-editor__preview-outcome is-success">✓ SUCESSO</div>
-          <div class="pt-op2-palette-editor__preview-details">
-            <span>RA <b>8</b></span><span>RB <b>2</b></span>
-          </div>
-          <div class="pt-op2-palette-editor__preview-actions">
-            <button type="button">DANO RA (8)</button>
-            <button type="button">DANO RB (2)</button>
-          </div>
+        </article>
+      </div>
+    </div>
+
+    <div class="pt-op2-palette-editor__preview-panel" data-palette-preview-panel="roll" hidden>
+      <article class="pt-op2-palette-editor__preview-card pt-op2-palette-editor__preview-roll">
+        <div class="pt-op2-palette-editor__preview-card-head"><strong>TESTE DE PERCEPÇÃO</strong><span>DT 10</span></div>
+        <div class="pt-op2-palette-editor__preview-dice"><span>8</span><span>6</span><b>= 14</b></div>
+        <div class="pt-op2-palette-editor__preview-outcomes">
+          <span class="is-success">✓ Sucesso</span><span class="is-critical">★ Crítico</span><span class="is-danger">✕ Falha</span>
         </div>
+        <div class="pt-op2-palette-editor__preview-details"><span>RA <b>8</b></span><span>RB <b>6</b></span><span>Resultado <b>14</b></span></div>
       </article>
-      <article class="pt-op2-palette-editor__preview-message pt-op2-palette-editor__preview-message--srr">
-        <header class="pt-op2-palette-editor__preview-message-meta">
-          <strong>Gamemaster</strong>
-          <span>Roll Requests</span>
+    </div>
+
+    <div class="pt-op2-palette-editor__preview-panel" data-palette-preview-panel="sheet" hidden>
+      <article class="pt-op2-palette-editor__preview-sheet">
+        <header class="pt-op2-palette-editor__preview-sheet-head">
+          <div class="pt-op2-palette-editor__preview-avatar">SR</div>
+          <div><strong>SORCHA ROTH</strong><span>Executor · Nível 2</span></div>
+          <span class="pt-op2-palette-editor__preview-profile">EXECUTOR</span>
         </header>
-        <div class="pt-op2-palette-editor__preview-card">
-          <div class="pt-op2-palette-editor__preview-card-head">
-            <strong>RESULTADOS</strong>
-            <span>3 personagens</span>
-          </div>
-          <div class="pt-op2-palette-editor__preview-entry">
-            <span class="is-executor">E</span><span>Executor</span><b>10</b><em>RA 8 · RB 2</em>
-          </div>
-          <div class="pt-op2-palette-editor__preview-entry">
-            <span class="is-analyst">A</span><span>Analista</span><b>8</b><em>RA 6 · RB 2</em>
-          </div>
-          <div class="pt-op2-palette-editor__preview-entry">
-            <span class="is-vigilante">V</span><span>Vigilante</span><b>6</b><em>RA 4 · RB 2</em>
-          </div>
-          <div class="pt-op2-palette-editor__preview-actions">
-            <button type="button">ROLAR</button><button type="button">REPETIR</button>
-          </div>
+        <div class="pt-op2-palette-editor__preview-attributes">
+          <div data-attribute="fisico"><span>FÍSICO</span><b>d8</b></div>
+          <div data-attribute="mente"><span>MENTE</span><b>d6</b></div>
+          <div data-attribute="emocao"><span>EMOÇÃO</span><b>d10</b></div>
+        </div>
+        <div class="pt-op2-palette-editor__preview-resources">
+          <div><strong>PV <b>22 / 30</b></strong><span class="pv"><i></i></span></div>
+          <div><strong>PD <b>12 / 20</b></strong><span class="pd"><i></i></span></div>
+        </div>
+        <div class="pt-op2-palette-editor__preview-sheet-foot"><span>PERÍCIAS</span><span>HABILIDADES</span><span>INVENTÁRIO</span></div>
+      </article>
+    </div>
+
+    <div class="pt-op2-palette-editor__preview-panel" data-palette-preview-panel="window" hidden>
+      <article class="pt-op2-palette-editor__preview-window">
+        <header><strong>Editar personagem</strong><span>×</span></header>
+        <div class="pt-op2-palette-editor__preview-window-body">
+          <label>Nome <span>Sorcha Roth</span></label>
+          <label>Ocupação <span>Investigadora</span></label>
+          <div class="pt-op2-palette-editor__preview-window-actions"><button type="button">Cancelar</button><button type="button">Salvar alterações</button></div>
         </div>
       </article>
     </div>
-    <div class="pt-op2-palette-editor__preview-status">
-      <span class="is-success">Sucesso</span>
-      <span class="is-critical">Crítico</span>
-      <span class="is-danger">Falha</span>
-      <span class="is-muted">Metadados</span>
+
+    <div class="pt-op2-palette-editor__preview-panel" data-palette-preview-panel="transmission" hidden>
+      <article class="pt-op2-palette-editor__preview-transmission">
+        <div class="pt-op2-palette-editor__preview-transmission-person">
+          <div class="pt-op2-palette-editor__preview-avatar">SR</div>
+          <div><strong>SORCHA ROTH</strong><span>Jogador · Executor</span></div>
+        </div>
+        <div class="pt-op2-palette-editor__preview-transmission-bars">
+          <div><label>PV <b>22 / 30</b></label><span class="pv"><i></i></span></div>
+          <div><label>PD <b>12 / 20</b></label><span class="pd"><i></i></span></div>
+        </div>
+        <div class="pt-op2-palette-editor__preview-transmission-dice"><span>RA 8</span><span>RB 6</span><span>PAVOR d8</span></div>
+      </article>
     </div>
   </section>
-  <p class="pt-op2-palette-editor__note">
-    As cores são aplicadas aos elementos do sistema Ordem Paranormal 2 — fichas, janelas, diálogos, chat e transmissão/OBS — e à integração do Roll Requests. O modo real, as regras e as perícias não são alterados.
-  </p>
 </div>
