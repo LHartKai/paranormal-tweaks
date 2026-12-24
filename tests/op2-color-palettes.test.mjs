@@ -179,6 +179,10 @@ test("exposes independently editable chat message, card, row and button colors",
   assert.match(css, /body\.pt-op2-palette-overrides \.chat-message\.op2 \{ background: var\(--op2-chat-message-background\) !important; border: 1px solid var\(--op2-chat-message-border\) !important;/);
   assert.match(css, /body\.pt-op2-palette-overrides \.chat-message\.op2\.srr-message \.srr-card \{ background-color: var\(--op2-chat-card-background\) !important; border: 1px solid var\(--op2-chat-card-border\) !important;/);
   assert.match(css, /body\.pt-op2-palette-overrides \.chat-message\.op2\.srr-message \.srr-card \.srr-entry \{ background-color: var\(--op2-chat-row-background\) !important; border: 1px solid var\(--op2-chat-row-border\) !important;/);
+
+  assert.match(css, /\\.srr-rollgroup\\[data-group="skill"\\] h3 > i \\{ color: var\\(--srr-category-skill\\) !important;/);
+  assert.match(css, /\\.srr-rollgroup\\[data-group="attribute"\\] h3 > i \\{ color: var\\(--srr-category-attribute\\) !important;/);
+  assert.doesNotMatch(css, /srr-rollgroup:nth-child/);
 });
 
 function normalizeLegacyPresetForTest() {
@@ -692,8 +696,10 @@ test("synchronizes native color and HEX edits, restores invalid values and copie
   );
   assert.ok(source.includes('target?.matches?.("[data-color-key]")'));
   assert.ok(source.includes('target?.matches?.("[data-color-hex]")'));
-  assert.ok(source.includes('target?.matches?.("[data-copy-color]")'));
+  assert.ok(source.includes('event.target?.closest?.("[data-copy-color]")'));
   assert.ok(source.includes('globalThis.navigator?.clipboard?.writeText'));
+  assert.ok(source.includes('globalThis.document.execCommand("copy")'));
+  assert.ok(source.includes('if (!copied) throw new Error("Clipboard copy is unavailable.")'));
   assert.ok(source.includes('target.value = colorInput?.value?.toUpperCase() ?? "#000000"'));
   assert.ok(source.includes('hexInput.value = preset.colors[scheme][field].toUpperCase()'));
   assert.ok(source.includes(".pt-op2-palette-editor__picker input[type=text]"));
