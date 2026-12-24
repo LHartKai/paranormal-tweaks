@@ -48,7 +48,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
   globalThis.ui = { notifications: { info() {}, error() {} } };
   globalThis.game = {
     system: { id: SYSTEM_ID },
-    modules: { get: (id) => (["dice-so-nice", "token-action-hud-core", "glimpse-map-notes"].includes(id) ? { active: true, version: "6.4.5" } : undefined) },
+    modules: { get: (id) => (["dice-so-nice", "token-action-hud-core", "glimpse-map-notes", "sephrals-roll-requests"].includes(id) ? { active: true, version: "6.4.5" } : undefined) },
     settings: {
       register: (moduleId, key, config) => {
         registeredSettings.set(moduleId + "." + key, config);
@@ -87,6 +87,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(registeredSettings.has("paranormal-tweaks.resourceValueAdjustment"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.glimpsePoiDescription"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.sephralsRollRequests"), true);
+    assert.equal(registeredSettings.has("paranormal-tweaks.sephralsRollRequestsTheme"), true);
     assert.equal(mockRollClass.prototype[Symbol.for("paranormal-tweaks.readiness-visual-clarity")], true);
     assert.equal(mockRollClass[Symbol.for("paranormal-tweaks.op2-attribute-roll-card-label")], true);
     assert.equal(registeredSettings.has("paranormal-tweaks.conditionStatusSync"), false);
