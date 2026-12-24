@@ -456,6 +456,7 @@ test("applies OP2 ghost-button styles to choice and utility buttons, not primary
   assert.equal(decorateSephralsRollRequestsButtons(card), 4);
   for (const button of buttons) {
     assert.equal(button.hasClass("op2-botao"), true);
+    assert.equal(button.hasClass("op2-botao--pequeno"), true);
     assert.equal(button.hasClass("pt-srr-op2-ghost-button"), true);
   }
 });
@@ -622,18 +623,23 @@ test("uses the same RA/RB label and value contrast as native OP2 readings", () =
   );
 });
 
-test("uses native OP2 hover and pressed colors for secondary chat buttons", () => {
+test("uses the native OP2 base, hover and pressed states for chat buttons", () => {
+  assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(
+    ".chat-message.op2 button.op2-botao,"
+  ));
   assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes(
     ".chat-message.op2.srr-message .srr-card button.pt-srr-op2-ghost-button {"
   ));
   assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes("border: 1px solid var(--op2-linha-forte);"));
   assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes("background: var(--op2-superficie-alta);"));
+  assert.ok(SEPHRALS_ROLL_REQUESTS_THEME_CSS.includes("text-transform: uppercase;"));
 
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /button\.pt-srr-op2-ghost-button:hover:not\(:disabled\)[\s\S]*?border-color: var\(--op2-vermelho\);[\s\S]*?color: var\(--op2-vermelho-claro\)/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /button\.pt-srr-op2-ghost-button:active:not\(:disabled\)[\s\S]*?color: var\(--op2-vermelho-claro\)/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /button\.pt-srr-op2-ghost-button:focus-visible[\s\S]*?outline: 2px solid var\(--op2-vermelho-claro\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /button\.op2-botao:hover:not\(:disabled\)[\s\S]*?border-color: var\(--op2-vermelho\);[\s\S]*?color: var\(--op2-vermelho-claro\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /button\.op2-botao:active:not\(:disabled\)[\s\S]*?background: var\(--op2-superficie-alta\);[\s\S]*?color: var\(--op2-vermelho-claro\)/);
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /pt-srr-op2-ghost-button:active:not\(:disabled\)[\s\S]*?color-mix/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /button\.op2-botao:focus-visible[\s\S]*?outline: 2px solid var\(--op2-vermelho-claro\)/);
 });
- 
+
 test("matches the native OP2 card's left rail", () => {
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.chat-message\.op2\.srr-message \.srr-card \{[\s\S]*?border-left: 3px solid var\(--op2-linha-forte\)/);
 });
