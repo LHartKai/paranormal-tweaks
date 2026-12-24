@@ -423,12 +423,15 @@ export function buildCustomPaletteCss(preset) {
 }
 
 export function resolveOp2SystemMode(gameRef = globalThis.game, documentRef = globalThis.document) {
-  if (documentRef?.body?.classList?.contains?.("op2-vigilia")) return "vigilia";
+  // The visual selector may temporarily add/remove the native CSS class. Never use
+  // that class to infer the world's rules mode: read the real setting first.
   try {
-    return gameRef?.settings?.get?.(SYSTEM_ID, "modo") === "vigilia" ? "vigilia" : "moderno";
+    const configuredMode = gameRef?.settings?.get?.(SYSTEM_ID, "modo");
+    if (configuredMode === "vigilia" || configuredMode === "moderno") return configuredMode;
   } catch {
-    return "moderno";
+    // Fall through to the mode marker written by the OP2 system during initialization.
   }
+  return documentRef?.body?.dataset?.op2Modo === "vigilia" ? "vigilia" : "moderno";
 }
 
 export function applyOp2ColorPalette({
@@ -440,19 +443,16 @@ export function applyOp2ColorPalette({
 
   const systemMode = resolveOp2SystemMode(gameRef, documentRef);
   const palette = resolvePaletteSelection(getPaletteSelection(gameRef), gameRef, systemMode);
-  const overrides = palette.selection !== "system";
-  const selectedPalette = palette.preset ?? (overrides ? {
-    id: "builtin-" + palette.mode,
-    name: palette.mode === "vigilia" ? "Vigília" : "Moderna",
-    baseMode: palette.mode,
-    colors: defaultPaletteColors(palette.mode),
-  } : null);
-
+  // Built-in palettes use the OP2 system's own visual switch. This changes only
+  // the CSS marker, never game.settings("ordem-paranormal-2e", "modo").
+  const visualMode = palette.preset?.baseMode ?? palette.mode;
+  const isCustom = Boolean(palette.preset);
   const body = documentRef.body;
+
   if (body?.classList) {
-    body.classList.remove("pt-op2-palette-overrides", "pt-op2-custom-palette");
-    if (overrides) body.classList.add("pt-op2-palette-overrides");
-    if (palette.preset) body.classList.add("pt-op2-custom-palette");
+    body.classList.toggle("op2-vigilia", visualMode === "vigilia");
+    body.classList.toggle("pt-op2-palette-overrides", isCustom);
+    body.classList.toggle("pt-op2-custom-palette", isCustom);
     if (body.dataset) {
       if (palette.preset) body.dataset.ptOp2Palette = palette.preset.id;
       else delete body.dataset.ptOp2Palette;
@@ -460,15 +460,15 @@ export function applyOp2ColorPalette({
   }
 
   let style = documentRef.getElementById?.(PALETTE_STYLE_ID);
-  if (selectedPalette) {
+  if (palette.preset) {
     if (!style) {
       style = documentRef.createElement("style");
       style.id = PALETTE_STYLE_ID;
       documentRef.head.append(style);
     }
     style.textContent = [
-      buildPaletteTokensCss(selectedPalette),
-      palette.preset ? buildCustomPaletteCss(palette.preset) : "",
+      buildPaletteTokensCss(palette.preset),
+      buildCustomPaletteCss(palette.preset),
     ].filter(Boolean).join("\n");
   } else {
     style?.remove?.();
@@ -775,7 +775,7 @@ export function registerOp2ColorPaletteSettings() {
   if (game.system?.id !== SYSTEM_ID) return false;
   game.settings.register(MODULE_ID, PRESETS_SETTING_KEY, {
     name: "Presets personalizados de cores do OP2",
-    scope: "world",
+    scope: "client",
     config: false,
     type: Object,
     default: {},
@@ -787,7 +787,7 @@ export function registerOp2ColorPaletteSettings() {
   game.settings.register(MODULE_ID, PALETTE_SETTING_KEY, {
     name: "Paleta de cores do sistema OP2",
     hint: "Escolha Moderna ou Vigília sem alterar o modo do Ordem Paranormal 2. Automático acompanha o modo do mundo; presets próprios também aparecem nesta lista.",
-    scope: "world",
+    scope: "client",
     config: true,
     type: String,
     default: "system",
@@ -803,7 +803,7 @@ export function registerOp2ColorPaletteSettings() {
     hint: "Crie, edite e salve presets próprios para a aparência do Ordem Paranormal 2.",
     icon: "fa-solid fa-palette",
     type: createPaletteEditorApplication(),
-    restricted: true,
+    restricted: false,
   });
   installPaletteEditorStyles();
   Hooks.on?.(PALETTE_CHANGED_HOOK, () => applyOp2ColorPalette());
