@@ -1136,8 +1136,10 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
   style.id = PALETTE_EDITOR_STYLE_ID;
   style.textContent = [
     ".pt-op2-palette-editor-window{display:flex!important;flex-direction:column!important;min-height:0!important;height:100%!important;overflow:hidden!important}",
-    ".pt-op2-palette-editor-window .window-content{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;overflow:hidden}",
-    ".pt-op2-palette-editor{display:flex;flex:1 1 auto;flex-direction:column;gap:.65rem;min-height:0;height:100%;max-height:100%;overflow:hidden;box-sizing:border-box}",
+    ".pt-op2-palette-editor-window .pt-op2-palette-editor{display:flex;flex:1 1 auto;flex-direction:column;gap:.55rem;min-height:0;height:auto;max-height:none;overflow:hidden;box-sizing:border-box}",
+    ".pt-op2-palette-editor-window .dialog-buttons{display:flex;flex:0 0 auto;gap:.4rem;padding:.45rem .6rem;margin-top:.35rem;border-top:1px solid var(--color-border-light-primary)}",
+    ".pt-op2-palette-editor-window .dialog-buttons button{min-height:2.1rem;flex:1 1 auto}",
+    ".pt-op2-palette-editor__header{display:flex;flex:0 0 auto;flex-direction:column;gap:.5rem;min-width:0}",
     ".pt-op2-palette-editor__toolbar,.pt-op2-palette-editor__name-row,.pt-op2-palette-editor__base-row{display:flex;align-items:end;flex-wrap:wrap;gap:.65rem;min-width:0}",
     ".pt-op2-palette-editor__toolbar label,.pt-op2-palette-editor__name-row label,.pt-op2-palette-editor__base-row label{display:flex;flex:1 1 220px;flex-direction:column;gap:.25rem;font-weight:600;min-width:0}",
     ".pt-op2-palette-editor__base-row{padding:.45rem .6rem;border:1px solid var(--color-border-light-primary);border-radius:5px;background:var(--color-cool-5,rgba(0,0,0,.12))}",
