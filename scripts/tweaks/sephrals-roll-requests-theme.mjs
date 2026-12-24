@@ -197,9 +197,15 @@ body.pt-srr-op2-mode-vigilia .srr-app .srr-rq-foot {
   border-color: rgb(212 208 195 / 0.2);
 }
 
-/* Keep Foundry's light theme coherent with OP2's own light-mode tokens. */
-:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-app .srr-body {
-  --srr-paper: #ece7df;
+/* Keep both the request window AND chat cards coherent with OP2's light mode.
+   The chat log may carry .theme-light itself instead of putting data-theme on :root. */
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-card,
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-app .srr-body,
+body.pt-srr-op2-mode-moderno .theme-light .srr-card,
+body.pt-srr-op2-mode-moderno .theme-light .srr-app .srr-body,
+.theme-light body.pt-srr-op2-mode-moderno .srr-card,
+.theme-light body.pt-srr-op2-mode-moderno .srr-app .srr-body {
+  --srr-paper: #f4f0e9;
   --srr-card: rgb(255 255 255 / 0.7);
   --srr-ink: #1a1512;
   --srr-muted: #6b615a;
@@ -211,11 +217,17 @@ body.pt-srr-op2-mode-vigilia .srr-app .srr-rq-foot {
   --srr-on-accent: #fff;
   --srr-pass: #4f7a30;
   --srr-fail: #a8281a;
+  background-image: none;
 }
 
-:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-app .srr-body {
-  --srr-paper: #dde4e8;
-  --srr-card: rgb(255 255 255 / 0.62);
+:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-card,
+:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-app .srr-body,
+body.pt-srr-op2-mode-vigilia .theme-light .srr-card,
+body.pt-srr-op2-mode-vigilia .theme-light .srr-app .srr-body,
+.theme-light body.pt-srr-op2-mode-vigilia .srr-card,
+.theme-light body.pt-srr-op2-mode-vigilia .srr-app .srr-body {
+  --srr-paper: #e7ecef;
+  --srr-card: #f2f5f7;
   --srr-ink: #1b2328;
   --srr-muted: #56636b;
   --srr-line: rgb(27 35 40 / 0.14);
@@ -226,6 +238,19 @@ body.pt-srr-op2-mode-vigilia .srr-app .srr-rq-foot {
   --srr-on-accent: #fff;
   --srr-pass: #4f7a30;
   --srr-fail: #a8281a;
+  background-image: none;
+}
+
+:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-card {
+  border-color: rgb(27 35 40 / 0.14);
+  border-left-color: #2f5866;
+  box-shadow: inset 0 0 0 1px rgb(27 35 40 / 0.035);
+}
+
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-card {
+  border-color: rgb(26 21 18 / 0.14);
+  border-left-color: #a8281a;
+  box-shadow: inset 0 0 0 1px rgb(26 21 18 / 0.035);
 }
 `;
 
