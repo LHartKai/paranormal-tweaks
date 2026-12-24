@@ -453,6 +453,7 @@ test("keeps the color group viewport flexible while preview and dialog close act
   assert.ok(source.includes(".pt-op2-palette-editor__colors-viewport{position:relative;display:block;flex:1 1 0;min-height:0"));
   assert.ok(source.includes("overflow-y:auto"));
   assert.ok(source.includes(".pt-op2-palette-editor__preview{display:flex;flex:0 0 auto"));
+  assert.ok(source.includes(".pt-op2-palette-editor-window .dialog-buttons{display:flex;flex:0 0 auto"));
   assert.ok(template.indexOf("data-palette-scroll-viewport") < template.indexOf("data-palette-preview"));
   assert.match(source, /label: "Fechar"/);
 });
@@ -533,7 +534,8 @@ test("offers selectable chat, roll, sheet, window and transmission previews", as
     assert.ok(template.includes('option value="' + preview + '"'), "missing " + preview + " preview option");
   }
   for (const fragment of [
-    "Mensagem OP2 e Roll Requests",
+    "Agora · Mensagem OP2",
+    "Roll Requests",
     "pt-op2-palette-editor__preview-attributes",
     "pt-op2-palette-editor__preview-resources",
     "Editar personagem",
@@ -550,8 +552,8 @@ test("shows the save preset action before the palette color editor", async () =>
   );
   const saveButton = template.indexOf('data-palette-action="save-new"');
   const nameField = template.indexOf("data-palette-name");
-  const tabs = template.indexOf('data-palette-group-tab="surfaces"');
-  const colors = template.indexOf('data-palette-group-panel="surfaces"');
+  const tabs = template.indexOf('data-palette-group-tab="{{id}}"');
+  const colors = template.indexOf('data-palette-group-panel="{{group.id}}"');
 
   assert.notEqual(saveButton, -1, "the Save preset button must exist");
   assert.ok(saveButton > nameField, "the Save preset button must follow the preset name");
@@ -609,9 +611,14 @@ test("palette editor uses functional category tabs, scheme selector and preview 
     new URL("../templates/op2-palette-editor.hbs", import.meta.url),
     "utf8",
   );
-  assert.ok(template.includes('data-palette-group-tab="surfaces"'));
-  assert.ok(template.includes('data-palette-group-tab="sheet"'));
-  assert.ok(template.includes('data-palette-group-tab="chat"'));
+  assert.ok(template.includes('data-palette-group-tab="{{id}}"'));
+  assert.ok(template.includes('data-palette-group-panel="{{group.id}}"'));
+  const groupIds = PALETTE_COLOR_GROUPS.map((group) => group.id);
+  assert.ok(groupIds.includes("surfaces"));
+  assert.ok(groupIds.includes("sheet"));
+  assert.ok(groupIds.includes("chat"));
+  assert.ok(groupIds.includes("rollGroups"));
+  assert.ok(groupIds.includes("semantic"));
   assert.ok(template.includes('select data-palette-scheme'));
   assert.ok(template.includes('select data-preview-type'));
   assert.doesNotMatch(template, /data-palette-tab="dark"|data-palette-tab="light"/);
