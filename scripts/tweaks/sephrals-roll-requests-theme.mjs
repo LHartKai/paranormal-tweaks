@@ -484,17 +484,15 @@ body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .srr-card-he
 
 /* OP2 result details: RA/RB stay visible with the total; exceptional outcomes
    are distinct from ordinary success/failure, whose visibility follows the DT rule. */
-.srr-card .srr-entry-result {
-  flex-wrap: wrap;
-}
-
 .srr-card .pt-srr-op2-result-details {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem;
-  flex: 0 0 100%;
-  margin-top: 0.12rem;
+  flex: 1 0 100%;
+  min-width: 0;
+  margin-left: 2.2rem;
+  margin-top: -0.18rem;
   color: var(--srr-muted);
   font-family: var(--op2-fonte-mono, "Courier New", monospace);
   font-size: 0.78em;
@@ -788,7 +786,7 @@ export function decorateSephralsRollRequestsResultDetails(message, html, {
           value.textContent = reading;
           details.append(value);
         }
-        cell.append?.(details);
+        row.append?.(details);
       }
     }
     decorated += 1;
