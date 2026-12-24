@@ -1,0 +1,235 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildOp2RollGroups,
+  createSephralsRollRequestsAdapter,
+  evaluateOp2RollMessage,
+  sephralsAdapterImportUrl,
+  SYSTEM_ID,
+} from "../scripts/tweaks/sephrals-roll-requests.mjs";
+
+const config = {
+  ATRIBUTOS: { fisico: {}, mente: {}, emocao: {} },
+  PERICIAS: {
+    atletismo: {},
+    furtividade: {},
+    animais: { modos: ["vigilia"] },
+    maquinas: { modos: ["moderno"] },
+    pesquisar: { rotulos: { vigilia: "inspecionar" } },
+  },
+  APTIDOES_PADRAO: ["ciencias", "exatas"],
+};
+
+test("builds OP2 attribute and skill groups for the current mode", () => {
+  const groups = buildOp2RollGroups({
+    config,
+    mode: "moderno",
+    translate: (_key, fallback) => fallback,
+  });
+  const attributes = groups.find((group) => group.type === "attribute");
+  const skills = groups.find((group) => group.type === "skill");
+
+  assert.deepEqual(attributes.options.map((option) => option.key), ["fisico", "mente", "emocao"]);
+  assert.ok(skills.options.some((option) => option.key === "furtividade"));
+  assert.ok(skills.options.some((option) => option.key === "maquinas"));
+  assert.ok(skills.options.some((option) => option.key === "aptidao.exatas"));
+  assert.equal(skills.options.some((option) => option.key === "animais"), false);
+});
+
+test("lists Vigília skills and only aptitudes visible in that mode or customized on the actor", () => {
+  const groups = buildOp2RollGroups({
+    config,
+    mode: "vigilia",
+    actors: [{
+      type: "personagem",
+      system: {
+        aptidoes: {
+          artes: { rotulo: "" },
+          ciencias: { rotulo: "" },
+          "conhecimento-local": { rotulo: "Conhecimento Local" },
+        },
+      },
+    }],
+    translate: (_key, fallback) => fallback,
+  });
+  const skills = groups.find((group) => group.type === "skill");
+  const keys = skills.options.map((option) => option.key);
+
+  assert.ok(keys.includes("animais"));
+  assert.ok(keys.includes("aptidao.artes"));
+  assert.ok(keys.includes("aptidao.conhecimento-local"));
+  assert.equal(keys.includes("aptidao.ciencias"), false);
+});
+
+test("adds actor-specific NPC skills without exposing them globally", () => {
+  const groups = buildOp2RollGroups({
+    config,
+    mode: "moderno",
+    actors: [{
+      type: "npc",
+      system: {
+        pericias: {
+          intimidacao: { rotulo: "Intimidação do Cultista" },
+          rastrear: { rotulo: "Rastrear" },
+        },
+      },
+    }],
+    translate: (_key, fallback) => fallback,
+  });
+  const skills = groups.find((group) => group.type === "skill");
+  assert.ok(skills.options.some((option) => option.key === "rastrear" && option.label === "Rastrear"));
+  assert.equal(buildOp2RollGroups({ config, mode: "moderno" })
+    .find((group) => group.type === "skill").options.some((option) => option.key === "rastrear"), false);
+});
+
+test("keeps only player character actors in Roll Requests party scopes", () => {
+  const adapter = createSephralsRollRequestsAdapter({
+    generic: { roll() {}, evaluate() {} },
+  });
+  assert.equal(adapter.isCharacter({ type: "personagem" }), true);
+  assert.equal(adapter.isCharacter({ type: "npc" }), false);
+  assert.equal(adapter.isCharacter({ type: "cena-acao" }), false);
+});
+
+test("uses OP2's native roll API, passing visible DT and preserving quick-roll behavior", async () => {
+  let call;
+  const roll = { resultado: { total: 17, sucesso: true, desfecho: "sucesso" } };
+  const adapter = createSephralsRollRequestsAdapter({
+    generic: { async roll() {}, evaluate() {} },
+    getConfig: () => config,
+    getRollTest: async (...args) => {
+      call = args;
+      return roll;
+    },
+  });
+  const actor = {
+    name: "Agente",
+    system: {
+      resolverChave: (key) => key === "furtividade" ? { tipo: "pericia" } : null,
+    },
+  };
+
+  const result = await adapter.roll(actor, {
+    type: "skill",
+    key: "furtividade",
+    dc: 15,
+    showDc: true,
+  }, { fastForward: true });
+
+  assert.equal(result, roll);
+  assert.equal(call[0], actor);
+  assert.deepEqual(call[1], {
+    chavePericia: "furtividade",
+    dt: 15,
+    semDT: false,
+    oposto: false,
+    contexto: "Furtividade",
+    rapido: true,
+  });
+});
+
+test("hides the native OP2 verdict for secret DCs and opposed contests", async () => {
+  const calls = [];
+  const adapter = createSephralsRollRequestsAdapter({
+    generic: { async roll() {}, evaluate() {} },
+    getConfig: () => config,
+    getRollTest: async (_actor, options) => {
+      calls.push(options);
+      return {};
+    },
+  });
+  const actor = { system: { resolverChave: () => ({ tipo: "pericia" }) } };
+
+  await adapter.roll(actor, { type: "skill", key: "furtividade", dc: 18, showDc: false });
+  await adapter.roll(actor, {
+    type: "skill",
+    key: "furtividade",
+    contest: { type: "skill", key: "atletismo", form: "roll" },
+  });
+
+  assert.equal(calls[0].dt, null);
+  assert.equal(calls[0].semDT, true);
+  assert.equal(calls[0].oposto, false);
+  assert.equal(calls[1].semDT, true);
+  assert.equal(calls[1].oposto, true);
+});
+
+test("delegates formula requests to Roll Requests' generic adapter", async () => {
+  let args;
+  const generic = {
+    async roll(...input) {
+      args = input;
+      return "formula result";
+    },
+    evaluate() {
+      return { total: 9 };
+    },
+  };
+  const adapter = createSephralsRollRequestsAdapter({ generic });
+  const actor = { name: "Agente" };
+  const request = { type: "formula", formula: "1d20 + 3", label: "Teste próprio" };
+  const options = { fastForward: false };
+
+  assert.equal(await adapter.roll(actor, request, options), "formula result");
+  assert.deepEqual(args, [actor, request, options]);
+  assert.deepEqual(adapter.evaluate({}, request), { total: 9 });
+});
+
+test("accepts only OP2 test cards for system test requests", () => {
+  const adapter = createSephralsRollRequestsAdapter({
+    generic: { roll() {}, evaluate() {} },
+  });
+  assert.equal(adapter.matches({
+    flags: { [SYSTEM_ID]: { tipo: "teste" } },
+  }, { type: "skill" }), true);
+  assert.equal(adapter.matches({
+    flags: { [SYSTEM_ID]: { tipo: "ataque" } },
+  }, { type: "skill" }), false);
+});
+
+test("judges hidden DCs in Roll Requests while retaining OP2 critical outcomes", () => {
+  const hiddenResult = (total, desfecho = "indefinido") => ({
+    rolls: [{
+      total,
+      resultado: { total, sucesso: null, desfecho },
+    }],
+    flags: { [SYSTEM_ID]: { tipo: "teste", desfecho } },
+  });
+
+  assert.deepEqual(
+    evaluateOp2RollMessage(hiddenResult(16), { dc: 15, showDc: false }),
+    { total: 16, natural: null, success: true, degree: "success" },
+  );
+  assert.deepEqual(
+    evaluateOp2RollMessage(hiddenResult(20, "falha-critica"), { dc: 15, showDc: false }),
+    { total: 20, natural: null, success: false, degree: "criticalFailure" },
+  );
+  assert.deepEqual(
+    evaluateOp2RollMessage(hiddenResult(3, "critico"), { dc: 15, showDc: false }),
+    { total: 3, natural: null, success: true, degree: "criticalSuccess" },
+  );
+});
+
+test("uses the OP2 system verdict for visible and default DTs", () => {
+  const message = {
+    rolls: [{
+      total: 12,
+      resultado: { total: 12, sucesso: false, desfecho: "falha" },
+    }],
+  };
+  assert.deepEqual(
+    evaluateOp2RollMessage(message, { dc: 15, showDc: true }),
+    { total: 12, natural: null, success: false, degree: "failure" },
+  );
+});
+
+test("normalizes the module path for the defensive adapter import", () => {
+  assert.equal(
+    sephralsAdapterImportUrl({ path: "modules/sephrals-roll-requests/" }),
+    "/modules/sephrals-roll-requests/scripts/adapters/index.mjs",
+  );
+  assert.equal(
+    sephralsAdapterImportUrl({}),
+    "/modules/sephrals-roll-requests/scripts/adapters/index.mjs",
+  );
+});
