@@ -433,8 +433,8 @@ test("keeps the Moderno/Vigília preset base selector visible and independent", 
   assert.ok(nameRow >= 0 && baseRow > nameRow, "base selector should be a distinct row after the preset name");
   assert.ok(loadPreset >= 0, "saved presets remain loadable");
   assert.ok(template.includes('select data-palette-base'), "the preset base selector should be visible");
-  assert.match(template, /option value="moderno"[^>]*>Moderna<\\/option>/);
-  assert.match(template, /option value="vigilia"[^>]*>Vigília<\\/option>/);
+  assert.ok(template.includes('value="moderno" {{#if baseIsModerno}}selected{{/if}}>Moderna</option>'));
+  assert.ok(template.includes('value="vigilia" {{#if baseIsVigilia}}selected{{/if}}>Vigília</option>'));
   assert.ok(viewport >= 0 && viewport < darkPanel && darkPanel < lightPanel, "both schemes should share one scroll viewport");
   assert.match(template.slice(viewport, lightPanel), /data-palette-panel="dark"/);
 });
@@ -444,11 +444,11 @@ test("uses one aligned scroll viewport for the color panels and hides the inacti
     new URL("../scripts/tweaks/op2-color-palettes.mjs", import.meta.url),
     "utf8",
   );
-  assert.match(source, /__colors-viewport\\{[^}]*overflow-y:auto/);
-  assert.match(source, /__colors-viewport\\{[^}]*scrollbar-gutter:stable/);
-  assert.match(source, /__colors\\[hidden\\]\\{display:none!important\\}/);
-  assert.match(source, /const viewport = root\\.querySelector\\("\\[data-palette-scroll-viewport\\]"\\);[\\s\\S]*?viewport\\.scrollTop = 0/);
-});
+  assert.ok(source.includes(".pt-op2-palette-editor__colors-viewport{position:relative;display:block;flex:0 1 auto;min-height:140px;max-height:min(36vh,340px);width:100%;min-width:0;overflow-y:auto"));
+  assert.ok(source.includes("scrollbar-gutter:stable"));
+  assert.ok(source.includes(".pt-op2-palette-editor__colors[hidden]{display:none!important}"));
+  assert.ok(source.includes('const viewport = root.querySelector("[data-palette-scroll-viewport]");'));
+  assert.ok(source.includes("viewport.scrollTop = 0"));
 
 test("previews envelope, native card, Roll Requests rows, buttons and outcome states", async () => {
   const template = await readFile(
