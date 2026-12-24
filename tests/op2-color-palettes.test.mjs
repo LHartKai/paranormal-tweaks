@@ -175,6 +175,9 @@ test("exposes independently editable chat message, card, row and button colors",
   assert.match(css, /--srr-chat-button-background: #505152;/);
   assert.match(css, /body\.pt-op2-palette-overrides \.chat-message\.op2/);
   assert.match(css, /body\.pt-op2-palette-overrides \.chat-message\.op2\.srr-message \.srr-card/);
+  assert.match(css, /body\.pt-op2-palette-overrides \.chat-message\.op2 \{ background: var\(--op2-chat-message-background\) !important; border: 1px solid var\(--op2-chat-message-border\) !important;/);
+  assert.match(css, /body\.pt-op2-palette-overrides \.chat-message\.op2\.srr-message \.srr-card \{ background-color: var\(--op2-chat-card-background\) !important; border: 1px solid var\(--op2-chat-card-border\) !important;/);
+  assert.match(css, /body\.pt-op2-palette-overrides \.chat-message\.op2\.srr-message \.srr-card \.srr-entry \{ background-color: var\(--op2-chat-row-background\) !important; border: 1px solid var\(--op2-chat-row-border\) !important;/);
 });
 
 function normalizeLegacyPresetForTest() {
@@ -445,7 +448,7 @@ test("uses one aligned scroll viewport for the color panels and hides the inacti
     new URL("../scripts/tweaks/op2-color-palettes.mjs", import.meta.url),
     "utf8",
   );
-  assert.ok(source.includes(".pt-op2-palette-editor__colors-viewport{position:relative;display:block;flex:0 1 auto;min-height:140px;max-height:min(36vh,340px);width:100%;min-width:0;overflow-y:auto"));
+  assert.ok(source.includes(".pt-op2-palette-editor__colors-viewport{position:relative;display:block;flex:1 1 0;min-height:160px;max-height:none;height:auto;width:100%;min-width:0;overflow-y:auto"));
   assert.ok(source.includes("scrollbar-gutter:stable"));
   assert.ok(source.includes(".pt-op2-palette-editor__colors[hidden]{display:none!important}"));
   assert.ok(source.includes('const viewport = root.querySelector("[data-palette-scroll-viewport]");'));
@@ -553,4 +556,29 @@ test("shows the save preset action before the palette color editor", async () =>
   assert.ok(saveButton < tabs, "the Save preset button must be visible before the theme tabs");
   assert.ok(saveButton < colors, "the Save preset button must be visible before the color editor");
   assert.ok(template.includes('<i class="fa-solid fa-save"></i> Salvar preset'));
+});
+
+
+test("deleting the selected preset restores its prior selection when storage rejects deletion", async () => {
+  const preset = makePreset("rollback");
+  let selection = "custom:rollback";
+  const gameRef = {
+    system: { id: "ordem-paranormal-2e" },
+    settings: {
+      get: (_moduleId, key) => {
+        if (key === PRESETS_SETTING_KEY) return { rollback: preset };
+        if (key === PALETTE_SETTING_KEY) return selection;
+        if (key === "modo") return "moderno";
+        return undefined;
+      },
+      set: async (_moduleId, key) => {
+        if (key === PALETTE_SETTING_KEY) selection = "system";
+        if (key === PRESETS_SETTING_KEY) throw new Error("write rejected");
+      },
+      settings: { get: () => null },
+    },
+  };
+
+  await assert.rejects(() => deleteSavedColorPreset("rollback", gameRef), /write rejected/);
+  assert.equal(selection, "custom:rollback", "the previous selection should be restored on failure");
 });
