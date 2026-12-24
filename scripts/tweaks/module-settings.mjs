@@ -20,14 +20,21 @@ export const FEATURE_SETTINGS = Object.freeze({
   glimpsePoiDescription: "glimpsePoiDescription",
   sephralsRollRequests: "sephralsRollRequests",
   sephralsRollRequestsTheme: "sephralsRollRequestsTheme",
+  unifiedChatAesthetics: "unifiedChatAesthetics",
 });
 
 export const FEATURE_CATEGORIES = Object.freeze([
   {
     id: "visual",
     label: "Efeitos Visuais",
-    description: "Ajustes de animação e apresentação visual das rolagens.",
+    description: "Ajustes de animação, apresentação das rolagens e identidade visual do chat.",
     features: [
+      {
+        id: "unifiedChatAesthetics",
+        name: "Unificação estética do chat",
+        hint: "Aplica a estética do modo OP2 ativo (Moderno ou Vigília) ao envelope de todas as mensagens do chat, incluindo cards de outros módulos. O conteúdo interno dos cards continua sob controle de cada módulo.",
+        default: true,
+      },
       {
         id: "blindFallTableRolls",
         name: "Blind Roll com Ghost Dice",
