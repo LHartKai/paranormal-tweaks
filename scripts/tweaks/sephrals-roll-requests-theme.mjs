@@ -584,7 +584,7 @@ export function decorateSephralsRollRequestsWindow(app, html, {
   return decorated;
 }
 
-function resolveOp2Mode(gameRef = globalThis.game) {
+export function resolveOp2Mode(gameRef = globalThis.game) {
   try {
     const mode = gameRef?.settings?.get?.(SYSTEM_ID, "modo");
     return mode === "vigilia" ? "vigilia" : "moderno";
