@@ -163,7 +163,10 @@ test("does not publish a test message when the OP2 dialog is cancelled", async (
     getRollTest: async () => null,
     sendTestToChat: async () => { published = true; },
   });
-  const actor = {system: {resolverChave: () => ({tipo: "pericia"})}};
+  const actor = {
+    name: "Agente",
+    system: {resolverChave: () => ({tipo: "pericia"})},
+  };
   assert.equal(await adapter.roll(actor, {type: "skill", key: "furtividade"}), false);
   assert.equal(published, false);
 });
