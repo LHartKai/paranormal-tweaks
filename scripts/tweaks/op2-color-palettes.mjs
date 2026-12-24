@@ -529,26 +529,36 @@ function notify(type, message) {
 let PaletteEditorApplication;
 function createPaletteEditorApplication() {
   if (PaletteEditorApplication) return PaletteEditorApplication;
-  const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
-  PaletteEditorApplication = class extends HandlebarsApplicationMixin(ApplicationV2) {
-    static DEFAULT_OPTIONS = {
-      id: "paranormal-tweaks-op2-palette-editor",
-      classes: ["paranormal-tweaks", "paranormal-tweaks-op2-palette-editor"],
-      window: {
-        title: "Personalizar paleta de cores do sistema",
-        icon: "fa-solid fa-palette",
-        resizable: true,
-        contentClasses: ["pt-op2-palette-editor-window"],
-      },
-      position: { width: 820, height: 760 },
-    };
-    static PARTS = {
-      body: {
+
+  // registerMenu in Foundry V13 still opens legacy FormApplication submenus.
+  // FormApplication remains supported by V14, so use it for this settings entry
+  // to keep the same button behavior on both supported Foundry generations.
+  const FormApplication = foundry.appv1?.api?.FormApplication ?? globalThis.FormApplication;
+  if (typeof FormApplication !== "function") {
+    throw new Error("[paranormal-tweaks] Foundry FormApplication API is unavailable.");
+  }
+
+  PaletteEditorApplication = class extends FormApplication {
+    static get defaultOptions() {
+      const parent = super.defaultOptions ?? {};
+      return {
+        ...parent,
+        id: "paranormal-tweaks-op2-palette-editor",
+        classes: [
+          ...(parent.classes ?? []),
+          "paranormal-tweaks",
+          "paranormal-tweaks-op2-palette-editor",
+        ],
         template: "modules/" + MODULE_ID + "/templates/op2-palette-editor.hbs",
-        scrollable: [".pt-op2-palette-editor__colors"],
-      },
-    };
-    async _prepareContext() {
+        title: "Personalizar paleta de cores do sistema",
+        width: 820,
+        height: 760,
+        resizable: true,
+        closeOnSubmit: false,
+      };
+    }
+
+    async getData(_options = {}) {
       const presets = getSavedColorPresets();
       const selected = getPaletteSelection();
       const activeId = selected.startsWith("custom:") ? selected.slice(7) : "";
@@ -558,7 +568,11 @@ function createPaletteEditorApplication() {
       const colors = activePreset?.colors ?? defaultPaletteColors(baseMode);
       this._loadedPresetId = activePreset?.id ?? null;
       return {
-        presets: presets.map((preset) => ({ id: preset.id, name: preset.name, selected: preset.id === activePreset?.id })),
+        presets: presets.map((preset) => ({
+          id: preset.id,
+          name: preset.name,
+          selected: preset.id === activePreset?.id,
+        })),
         presetName: activePreset?.name ?? "",
         baseMode,
         baseIsModerno: baseMode === "moderno",
@@ -568,9 +582,10 @@ function createPaletteEditorApplication() {
         lightGroups: editorGroups(colors.light),
       };
     }
-    async _onRender(context, options) {
-      await super._onRender(context, options);
-      const root = this.element;
+
+    activateListeners(html) {
+      super.activateListeners(html);
+      const root = html?.jquery ? html[0] : html?.[0] ?? html ?? this.element;
       if (!root || root.dataset.ptPaletteEditorWired === "true") return;
       root.dataset.ptPaletteEditorWired = "true";
 
@@ -610,7 +625,8 @@ function createPaletteEditorApplication() {
         const base = event.target?.closest?.("[data-palette-base]");
         if (base && root.contains(base)) {
           this._loadedPresetId = null;
-          root.querySelector("[data-palette-load]").value = "";
+          const load = root.querySelector("[data-palette-load]");
+          if (load) load.value = "";
           this._resetToBase(root);
         }
         this._updatePreview(root);
@@ -620,6 +636,7 @@ function createPaletteEditorApplication() {
       });
       this._updatePreview(root);
     }
+
     _collectDraft(root) {
       const colors = { dark: {}, light: {} };
       const base = root.querySelector("[data-palette-base]")?.value === "vigilia" ? "vigilia" : "moderno";
@@ -636,10 +653,14 @@ function createPaletteEditorApplication() {
         colors,
       };
     }
+
     _setDraft(root, preset) {
-      root.querySelector("[data-palette-name]").value = preset.name ?? "";
-      root.querySelector("[data-palette-base]").value = preset.baseMode;
-      root.querySelector("[data-palette-load]").value = preset.id ?? "";
+      const name = root.querySelector("[data-palette-name]");
+      const base = root.querySelector("[data-palette-base]");
+      const load = root.querySelector("[data-palette-load]");
+      if (name) name.value = preset.name ?? "";
+      if (base) base.value = preset.baseMode;
+      if (load) load.value = preset.id ?? "";
       for (const scheme of ["dark", "light"]) {
         for (const field of COLOR_FIELD_IDS) {
           const input = root.querySelector('[data-color-key="' + field + '"][data-color-scheme="' + scheme + '"]');
@@ -648,6 +669,7 @@ function createPaletteEditorApplication() {
       }
       this._updatePreview(root);
     }
+
     _loadPreset(root, preset) {
       this._loadedPresetId = preset.id;
       this._setDraft(root, preset);
@@ -656,6 +678,7 @@ function createPaletteEditorApplication() {
       if (update) update.disabled = false;
       if (remove) remove.disabled = false;
     }
+
     _resetToBase(root) {
       const baseMode = root.querySelector("[data-palette-base]")?.value === "vigilia" ? "vigilia" : "moderno";
       this._setDraft(root, { id: "", name: "", baseMode, colors: defaultPaletteColors(baseMode) });
@@ -667,6 +690,7 @@ function createPaletteEditorApplication() {
       const load = root.querySelector("[data-palette-load]");
       if (load) load.value = "";
     }
+
     _updatePreview(root) {
       const preview = root.querySelector("[data-palette-preview]");
       if (!preview) return;
@@ -679,6 +703,7 @@ function createPaletteEditorApplication() {
       preview.style.setProperty("--pt-preview-success", colors.success);
       preview.style.setProperty("--pt-preview-danger", colors.danger);
     }
+
     async _savePreset(root, updateExisting) {
       const draft = this._collectDraft(root);
       if (!draft.name) {
@@ -707,6 +732,7 @@ function createPaletteEditorApplication() {
         notify("error", "Não foi possível salvar o preset de cores.");
       }
     }
+
     _refreshPresetOptions(select, presets, selectedId) {
       if (!select) return;
       const empty = document.createElement("option");
@@ -721,6 +747,7 @@ function createPaletteEditorApplication() {
       }
       select.value = selectedId ?? "";
     }
+
     async _deletePreset(root) {
       if (!this._loadedPresetId) return;
       const id = this._loadedPresetId;
@@ -736,11 +763,17 @@ function createPaletteEditorApplication() {
         this._resetToBase(root);
         notify("info", "Preset excluído.");
       } catch (error) {
-        console.error("[paranormal-tweaks] Could not delete color preset.", error);
+        console.error("[paranormal-tweaks] Could not delete preset.", error);
         notify("error", "Não foi possível excluir o preset.");
       }
     }
+
+    async _updateObject(_event, _formData) {
+      // The editor persists explicitly through its Save buttons; form submission
+      // is intentionally disabled to avoid accidental page-level submissions.
+    }
   };
+
   return PaletteEditorApplication;
 }
 
