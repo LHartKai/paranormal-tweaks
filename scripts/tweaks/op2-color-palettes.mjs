@@ -798,7 +798,12 @@ function createPaletteEditorApplication() {
         },
         position: { width: 820, height: 760 },
         content,
-        buttons: [],
+        buttons: [{
+          action: "close",
+          label: "Fechar",
+          icon: "fa-solid fa-xmark",
+          default: true,
+        }],
         modal: false,
       });
 
