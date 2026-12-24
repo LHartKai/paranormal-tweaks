@@ -741,7 +741,8 @@ export function decorateSephralsRollRequestsResultDetails(message, html, {
     const total = cell?.querySelector?.(".srr-total");
     if (!cell || !total) continue;
 
-    removeAll(cell, ".pt-srr-op2-result-details, .pt-srr-op2-outcome");
+    removeAll(row, ".pt-srr-op2-result-details");
+    removeAll(cell, ".pt-srr-op2-outcome");
 
     const critical = result.critical === true || result.critico === true
       || result.degree === "criticalSuccess";
