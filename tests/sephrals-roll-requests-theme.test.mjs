@@ -285,7 +285,7 @@ function makeResultCardDom() {
     append(...nodes) { this.children.push(...nodes); },
     querySelectorAll(selector) {
       if (selector === ".pt-srr-op2-result-details") {
-        return this.children.filter(child => child.className === "pt-srr-op2-result-details");
+        return this.children.filter(child => !child.removed && child.className === "pt-srr-op2-result-details");
       }
       return [];
     },
