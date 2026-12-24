@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   applySephralsRollRequestsTheme,
   decorateSephralsRollRequestsCard,
+  decorateSephralsRollRequestsProfiles,
+  decorateSephralsRollRequestsWindow,
   registerSephralsRollRequestsTheme,
   resolveOp2Mode,
   SEPHRALS_ROLL_REQUESTS_THEME_CSS,
@@ -184,6 +186,101 @@ test("marks Roll Requests chat envelopes as OP2 and adds the native title tag", 
   assert.equal(decorateSephralsRollRequestsCard({}, unrelated), false);
 });
 
+
+test("colors each result row from its actor profile, including unlinked tokens", () => {
+  const rows = [
+    { dataset: { entryId: "exec" } },
+    { dataset: { entryId: "analyst" } },
+    { dataset: { entryId: "vigilante" } },
+    { dataset: { entryId: "npc" } },
+  ];
+  const card = {
+    querySelectorAll: (selector) => selector === ".srr-entry[data-entry-id]" ? rows : [],
+  };
+  const root = {
+    classList: { contains: (name) => ["chat-message", "srr-message"].includes(name) },
+    querySelector: (selector) => selector === ".srr-card" ? card : null,
+    querySelectorAll: (selector) => card.querySelectorAll(selector),
+  };
+  const actors = {
+    "Actor.exec": { documentName: "Actor", system: { perfil: "executor" } },
+    "Actor.analyst": { documentName: "Actor", system: { perfil: "analista" } },
+    "Actor.vigilante": { documentName: "Actor", system: { perfil: "vigilante" } },
+    "Scene.scene.Token.unlinked": {
+      documentName: "Token",
+      actor: { system: { perfil: "analista" } },
+    },
+    "Actor.npc": { documentName: "Actor", system: {} },
+  };
+  const request = {
+    entries: [
+      { id: "exec", actorUuid: "Actor.exec", tokenUuid: null },
+      { id: "analyst", actorUuid: "Actor.analyst", tokenUuid: null },
+      { id: "vigilante", actorUuid: "Actor.vigilante", tokenUuid: null },
+      { id: "npc", actorUuid: "Actor.npc", tokenUuid: null },
+    ],
+  };
+  // Replace the second entry with an unlinked token. The token's actor profile wins.
+  request.entries[1] = {
+    id: "analyst",
+    actorUuid: "Actor.exec",
+    tokenUuid: "Scene.scene.Token.unlinked",
+  };
+  const message = { flags: { "sephrals-roll-requests": { request } } };
+
+  assert.equal(decorateSephralsRollRequestsProfiles(message, root, {
+    resolveUuid: (uuid) => actors[uuid] ?? null,
+  }), 3);
+  assert.equal(rows[0].dataset.perfil, "executor");
+  assert.equal(rows[1].dataset.perfil, "analista");
+  assert.equal(rows[2].dataset.perfil, "vigilante");
+  assert.equal(rows[3].dataset.perfil, undefined);
+});
+
+test("colors Request Rolls character tiles from the actor or unlinked token profile", () => {
+  const tiles = [
+    { input: { value: "Actor.executor" }, dataset: {} },
+    { input: { value: "Scene.scene.Token.vigilante" }, dataset: {} },
+    { input: { value: "Actor.no-profile" }, dataset: {} },
+  ];
+  const root = {
+    querySelectorAll: (selector) => selector === ".srr-tile" ? tiles : [],
+  };
+  for (const tile of tiles) {
+    tile.querySelector = (selector) => selector === 'input[name="actor"]' ? tile.input : null;
+  }
+  const docs = {
+    "Actor.executor": { documentName: "Actor", system: { perfil: "executor" } },
+    "Scene.scene.Token.vigilante": {
+      documentName: "Token",
+      actor: { system: { perfil: "vigilante" } },
+    },
+    "Actor.no-profile": { documentName: "Actor", system: {} },
+  };
+
+  assert.equal(decorateSephralsRollRequestsWindow({id: "srr-request"}, root, {
+    resolveUuid: (uuid) => docs[uuid] ?? null,
+  }), 2);
+  assert.equal(tiles[0].dataset.perfil, "executor");
+  assert.equal(tiles[1].dataset.perfil, "vigilante");
+  assert.equal(tiles[2].dataset.perfil, undefined);
+});
+
+test("applies official OP2 profile colors to Roll, failure mark and character bar", () => {
+  for (const profile of ["executor", "analista", "vigilante"]) {
+    assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, new RegExp(
+      String.raw`\\.srr-entry\\[data-perfil="${profile}"\\]`,
+    ));
+  }
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--pt-srr-profile-fill: #c8321e/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--pt-srr-profile-fill: #367dde/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--pt-srr-profile-fill: #4b7d20/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-card \.srr-entry\[data-perfil\] \{\s*border-left-color: var\(--pt-srr-profile-line\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-card \.srr-entry\[data-perfil\] \.srr-roll \{[\s\S]*?background: var\(--pt-srr-profile-fill\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-card \.srr-entry\[data-perfil\] \.srr-fail \{\s*color: var\(--pt-srr-profile-line\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] \.srr-entry\[data-perfil="analista"\][\s\S]*?--pt-srr-profile-line: #24589e/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] \.srr-entry\[data-perfil="vigilante"\][\s\S]*?--pt-srr-profile-line: #345818/);
+});
 
 test("themes the Request Rolls window like the OP2 Investigation panel in both modes", () => {
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-app \.srr-body \{[\s\S]*?--srr-paper: #0d0908;[\s\S]*?--srr-card: #16100e;[\s\S]*?--srr-field: #1e1614/);
