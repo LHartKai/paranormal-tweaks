@@ -17,6 +17,7 @@ export const SYSTEM_ID = "ordem-paranormal-2e";
 export const ROLL_REQUESTS_ID = "sephrals-roll-requests";
 export const FEATURE_ID = "sephralsRollRequests";
 export const MASTER_CONTROLLED_DT_FEATURE_ID = "masterControlledDt";
+export const OP2_TEST_MODULE_PATH = "/systems/ordem-paranormal-2e/module/dice/teste.mjs";
 
 const ATTRIBUTE_FALLBACKS = {
   fisico: "Físico",
@@ -331,6 +332,7 @@ export function createSephralsRollRequestsAdapter({
   generic,
   enabled = () => true,
   getRollTest = () => globalThis.game?.op2?.rolarTeste,
+  sendTestToChat = async () => {},
   getConfig = () => globalThis.CONFIG?.OP2,
   getActors = () => [],
   isMasterControlledDtEnabled = () => false,
@@ -394,6 +396,9 @@ export function createSephralsRollRequestsAdapter({
           .find((option) => option.key === request.key)?.label
         || request.key;
 
+      // Ask OP2 to run the exact same native test, but suppress its immediate
+      // chat publication. With semCard:true, rolarTeste awaits showForRoll()
+      // before returning (including post-roll choices/reactions when present).
       const roll = await rollTest(actor, {
         chavePericia: request.key,
         dt: contest || useSystemHiddenDt ? null : dt,
@@ -401,10 +406,17 @@ export function createSephralsRollRequestsAdapter({
         oposto: contest,
         contexto: label,
         rapido: options.fastForward === true,
+        semCard: true,
       });
 
       // null means the user cancelled the native OP2 test dialog.
-      return roll ?? false;
+      if (!roll) return false;
+
+      // Publish the native OP2 chat card only after Dice So Nice has finished.
+      // OP2's own exporter sets dice-so-nice.skip so the same roll is not
+      // animated for a second time when this delayed message enters the chat.
+      await sendTestToChat(roll, actor, { pularDados3D: true });
+      return roll;
     },
 
     matches(message, request) {
@@ -449,6 +461,7 @@ export function sephralsAdapterImportUrl(moduleRecord) {
  */
 export async function registerSephralsRollRequests({
   importAdapterModule = (url) => import(url),
+  importOp2TestModule = (url) => import(url),
   gameRef = globalThis.game,
   hooks = globalThis.Hooks,
   isMasterControlledDtEnabled = () => isFeatureEnabled(MASTER_CONTROLLED_DT_FEATURE_ID),
@@ -465,6 +478,11 @@ export async function registerSephralsRollRequests({
 
   try {
     const upstream = await importAdapterModule(sephralsAdapterImportUrl(moduleRecord));
+    const op2TestModule = await importOp2TestModule(OP2_TEST_MODULE_PATH);
+    if (typeof op2TestModule?.enviarParaChat !== "function") {
+      console.warn("[paranormal-tweaks] OP2 chat publisher unavailable; Sephral's Roll Requests integration skipped safely.");
+      return false;
+    }
     if (!upstream?.ADAPTERS || typeof upstream.ADAPTERS !== "object"
       || typeof upstream.generic?.roll !== "function"
       || typeof upstream.generic?.evaluate !== "function") {
@@ -476,6 +494,7 @@ export async function registerSephralsRollRequests({
       generic: upstream.generic,
       enabled: () => isFeatureSettingEnabled(FEATURE_ID),
       getRollTest: () => gameRef.op2?.rolarTeste,
+      sendTestToChat: (roll, actor, options) => op2TestModule.enviarParaChat(roll, actor, options),
       getConfig: () => globalThis.CONFIG?.OP2,
       getActors: () => gameRef.actors ?? [],
       isMasterControlledDtEnabled,

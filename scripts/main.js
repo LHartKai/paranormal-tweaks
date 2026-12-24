@@ -12,7 +12,7 @@ import { registerReadinessVisualClarity } from "./tweaks/readiness-visual-clarit
 import { registerGlimpsePoiDescription } from "./tweaks/glimpse-poi-description.mjs";
 import { registerSephralsRollRequests } from "./tweaks/sephrals-roll-requests.mjs";
 import { registerSephralsRollRequestsTheme } from "./tweaks/sephrals-roll-requests-theme.mjs";
-import { registerSephralsRollRequestsDiceAnimationDeferral } from "./tweaks/sephrals-roll-requests-dice-timing.mjs";
+
 import { registerSephralsRollRequestsSceneControl } from "./tweaks/sephrals-roll-requests-controls.mjs";
 import { registerSephralsRollRequestsEntryPointRemoval } from "./tweaks/sephrals-roll-requests-entry-points.mjs";
 import { registerSephralsRollRequestsChatOrder } from "./tweaks/sephrals-roll-requests-chat-order.mjs";
@@ -34,8 +34,6 @@ Hooks.once("init", registerResourceBarDrag);
 Hooks.once("init", registerResourceValueAdjustment);
 Hooks.once("init", registerActionSceneOriginalNames);
 Hooks.once("init", registerDeferredCriticalSounds);
-// Wrap Sephral's own answer handlers before its init callback registers them.
-registerSephralsRollRequestsDiceAnimationDeferral();
 Hooks.once("init", registerReadinessVisualClarity);
 Hooks.once("init", registerGlimpsePoiDescription);
 Hooks.once("init", registerParanormalTweaksSettings);

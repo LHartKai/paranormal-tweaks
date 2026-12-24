@@ -106,15 +106,25 @@ test("keeps only player character actors in Roll Requests party scopes", () => {
   assert.equal(adapter.isCharacter({ type: "cena-acao" }), false);
 });
 
-test("uses OP2's native roll API, passing visible DT and preserving quick-roll behavior", async () => {
+test("uses OP2's native roll API and publishes its card only after the native animation finishes", async () => {
   let call;
+  const sequence = [];
   const roll = { resultado: { total: 17, sucesso: true, desfecho: "sucesso" } };
   const adapter = createSephralsRollRequestsAdapter({
     generic: { async roll() {}, evaluate() {} },
     getConfig: () => config,
     getRollTest: () => async (...args) => {
       call = args;
+      sequence.push("native-roll-start");
+      await Promise.resolve();
+      sequence.push("native-roll-finished");
       return roll;
+    },
+    sendTestToChat: async (...args) => {
+      sequence.push("publish-chat");
+      assert.equal(args[0], roll);
+      assert.equal(args[1], actor);
+      assert.deepEqual(args[2], {pularDados3D: true});
     },
   });
   const actor = {
@@ -140,7 +150,21 @@ test("uses OP2's native roll API, passing visible DT and preserving quick-roll b
     oposto: false,
     contexto: "Furtividade",
     rapido: true,
+    semCard: true,
   });
+  assert.deepEqual(sequence, ["native-roll-start", "native-roll-finished", "publish-chat"]);
+});
+
+test("does not publish a test message when the OP2 dialog is cancelled", async () => {
+  let published = false;
+  const adapter = createSephralsRollRequestsAdapter({
+    generic: { async roll() {}, evaluate() {} },
+    getRollTest: async () => null,
+    sendTestToChat: async () => { published = true; },
+  });
+  const actor = {system: {resolverChave: () => ({tipo: "pericia"})}};
+  assert.equal(await adapter.roll(actor, {type: "skill", key: "furtividade"}), false);
+  assert.equal(published, false);
 });
 
 test("hides the native OP2 verdict for secret DCs and opposed contests", async () => {
@@ -498,8 +522,13 @@ test("registers the adapter only when the optional module is active and its expo
   try {
     let importedUrl;
     const requestHooks = new Map();
+    let importedOp2Path;
     const installed = await registerSephralsRollRequests({
       gameRef: gameMock,
+      importOp2TestModule: async (url) => {
+        importedOp2Path = url;
+        return {enviarParaChat: async () => {}};
+      },
       hooks: { on: (name, callback) => requestHooks.set(name, callback) },
       isMasterControlledDtEnabled: () => true,
       importAdapterModule: async (url) => {
@@ -509,6 +538,7 @@ test("registers the adapter only when the optional module is active and its expo
     });
     assert.equal(installed, true);
     assert.equal(importedUrl, "/modules/sephrals-roll-requests/scripts/adapters/index.mjs");
+    assert.equal(importedOp2Path, OP2_TEST_MODULE_PATH);
     assert.equal(registry[SYSTEM_ID]?.id, SYSTEM_ID);
     assert.equal(typeof registry[SYSTEM_ID]?.roll, "function");
     assert.equal(typeof requestHooks.get("preCreateChatMessage"), "function");
