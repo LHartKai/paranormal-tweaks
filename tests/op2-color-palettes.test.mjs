@@ -571,8 +571,8 @@ test("deleting the selected preset restores its prior selection when storage rej
         if (key === "modo") return "moderno";
         return undefined;
       },
-      set: async (_moduleId, key) => {
-        if (key === PALETTE_SETTING_KEY) selection = "system";
+      set: async (_moduleId, key, value) => {
+        if (key === PALETTE_SETTING_KEY) selection = value;
         if (key === PRESETS_SETTING_KEY) throw new Error("write rejected");
       },
       settings: { get: () => null },
