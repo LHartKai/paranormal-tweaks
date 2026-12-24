@@ -13,6 +13,7 @@ import { registerGlimpsePoiDescription } from "./tweaks/glimpse-poi-description.
 import { registerSephralsRollRequests } from "./tweaks/sephrals-roll-requests.mjs";
 import { registerSephralsRollRequestsTheme } from "./tweaks/sephrals-roll-requests-theme.mjs";
 import { registerSephralsRollRequestsSceneControl } from "./tweaks/sephrals-roll-requests-controls.mjs";
+import { registerUnifiedChatAesthetics } from "./tweaks/unified-chat-aesthetics.mjs";
 import { isFeatureEnabled } from "./tweaks/module-settings.mjs";
 import {
   isHideoutVigiliaCard,
@@ -39,6 +40,7 @@ Hooks.once("init", registerTokenActionHud);
 Hooks.once("ready", registerSephralsRollRequests);
 Hooks.once("ready", registerSephralsRollRequestsTheme);
 Hooks.once("ready", registerSephralsRollRequestsSceneControl);
+Hooks.once("ready", registerUnifiedChatAesthetics);
 
 function isTargetSystem() {
   return game.system?.id === SYSTEM_ID;
