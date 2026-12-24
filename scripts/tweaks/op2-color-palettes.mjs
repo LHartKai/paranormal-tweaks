@@ -980,6 +980,27 @@ function paletteEditorMethods(Base) {
         "--pt-preview-transmission-player": colors.transmissionPlayer,
       };
 
+      // The preview is not the only surface that must react to the selected
+      // palette: the editor's parent tab/window must be opaque as well.
+      const editorSurfaceVariables = {
+        "--pt-editor-paper": colors.paper,
+        "--pt-editor-surface": colors.surface,
+        "--pt-editor-field": colors.field,
+        "--pt-editor-window-header": colors.windowHeader,
+        "--pt-editor-text": colors.text,
+        "--pt-editor-muted": colors.muted,
+        "--pt-editor-border": colors.border,
+        "--pt-editor-window-border": colors.windowBorder,
+      };
+      const dialogFrame = root.closest?.(".pt-op2-palette-editor-dialog") ?? null;
+      const editorContent = dialogFrame?.querySelector?.(".pt-op2-palette-editor-window") ?? null;
+      for (const target of [dialogFrame, editorContent, root]) {
+        if (!target?.style?.setProperty) continue;
+        for (const [name, value] of Object.entries(editorSurfaceVariables)) {
+          target.style.setProperty(name, value);
+        }
+      }
+
       for (const [name, value] of Object.entries(variables)) {
         preview.style.setProperty(name, value);
       }
@@ -1149,8 +1170,14 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
   style.id = PALETTE_EDITOR_STYLE_ID;
   style.textContent = [
     /* The dialog frame keeps Foundry's own measured width and height. */
-    ".pt-op2-palette-editor-dialog{max-width:calc(100vw - 1.5rem);max-height:calc(100vh - 1.5rem);}",
-    ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-width:0!important;min-height:0!important;width:100%!important;padding:.8rem!important;overflow:hidden!important;box-sizing:border-box!important;}",
+    ".pt-op2-palette-editor-dialog{max-width:calc(100vw - 1.5rem);max-height:calc(100vh - 1.5rem);background:var(--pt-editor-paper,#0d0908)!important;background-color:var(--pt-editor-paper,#0d0908)!important;background-image:none!important;color:var(--pt-editor-text,#f2ede6)!important;border:1px solid var(--pt-editor-window-border,#8f2315)!important;}",
+    ".pt-op2-palette-editor-dialog .window-header{background:var(--pt-editor-window-header,var(--pt-editor-paper,#0d0908))!important;background-color:var(--pt-editor-window-header,var(--pt-editor-paper,#0d0908))!important;background-image:none!important;color:var(--pt-editor-text,#f2ede6)!important;border-bottom:1px solid var(--pt-editor-border,#f2ede6)!important;}",
+    ".pt-op2-palette-editor-dialog .window-header .window-title,.pt-op2-palette-editor-dialog .window-header button{color:var(--pt-editor-text,#f2ede6)!important;}",
+
+    ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-width:0!important;min-height:0!important;width:100%!important;padding:.8rem!important;overflow:hidden!important;box-sizing:border-box!important;background:var(--pt-editor-paper,#0d0908)!important;background-color:var(--pt-editor-paper,#0d0908)!important;background-image:none!important;color:var(--pt-editor-text,#f2ede6)!important;opacity:1!important;}",
+    ".pt-op2-palette-editor-window>.pt-op2-palette-editor{background:var(--pt-editor-paper,#0d0908)!important;background-color:var(--pt-editor-paper,#0d0908)!important;background-image:none!important;color:var(--pt-editor-text,#f2ede6)!important;}",
+    ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window::before,.pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window::after{background:transparent!important;}",
+
     ".pt-op2-palette-editor-dialog .dialog-buttons{display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:flex-end!important;gap:.5rem!important;padding:.55rem .8rem!important;margin:0!important;border-top:1px solid var(--color-border-light-primary)!important;background:var(--color-cool-5,rgba(0,0,0,.12))!important;}",
     ".pt-op2-palette-editor-dialog .dialog-buttons button{min-height:2.15rem!important;min-width:9rem!important;margin:0!important;}",
     ".pt-op2-palette-editor-window>.pt-op2-palette-editor{display:grid!important;grid-template-rows:auto minmax(190px,1fr) minmax(150px,auto)!important;gap:.7rem!important;flex:1 1 auto!important;min-width:0!important;min-height:0!important;width:100%!important;height:100%!important;max-height:100%!important;overflow:hidden!important;box-sizing:border-box!important;}",
