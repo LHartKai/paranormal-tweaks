@@ -48,7 +48,7 @@ test("uses the Dice So Nice completion hook when its wait API is unavailable", a
 test("wraps only Sephral's OP2 create/update answer handlers", async () => {
   const eventHooks = new Map();
   const onceHooks = new Map();
-  const originalCallbacks = [];
+  const processed = [];
   const hooks = {
     on(name, callback) {
       const list = eventHooks.get(name) ?? [];
@@ -62,10 +62,12 @@ test("wraps only Sephral's OP2 create/update answer handlers", async () => {
       onceHooks.set(name, list);
     },
   };
+  const originalOn = hooks.on;
   const requestCard = {
     id: "request-card",
     flags: {[ROLL_REQUESTS_ID]: {request: {system: SYSTEM_ID}}},
   };
+  let finishAnimation;
   const gameRef = {
     system: {id: SYSTEM_ID},
     user: {isGM: true, isActiveGM: true},
@@ -74,25 +76,27 @@ test("wraps only Sephral's OP2 create/update answer handlers", async () => {
     })},
     messages: {get: id => id === requestCard.id ? requestCard : null},
     dice3d: {
-      waitFor3DAnimationByMessageID: async () => {
+      waitFor3DAnimationByMessageID: async id => {
+        assert.ok(id.startsWith("sephral-"));
         await new Promise(resolve => { finishAnimation = resolve; });
       },
     },
   };
-  let finishAnimation;
 
   assert.equal(registerSephralsRollRequestsDiceAnimationDeferral({gameRef, hooks}), true);
 
+  function onCreateChatMessage() { processed.push("create"); }
+  function onUpdateAnswer() { processed.push("update"); }
+  function onUpdateChatMessage() {}
+  function requestOf() { return null; }
   function onCreate(message) {
     onCreateChatMessage(message);
-    originalCallbacks.push("create");
     if (!requestOf(message)) return;
   }
   function onUpdate(message) {
     onUpdateAnswer(message);
     if (!requestOf(message)) return;
     onUpdateChatMessage(message);
-    originalCallbacks.push("update");
   }
   hooks.on("createChatMessage", onCreate);
   hooks.on("updateChatMessage", onUpdate);
@@ -102,19 +106,30 @@ test("wraps only Sephral's OP2 create/update answer handlers", async () => {
   assert.notEqual(createHandler, onCreate);
   assert.notEqual(updateHandler, onUpdate);
 
-  const message = {
-    id: "sephral-answer-roll-message",
+  const createMessage = {
+    id: "sephral-create-roll",
     flags: {[ROLL_REQUESTS_ID]: {answer: {cardId: requestCard.id}}},
   };
-  createHandler(message);
+  createHandler(createMessage);
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(originalCallbacks, []);
+  assert.deepEqual(processed, []);
   finishAnimation();
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(originalCallbacks, ["create"]);
+  assert.deepEqual(processed, ["create"]);
+
+  const updateMessage = {
+    id: "sephral-update-roll",
+    flags: {[ROLL_REQUESTS_ID]: {answer: {cardId: requestCard.id}}},
+  };
+  updateHandler(updateMessage);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(processed, ["create"]);
+  finishAnimation();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(processed, ["create", "update"]);
 
   for (const callback of onceHooks.get("ready") ?? []) callback();
-  assert.equal(hooks.on === undefined, false);
+  assert.equal(hooks.on, originalOn);
 });
 
 test("does not wrap unrelated modules, inactive Roll Requests, or messages without an OP2 request answer", async () => {
