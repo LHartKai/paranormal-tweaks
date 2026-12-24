@@ -180,9 +180,9 @@ test("exposes independently editable chat message, card, row and button colors",
   assert.match(css, /body\.pt-op2-palette-overrides \.chat-message\.op2\.srr-message \.srr-card \{ background-color: var\(--op2-chat-card-background\) !important; border: 1px solid var\(--op2-chat-card-border\) !important;/);
   assert.match(css, /body\.pt-op2-palette-overrides \.chat-message\.op2\.srr-message \.srr-card \.srr-entry \{ background-color: var\(--op2-chat-row-background\) !important; border: 1px solid var\(--op2-chat-row-border\) !important;/);
 
-  assert.match(css, /\\.srr-rollgroup\\[data-group="skill"\\] h3 > i \\{ color: var\\(--srr-category-skill\\) !important;/);
-  assert.match(css, /\\.srr-rollgroup\\[data-group="attribute"\\] h3 > i \\{ color: var\\(--srr-category-attribute\\) !important;/);
-  assert.doesNotMatch(css, /srr-rollgroup:nth-child/);
+  assert.ok(css.includes('.srr-rollgroup[data-group="skill"] h3 > i { color: var(--srr-category-skill) !important;'));
+  assert.ok(css.includes('.srr-rollgroup[data-group="attribute"] h3 > i { color: var(--srr-category-attribute) !important;'));
+  assert.ok(!css.includes("srr-rollgroup:nth-child"));
 });
 
 function normalizeLegacyPresetForTest() {
