@@ -62,11 +62,15 @@ export function buildOp2RollGroups({
   }));
 
   const skills = new Map();
-  const addSkill = (key, label) => {
+  const customSkillKeys = new Set();
+  const addSkill = (key, label, { custom = false } = {}) => {
     const normalizedKey = String(key ?? "").trim();
     if (!normalizedKey) return;
     const normalizedLabel = String(label ?? "").trim() || humanize(normalizedKey);
-    if (!skills.has(normalizedKey)) skills.set(normalizedKey, normalizedLabel);
+    if (!skills.has(normalizedKey) || (custom && !customSkillKeys.has(normalizedKey))) {
+      skills.set(normalizedKey, normalizedLabel);
+      if (custom) customSkillKeys.add(normalizedKey);
+    }
   };
 
   for (const [key, definition] of Object.entries(config?.PERICIAS ?? {})) {
@@ -98,7 +102,7 @@ export function buildOp2RollGroups({
     // The NPC sheet stores only the skills that the GM gave this NPC.
     if (actor.type === "npc") {
       for (const [key, skill] of Object.entries(system.pericias ?? {})) {
-        addSkill(key, skill?.rotulo || humanize(key));
+        addSkill(key, skill?.rotulo || humanize(key), { custom: Boolean(skill?.rotulo?.trim()) });
       }
     }
 
@@ -113,7 +117,7 @@ export function buildOp2RollGroups({
       if (!customLabel && belongsToOtherMode) continue;
       const aptitudeName = customLabel
         || translate(`OP2.Aptidao.${key}`, humanize(key));
-      addSkill(`aptidao.${key}`, `Aptidão (${aptitudeName})`);
+      addSkill(`aptidao.${key}`, `Aptidão (${aptitudeName})`, { custom: Boolean(customLabel) });
     }
   }
 
