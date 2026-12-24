@@ -53,6 +53,17 @@ export function createPoiDescriptionPage(item) {
   });
 }
 
+/** Keep an explicit Glimpse image; otherwise use the POI Item's artwork. */
+export function glimpseFlagsWithPoiImage(flags, itemImage) {
+  const existing = flags?.[GLIMPSE_ID] ?? {};
+  if (typeof existing.image === "string" && existing.image.trim()) return flags;
+  if (typeof itemImage !== "string" || !itemImage.trim()) return flags;
+  return {
+    ...(flags ?? {}),
+    [GLIMPSE_ID]: { ...existing, image: itemImage },
+  };
+}
+
 /** Transient Note facade; the original documents are never mutated. */
 export function createPoiDescriptionNote(note, item) {
   if (!note?.document || item?.type !== "ponto-interesse") return note;
@@ -65,6 +76,12 @@ export function createPoiDescriptionNote(note, item) {
   const docView = new Proxy(doc, {
     get(target, property) {
       if (property === "page") return page;
+      if (property === "flags") {
+        return glimpseFlagsWithPoiImage(
+          Reflect.get(target, property, target),
+          target.img ?? target._source?.img,
+        );
+      }
       return Reflect.get(target, property, target);
     },
   });
