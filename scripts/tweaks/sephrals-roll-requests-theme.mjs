@@ -12,11 +12,6 @@ import {
   FEATURE_CHANGED_HOOK,
   isFeatureSettingEnabled,
 } from "./module-settings.mjs";
-import {
-  PALETTE_CHANGED_HOOK,
-  getPaletteSelection,
-  resolvePaletteSelection,
-} from "./op2-color-palettes.mjs";
 
 export const SYSTEM_ID = "ordem-paranormal-2e";
 export const ROLL_REQUESTS_ID = "sephrals-roll-requests";
@@ -839,9 +834,7 @@ export function applySephralsRollRequestsTheme({
     return false;
   }
 
-  const systemMode = resolveOp2Mode(gameRef, documentRef);
-  const palette = resolvePaletteSelection(getPaletteSelection(gameRef), gameRef, systemMode);
-  const mode = palette.mode;
+  const mode = resolveOp2Mode(gameRef, documentRef);
   if (!documentRef?.head || typeof documentRef.createElement !== "function") return false;
 
   let style = documentRef.getElementById?.(THEME_STYLE_ID);
@@ -1178,13 +1171,6 @@ export function registerSephralsRollRequestsTheme({
   hooks?.on?.(FEATURE_CHANGED_HOOK, (feature, enabled) => {
     if (feature !== THEME_FEATURE_ID) return;
     applySephralsRollRequestsTheme({ enabled, gameRef, documentRef });
-  });
-  hooks?.on?.(PALETTE_CHANGED_HOOK, () => {
-    applySephralsRollRequestsTheme({
-      enabled: isFeatureSettingEnabled(THEME_FEATURE_ID),
-      gameRef,
-      documentRef,
-    });
   });
   // SRR registers its card renderer during init. This ready-time listener runs
   // after it and can decorate the already-rendered header without replacing card HTML.

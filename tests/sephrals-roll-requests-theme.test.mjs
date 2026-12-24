@@ -99,7 +99,7 @@ test("allows Vigília colors while the actual OP2 world mode remains Moderno", (
   const gameRef = makeGame({ mode: "moderno" });
   gameRef.settings.get = (_systemId, key) => {
     if (key === "modo") return "moderno";
-    if (key === "sephralsRollRequestsPalette") return "vigilia";
+    if (key === "op2ColorPalette") return "vigilia";
     return true;
   };
   const { documentRef, body, styles } = makeDocument();
@@ -127,8 +127,8 @@ test("injects and removes the saved custom palette without replacing the base th
   const gameRef = makeGame({ mode: "moderno" });
   gameRef.settings.get = (_systemId, key) => {
     if (key === "modo") return "moderno";
-    if (key === "sephralsRollRequestsPalette") return "custom:my-palette";
-    if (key === "sephralsRollRequestsColorPresets") return { "my-palette": preset };
+    if (key === "op2ColorPalette") return "custom:my-palette";
+    if (key === "op2ColorPresets") return { "my-palette": preset };
     return true;
   };
   const { documentRef, body, styles } = makeDocument();
