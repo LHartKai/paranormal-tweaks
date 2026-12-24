@@ -197,6 +197,53 @@ body.pt-srr-op2-mode-vigilia .srr-app .srr-rq-foot {
   border-color: rgb(212 208 195 / 0.2);
 }
 
+/* Match the outer Foundry chat-message envelope to the OP2 card.
+   Sephral's .srr-card is only the inner content; the surrounding <li> keeps
+   Foundry's parchment/grey message surface unless it is themed separately. */
+body.pt-srr-op2-mode-moderno .chat-message.srr-message {
+  background: #0d0908;
+  background-image: none;
+  border: 1px solid rgb(242 237 230 / 0.12);
+  border-left: 3px solid #c8321e;
+  color: #f2ede6;
+}
+
+body.pt-srr-op2-mode-moderno .chat-message.srr-message .message-header,
+body.pt-srr-op2-mode-moderno .chat-message.srr-message .message-sender,
+body.pt-srr-op2-mode-moderno .chat-message.srr-message .message-metadata,
+body.pt-srr-op2-mode-moderno .chat-message.srr-message .flavor-text {
+  color: #b8aea5;
+}
+
+body.pt-srr-op2-mode-moderno .chat-message.srr-message .message-content {
+  background: transparent;
+  background-image: none;
+  color: #f2ede6;
+}
+
+body.pt-srr-op2-mode-vigilia .chat-message.srr-message {
+  background: #141b1d;
+  background-image:
+    radial-gradient(ellipse 60% 40% at 20% 15%, rgb(140 175 175 / 0.045), transparent 70%),
+    radial-gradient(ellipse 50% 45% at 85% 70%, rgb(140 175 175 / 0.04), transparent 70%);
+  border: 1px solid rgb(212 208 195 / 0.2);
+  border-left: 3px double #a6a395;
+  color: #eef0ec;
+}
+
+body.pt-srr-op2-mode-vigilia .chat-message.srr-message .message-header,
+body.pt-srr-op2-mode-vigilia .chat-message.srr-message .message-sender,
+body.pt-srr-op2-mode-vigilia .chat-message.srr-message .message-metadata,
+body.pt-srr-op2-mode-vigilia .chat-message.srr-message .flavor-text {
+  color: #a6a395;
+}
+
+body.pt-srr-op2-mode-vigilia .chat-message.srr-message .message-content {
+  background: transparent;
+  background-image: none;
+  color: #eef0ec;
+}
+
 /* Keep both the request window AND chat cards coherent with OP2's light mode.
    The chat log may carry .theme-light itself instead of putting data-theme on :root. */
 :root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-card,
@@ -306,6 +353,20 @@ export function applySephralsRollRequestsTheme({
   return true;
 }
 
+/**
+ * Reuse the exact OP2 label component for the Roll Requests card title.
+ * Moderno receives the torn red tag; Vigília receives the woven knot banner
+ * from the system's own .op2-tag rules. Only SRR cards are touched.
+ */
+export function decorateSephralsRollRequestsCard(message, html) {
+  const element = html?.jquery ? html[0] : html;
+  if (!element?.classList?.contains?.("srr-message")) return false;
+  const title = element.querySelector?.(".srr-card .srr-card-head strong");
+  if (!title?.classList?.add) return false;
+  title.classList.add("op2-tag", "op2-tag--pequena");
+  return true;
+}
+
 export function registerSephralsRollRequestsTheme({
   gameRef = globalThis.game,
   documentRef = globalThis.document,
@@ -325,6 +386,9 @@ export function registerSephralsRollRequestsTheme({
     if (feature !== THEME_FEATURE_ID) return;
     applySephralsRollRequestsTheme({ enabled, gameRef, documentRef });
   });
+  // SRR registers its card renderer during init. This ready-time listener runs
+  // after it and can decorate the already-rendered header without replacing card HTML.
+  hooks?.on?.("renderChatMessageHTML", decorateSephralsRollRequestsCard);
   return true;
 }
 
