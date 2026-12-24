@@ -74,11 +74,11 @@ body.pt-srr-op2-mode-moderno .srr-app h3 {
 }
 
 body.pt-srr-op2-mode-moderno .srr-app .srr-rollgroup:nth-child(2) h3 > i {
-  color: #6ba6ec;
+  color: var(--srr-category-skill);
 }
 
 body.pt-srr-op2-mode-moderno .srr-app .srr-rollgroup:nth-child(3) h3 > i {
-  color: #86b943;
+  color: var(--srr-category-formula);
 }
 
 body.pt-srr-op2-mode-moderno .srr-app .srr-rollbtn.is-on,
@@ -171,7 +171,7 @@ body.pt-srr-op2-mode-vigilia .srr-app .srr-rollgroup h3 {
   padding: 0 6px;
   border-block: 1px solid rgb(212 208 195 / 0.22);
   background: linear-gradient(90deg, rgb(166 163 149 / 0.11), transparent);
-  color: #d4d0c3;
+  color: var(--srr-ink);
   font-family: "OP2 Vigilia Corpo", "Barlow", sans-serif;
   letter-spacing: 0.045em;
 }
@@ -249,33 +249,33 @@ body.pt-srr-op2-mode-vigilia .srr-app .srr-body {
 }
 
 body.pt-srr-op2-mode-moderno .srr-app .window-content {
-  background: #0d0908;
+  background: var(--srr-paper);
 }
 
 body.pt-srr-op2-mode-moderno .srr-app .window-header {
-  background: #1e1614;
-  border-bottom: 1px solid rgb(242 237 230 / 0.22);
-  color: #f2ede6;
+  background: var(--srr-window-header);
+  border-bottom: 1px solid var(--srr-line-strong);
+  color: var(--srr-ink);
 }
 
 body.pt-srr-op2-mode-moderno .srr-app .window-header .window-title,
 body.pt-srr-op2-mode-moderno .srr-app .window-header .header-control {
-  color: #f2ede6;
+  color: var(--srr-ink);
 }
 
 body.pt-srr-op2-mode-vigilia .srr-app .window-content {
-  background: #0e1315;
+  background: var(--srr-paper);
 }
 
 body.pt-srr-op2-mode-vigilia .srr-app .window-header {
-  background: #1c2427;
-  border-bottom: 1px solid rgb(212 208 195 / 0.22);
-  color: #eef0ec;
+  background: var(--srr-window-header);
+  border-bottom: 1px solid var(--srr-line-strong);
+  color: var(--srr-ink);
 }
 
 body.pt-srr-op2-mode-vigilia .srr-app .window-header .window-title,
 body.pt-srr-op2-mode-vigilia .srr-app .window-header .header-control {
-  color: #eef0ec;
+  color: var(--srr-ink);
 }
 
 :root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-app .srr-body,
@@ -378,8 +378,8 @@ body.pt-srr-op2-mode-moderno .chat-message.srr-message .srr-card-head strong {
   display: inline-block;
   width: fit-content;
   padding: 0.15em 0.55em 0.2em;
-  background: #c8321e;
-  color: #fff !important;
+  background: var(--srr-ribbon);
+  color: var(--srr-ribbon-text) !important;
   font-family: "OP2 Display", "Oswald", "Arial Narrow", sans-serif;
   font-weight: 700;
   font-size: 0.72rem;
@@ -394,11 +394,11 @@ body.pt-srr-op2-mode-vigilia .chat-message.srr-message .srr-card-head strong {
   width: fit-content;
   padding: 0.15em 1.5em 0.2em;
   background:
-    linear-gradient(to right, transparent 0 0.9em, #5f5e57 1.6em calc(100% - 1.6em), transparent calc(100% - 0.9em)),
+    linear-gradient(to right, transparent 0 0.9em, var(--srr-ribbon) 1.6em calc(100% - 1.6em), transparent calc(100% - 0.9em)),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 14' width='28' height='14'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Crect x='17' y='0' width='8' height='14'/%3E%3C/clipPath%3E%3Cg id='b' fill='none' stroke-linecap='round'%3E%3Cpath d='M0 10C7 10 7 4 14 4S21 10 28 10' stroke='%231a1c1b' stroke-width='3.4'/%3E%3Cpath d='M0 10C7 10 7 4 14 4S21 10 28 10' stroke='%23aaa699' stroke-width='1.6'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23b'/%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 4C7 4 7 10 14 10S21 4 28 4' stroke='%231a1c1b' stroke-width='3.4'/%3E%3Cpath d='M0 4C7 4 7 10 14 10S21 4 28 4' stroke='%23aaa699' stroke-width='1.6'/%3E%3C/g%3E%3Cuse href='%23b' clip-path='url(%23c)'/%3E%3C/svg%3E") repeat-x center / auto 78%,
-    #5f5e57;
+    var(--srr-ribbon);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(0 0 0 / 0.45);
-  color: #fff !important;
+  color: var(--srr-ribbon-text) !important;
   font-family: "OP2 Vigilia Corpo", "Barlow", "Arial Narrow", sans-serif;
   font-weight: 800;
   font-size: 0.72rem;
@@ -409,16 +409,8 @@ body.pt-srr-op2-mode-vigilia .chat-message.srr-message .srr-card-head strong {
   clip-path: polygon(0 12%, 3% 0, 50% 4%, 97% 0, 100% 18%, 98.5% 50%, 100% 84%, 96% 100%, 50% 95%, 4% 100%, 0 86%, 1.5% 50%);
 }
 
-/* In Vigília's light palette, the native OP2 label uses the petroleum-blue
-   --op2-faixa token (#4c6874), not the dark-mode charcoal (#5f5e57). */
-:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .chat-message.srr-message .srr-card-head strong,
-body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .srr-card-head strong,
-.theme-light body.pt-srr-op2-mode-vigilia .chat-message.srr-message .srr-card-head strong {
-  background:
-    linear-gradient(to right, transparent 0 0.9em, #4c6874 1.6em calc(100% - 1.6em), transparent calc(100% - 0.9em)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 14' width='28' height='14'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Crect x='17' y='0' width='8' height='14'/%3E%3C/clipPath%3E%3Cg id='b' fill='none' stroke-linecap='round'%3E%3Cpath d='M0 10C7 10 7 4 14 4S21 10 28 10' stroke='%231a1c1b' stroke-width='3.4'/%3E%3Cpath d='M0 10C7 10 7 4 14 4S21 10 28 10' stroke='%23aaa699' stroke-width='1.6'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23b'/%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 4C7 4 7 10 14 10S21 4 28 4' stroke='%231a1c1b' stroke-width='3.4'/%3E%3Cpath d='M0 4C7 4 7 10 14 10S21 4 28 4' stroke='%23aaa699' stroke-width='1.6'/%3E%3C/g%3E%3Cuse href='%23b' clip-path='url(%23c)'/%3E%3C/svg%3E") repeat-x center / auto 78%,
-    #4c6874;
-}
+/* Chat messages keep their dark palette regardless of the .theme-light class
+   on Foundry's chat-log container. The selected palette ribbon token applies above. */
 
 /* Profile-specific colors belong to Moderno only. Use the official OP2
    profile tokens so Analista stays blue and Vigilante green. */
@@ -443,7 +435,7 @@ body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] {
 }
 
 body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .srr-roll {
-  color: #fff;
+  color: var(--srr-chat-button-text, #fff);
   background: var(--pt-srr-profile-fill);
   border-color: var(--pt-srr-profile-fill);
 }
@@ -452,7 +444,7 @@ body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .srr-roll:hover,
 body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .srr-roll:focus-visible {
   background: var(--pt-srr-profile-fill);
   border-color: var(--pt-srr-profile-line);
-  color: #fff;
+  color: var(--srr-chat-button-text, #fff);
   filter: brightness(1.08);
 }
 
