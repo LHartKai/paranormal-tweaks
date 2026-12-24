@@ -320,6 +320,16 @@ body.pt-srr-op2-mode-moderno .srr-app.theme-light .srr-body {
   border-color: rgb(27 35 40 / 0.14);
 }
 
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-app .window-header .window-title,
+:root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-app .window-header .header-control {
+  color: #1a1512;
+}
+
+:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-app .window-header .window-title,
+:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-app .window-header .header-control {
+  color: #1b2328;
+}
+
 /* Match the outer Foundry chat-message envelope to the OP2 card.
    Sephral's .srr-card is only the inner content; the surrounding <li> keeps
    Foundry's parchment/grey message surface unless it is themed separately. */
