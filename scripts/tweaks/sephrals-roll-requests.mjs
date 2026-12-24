@@ -184,7 +184,6 @@ export function createSephralsRollRequestsAdapter({
     scheme: "d20",
     advantage: false,
     defaultDc: null,
-    dcName: "dt",
     quick: ["skill:percepcao", "skill:furtividade", "attribute:mente"],
 
     groups(actors = []) {
