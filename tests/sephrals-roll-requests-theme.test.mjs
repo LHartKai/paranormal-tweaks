@@ -176,6 +176,25 @@ test("adds the native OP2 title tag to Roll Requests chat cards only", () => {
   assert.equal(decorateSephralsRollRequestsCard({}, unrelated), false);
 });
 
+
+test("themes the Request Rolls window like the OP2 Investigation panel in both modes", () => {
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-app \.srr-body \{[\s\S]*?--srr-paper: #0d0908;[\s\S]*?--srr-card: #16100e;[\s\S]*?--srr-field: #1e1614/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-app \.window-header \{[\s\S]*?background: var\(--srr-window-header/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-window-header: #1e1614/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-app \.srr-body \{[\s\S]*?--srr-paper: #0e1315;[\s\S]*?--srr-card: #141b1d;[\s\S]*?--srr-field: #1c2427/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-window-header: #1c2427/);
+
+  // Foundry light theme follows the OP2 Investigation panel surface tokens.
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-moderno \.srr-app \.srr-body \{[\s\S]*?--srr-paper: #ece7df;[\s\S]*?--srr-card: #f4f0e9;[\s\S]*?--srr-field: #fbf8f3/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-vigilia \.srr-app \.srr-body \{[\s\S]*?--srr-paper: #dde4e8;[\s\S]*?--srr-card: #e7ecef;[\s\S]*?--srr-field: #f2f5f7/);
+
+  // Preserve the current Moderno category colors: attribute/skill accents stay blue/green,
+  // while Formula continues to use the Moderno accent.
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-rollgroup:nth-child\(2\) h3 > i \{\s*color: #6ba6ec/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-rollgroup:nth-child\(3\) h3 > i \{\s*color: #86b943/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-app \.srr-rollgroup h3 > i \{\s*color: var\(--srr-accent\)/);
+});
+
 test("keeps Moderno dark and applies the native OP2 red title tag in either Foundry theme", () => {
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card,[\s\S]*?--srr-paper: #0d0908/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.chat-message\.srr-message \{[\s\S]*?background: #0d0908/);
