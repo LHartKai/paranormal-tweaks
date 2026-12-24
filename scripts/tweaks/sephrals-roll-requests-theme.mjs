@@ -544,6 +544,12 @@ export function registerSephralsRollRequestsTheme({
   // SRR registers its card renderer during init. This ready-time listener runs
   // after it and can decorate the already-rendered header without replacing card HTML.
   hooks?.on?.("renderChatMessageHTML", decorateSephralsRollRequestsCard);
+
+  // Persisted messages may have rendered before the ready hook was registered.
+  // Apply the same native OP2 envelope marker to cards already present in the log.
+  for (const element of documentRef?.querySelectorAll?.(".chat-message.srr-message") ?? []) {
+    decorateSephralsRollRequestsCard(null, element);
+  }
   return true;
 }
 
