@@ -31,7 +31,6 @@ export const FEATURE_CATEGORIES = Object.freeze([
         name: "Blind Roll com Ghost Dice",
         hint: "Oculta os cards de Lesão, Trauma e Dano Não Letal dos jogadores e exibe os dados fantasma por cliente.",
         default: true,
-        requires: ["dice-so-nice"],
       },
       {
         id: "hideoutDiceFix",
@@ -45,7 +44,6 @@ export const FEATURE_CATEGORIES = Object.freeze([
         name: "Prontidão Visual Clarity",
         hint: "Anima o dado rerrolado por Prontidão no Dice So Nice, espera a animação terminar antes de atualizar o teste e identifica o uso no título do card.",
         default: true,
-        requires: ["dice-so-nice"],
       },
     ],
   },
@@ -158,10 +156,17 @@ export function featureSettingsContext(activeTab = "visual") {
       ...category,
       features: category.features
         .filter((feature) => isFeatureAvailable(feature.id))
-        .map((feature) => ({
-          ...feature,
-          enabled: isFeatureEnabled(feature.id),
-        })),
+        .map((feature) => {
+          const display = { ...feature, enabled: isFeatureEnabled(feature.id) };
+          // Blind result visibility is useful without Dice So Nice; only its
+          // Ghost Dice presentation is added when that module is active.
+          if (feature.id === "blindFallTableRolls"
+            && globalThis.game?.modules?.get?.("dice-so-nice")?.active !== true) {
+            display.name = "Blind Roll (sem Ghost Dice)";
+            display.hint = "Oculta os cards de Lesão, Trauma e Dano Não Letal dos jogadores. A animação Ghost Dice é adicionada quando Dice So Nice estiver ativo.";
+          }
+          return display;
+        }),
     }))
     // Do not show empty tabs when all their optional integrations are absent.
     .filter((category) => category.features.length > 0);
