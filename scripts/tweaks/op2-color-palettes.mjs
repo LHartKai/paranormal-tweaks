@@ -1348,8 +1348,6 @@ function paletteEditorMethods(Base) {
   };
 }
 
-let ActivePaletteEditorApplication = null;
-
 function createPaletteEditorApplication() {
   if (PaletteEditorApplication) return PaletteEditorApplication;
 
@@ -1360,15 +1358,16 @@ function createPaletteEditorApplication() {
     throw new Error("[paranormal-tweaks] Foundry HandlebarsApplicationMixin / ApplicationV2 API is unavailable.");
   }
 
-  // The palette editor is a full interactive tool with tabs, live previews,
-  // synchronized inputs and preset management. It must own its window layout
-  // instead of being nested inside DialogV2's prompt/content/footer layout.
+  // registerMenu expects an ApplicationV2 subclass. Let Foundry own its
+  // constructor, render lifecycle, positioning, focus and close behavior.
+  // Custom render overrides caused the settings submenu lifecycle to diverge
+  // from the native ApplicationV2 path.
   const Base = paletteEditorMethods(HandlebarsApplicationMixin(ApplicationV2));
   PaletteEditorApplication = class extends Base {
     static DEFAULT_OPTIONS = {
       id: "paranormal-tweaks-op2-palette-editor",
       classes: ["paranormal-tweaks", "pt-op2-palette-editor-app"],
-      position: { width: 900, height: 760 },
+      position: { width: 1200, height: 820 },
       window: {
         title: "Personalizar paleta de cores do sistema",
         icon: "fa-solid fa-palette",
@@ -1392,44 +1391,6 @@ function createPaletteEditorApplication() {
       const root = this.element?.querySelector?.(".pt-op2-palette-editor")
         ?? this.element;
       this._activatePaletteEditorListeners(root);
-    }
-
-    _onClose(options) {
-      super._onClose?.(options);
-      if (ActivePaletteEditorApplication === this) {
-        ActivePaletteEditorApplication = null;
-      }
-    }
-
-    render(_options = {}, _legacyOptions = {}) {
-      if (ActivePaletteEditorApplication && ActivePaletteEditorApplication !== this
-        && ActivePaletteEditorApplication.rendered) {
-        ActivePaletteEditorApplication.bringToFront?.();
-        return Promise.resolve(ActivePaletteEditorApplication);
-      }
-      if (this.rendered) {
-        this.bringToFront?.();
-        return Promise.resolve(this);
-      }
-
-      const viewportWidth = Math.max(360, Number(globalThis.window?.innerWidth) || 1200);
-      const viewportHeight = Math.max(480, Number(globalThis.window?.innerHeight) || 900);
-      const width = Math.min(1320, Math.max(560, Math.floor(viewportWidth * 0.9)));
-      const height = Math.min(920, Math.max(520, Math.floor(viewportHeight * 0.88)));
-      ActivePaletteEditorApplication = this;
-      // ApplicationV2 creates its DOM element during render. Passing the
-      // initial position as a render option lets Foundry apply it after that
-      // element exists, whereas setPosition() here runs too early.
-      const opening = super.render({
-        force: true,
-        position: { width, height },
-      });
-      opening.catch((error) => {
-        if (ActivePaletteEditorApplication === this) ActivePaletteEditorApplication = null;
-        console.error("[paranormal-tweaks] Could not open the OP2 palette editor.", error);
-        notify("error", "Não foi possível abrir o editor de cores. Consulte o Console.");
-      });
-      return opening;
     }
   };
 
