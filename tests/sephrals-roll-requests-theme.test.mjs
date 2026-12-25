@@ -19,14 +19,18 @@ import {
 const SYSTEM_ID = "ordem-paranormal-2e";
 const ROLL_REQUESTS_ID = "sephrals-roll-requests";
 
-function makeGame({ mode = "moderno", active = true } = {}) {
+function makeGame({ mode = "moderno", palette = "system", active = true } = {}) {
   return {
     system: { id: SYSTEM_ID },
     modules: {
       get: (id) => id === ROLL_REQUESTS_ID ? { active } : undefined,
     },
     settings: {
-      get: (_systemId, key) => key === "modo" ? mode : true,
+      get: (_namespace, key) => {
+        if (key === "modo") return mode;
+        if (key === "op2ColorPalette") return palette;
+        return true;
+      },
     },
   };
 }
@@ -56,26 +60,14 @@ function makeDocument() {
   return { documentRef, body, classes, styles };
 }
 
-test("resolves the effective visual mode from the personal palette and world fallback", () => {
+test("resolves the effective visual mode from the shared palette and world fallback", () => {
   assert.equal(resolveOp2Mode(makeGame({ mode: "moderno" })), "moderno");
   assert.equal(resolveOp2Mode(makeGame({ mode: "vigilia" })), "vigilia");
   assert.equal(resolveOp2Mode(makeGame({ mode: "unknown" })), "moderno");
 
-  const visualVigilia = makeGame({ mode: "moderno" });
-  visualVigilia.settings.get = (_systemId, key) => {
-    if (key === "modo") return "moderno";
-    if (key === "op2ColorPalette") return "vigilia";
-    return true;
-  };
-  assert.equal(resolveOp2Mode(visualVigilia), "vigilia");
-
-  const visualModerno = makeGame({ mode: "vigilia" });
-  visualModerno.settings.get = (_systemId, key) => {
-    if (key === "modo") return "vigilia";
-    if (key === "op2ColorPalette") return "moderno";
-    return true;
-  };
-  assert.equal(resolveOp2Mode(visualModerno), "moderno");
+  assert.equal(resolveOp2Mode(makeGame({ mode: "moderno", palette: "vigilia" })), "vigilia");
+  assert.equal(resolveOp2Mode(makeGame({ mode: "vigilia", palette: "moderno" })), "moderno");
+  assert.equal(resolveOp2Mode(makeGame({ mode: "moderno", palette: "custom:retired-preset" })), "moderno");
 
   assert.equal(resolveOp2Mode({
     settings: { get() { throw new Error("setting not available"); } },
@@ -131,35 +123,17 @@ test("allows Vigília colors while the actual OP2 world mode remains Moderno", (
   assert.equal(gameRef.settings.get(SYSTEM_ID, "modo"), "moderno");
 });
 
-test("injects and removes the saved custom palette without replacing the base theme", () => {
-  const preset = {
-    id: "my-palette",
-    name: "Minha Paleta",
-    baseMode: "vigilia",
-    colors: {
-      dark: { accent: "#123456" },
-      light: { accent: "#654321" },
-    },
-  };
-  const gameRef = makeGame({ mode: "moderno" });
-  gameRef.settings.get = (_systemId, key) => {
-    if (key === "modo") return "moderno";
-    if (key === "op2ColorPalette") return "custom:my-palette";
-    if (key === "op2ColorPresets") return { "my-palette": preset };
-    return true;
-  };
+test("ignores retired personal presets and falls back to the world's selected palette", () => {
+  const gameRef = makeGame({ mode: "moderno", palette: "custom:retired-preset" });
   const { documentRef, body, styles } = makeDocument();
 
   assert.equal(applySephralsRollRequestsTheme({ gameRef, documentRef }), true);
   assert.equal(styles.size, 1);
   assert.equal(styles.has(THEME_STYLE_ID), true);
   assert.equal(body.classList.contains("pt-srr-op2-custom-palette"), false);
-  assert.equal(body.classList.contains("pt-srr-op2-mode-vigilia"), true);
-  assert.equal(body.dataset.ptSrrOp2Mode, "vigilia");
-
-  assert.equal(applySephralsRollRequestsTheme({ enabled: false, gameRef, documentRef }), false);
-  assert.equal(styles.size, 0);
+  assert.equal(body.classList.contains("pt-srr-op2-mode-moderno"), true);
   assert.equal(body.classList.contains("pt-srr-op2-mode-vigilia"), false);
+  assert.equal(body.dataset.ptSrrOp2Mode, "moderno");
 });
 
 test("removes the style and mode marker when the theme is disabled", () => {
