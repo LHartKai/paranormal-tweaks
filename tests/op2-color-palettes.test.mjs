@@ -513,6 +513,10 @@ test("keeps the editor, color viewport, preview and DialogV2 footer in separate 
   assert.ok(source.includes(".pt-op2-palette-editor-window>.pt-op2-palette-editor{display:grid!important;grid-template-rows:auto minmax(190px,1fr) minmax(150px,auto)!important"));
   assert.ok(source.includes(".pt-op2-palette-editor__workspace{display:grid;grid-template-rows:auto auto minmax(0,1fr)"));
   assert.ok(source.includes(".pt-op2-palette-editor__colors-viewport{display:block;min-width:0;min-height:0"));
+  assert.ok(source.includes(".pt-op2-palette-editor__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))"));
+  assert.ok(source.includes(".pt-op2-palette-editor__color-label{flex:1 1 8rem;min-width:8rem;overflow:visible"));
+  assert.ok(source.includes("text-overflow:clip;white-space:normal;overflow-wrap:anywhere"));
+  assert.ok(source.includes(".pt-op2-palette-editor__color-label{flex:1 1 100%;min-width:0;}"));
   assert.ok(source.includes(".pt-op2-palette-editor__preview{display:grid;grid-template-rows:auto minmax(0,1fr)"));
   assert.doesNotMatch(source, /\.pt-op2-palette-editor-dialog\{[^}]*width:100%!important/);
   assert.doesNotMatch(source, /\.pt-op2-palette-editor-window \.window-content/);
