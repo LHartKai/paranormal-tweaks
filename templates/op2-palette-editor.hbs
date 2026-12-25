@@ -64,7 +64,7 @@
       <p>Escolha uma categoria acima e edite apenas as cores relacionadas a ela.</p>
     </div>
 
-    <div class="pt-op2-palette-editor__colors-viewport" data-palette-scroll-viewport>
+    <div class="pt-op2-palette-editor__colors-viewport" data-palette-scroll-viewport role="region" aria-label="Lista de cores da categoria selecionada" tabindex="0">
       <div class="pt-op2-palette-editor__scheme-panel" data-palette-scheme-panel="dark">
         {{#each darkGroups as |group|}}
           <section class="pt-op2-palette-editor__group-panel" data-palette-group-panel="{{group.id}}" {{#unless group.selected}}hidden{{/unless}}>
