@@ -417,24 +417,32 @@ test("registers a native ApplicationV2 palette editor for the standard settings 
     assert.equal(editor.restricted, false);
     assert.equal(editor.label, "Abrir editor de cores");
     assert.equal(editor.type.prototype instanceof MockApplicationV2, true);
-    assert.equal(editor.type.DEFAULT_OPTIONS.id, "paranormal-tweaks-op2-palette-editor");
-    assert.deepEqual(editor.type.DEFAULT_OPTIONS.position, { width: 1200, height: 820 });
-    assert.equal(editor.type.DEFAULT_OPTIONS.window.title, "Personalizar paleta de cores do sistema");
-    assert.ok(editor.type.DEFAULT_OPTIONS.classes.includes("pt-op2-palette-editor-app"));
-    assert.deepEqual(editor.type.DEFAULT_OPTIONS.window.contentClasses, ["pt-op2-palette-editor-window"]);
-    assert.equal(editor.type.PARTS.main.template, "modules/paranormal-tweaks/templates/op2-palette-editor.hbs");
-    assert.equal(Object.hasOwn(editor.type.prototype, "render"), false,
-      "the settings submenu must use the native ApplicationV2 render lifecycle");
+    assert.equal(editor.type.DEFAULT_OPTIONS.id, "paranormal-tweaks-op2-palette-editor-launcher");
+    assert.equal(typeof editor.type.prototype.render, "function");
+    assert.equal(editor.type.EDITOR_CLASS, undefined,
+      "the menu launcher must not itself be the complex editor application");
 
-    // Simulate exactly what the settings submenu does: instantiate the
-    // registered ApplicationV2 class and invoke its native render(true).
-    const application = new editor.type();
-    const rendered = await application.render(true);
-    assert.equal(rendered, application);
+    // Simulate the SettingsConfig contract: Foundry instantiates the registered
+    // menu type and calls render(true) on that menu instance. The launcher then
+    // opens a separate ApplicationV2 window with an explicit force render.
+    const launcher = new editor.type();
+    const application = await launcher.render(true);
+    assert.ok(application instanceof MockApplicationV2);
+    assert.notEqual(application, launcher);
     assert.equal(application.rendered, true);
-    assert.equal(application.renderArguments, true);
+    assert.deepEqual(application.renderArguments, { force: true });
     assert.deepEqual(application.position, { width: 777, height: 675 },
-      "the settings button should open a viewport-sized editor without overriding ApplicationV2.render");
+      "the editor should compute a viewport-sized position before its first render");
+    assert.equal(application.constructor.DEFAULT_OPTIONS.id, "paranormal-tweaks-op2-palette-editor");
+    assert.equal(application.constructor.DEFAULT_OPTIONS.window.title, "Personalizar paleta de cores do sistema");
+    assert.ok(application.constructor.DEFAULT_OPTIONS.classes.includes("pt-op2-palette-editor-app"));
+    assert.deepEqual(application.constructor.DEFAULT_OPTIONS.window.contentClasses, ["pt-op2-palette-editor-window"]);
+    assert.equal(application.constructor.PARTS.main.template, "modules/paranormal-tweaks/templates/op2-palette-editor.hbs");
+
+    const focused = await launcher.render(true);
+    assert.equal(focused, application);
+    assert.equal(application.broughtToFront, true,
+      "repeated settings clicks should focus the already-open editor instead of duplicating it");
 
     worldMode = "vigilia";
     const vigiliaWorldContext = application._preparePaletteEditorContext();
@@ -454,6 +462,11 @@ test("registers a native ApplicationV2 palette editor for the standard settings 
     assert.equal(listeners.has("change"), true);
     assert.equal(listeners.has("input"), true);
     assert.ok(hooks.some((entry) => entry.name === "ready"));
+    await application.close();
+    const reopened = await launcher.render(true);
+    assert.notEqual(reopened, application, "closing the editor should allow a fresh window instance");
+    assert.equal(reopened.rendered, true);
+    await reopened.close();
   } finally {
     for (const [key, value] of Object.entries(previous)) {
       if (value === undefined) delete globalThis[key];
