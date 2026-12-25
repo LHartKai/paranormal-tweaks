@@ -306,13 +306,12 @@ test("applies a custom preset over its native base theme and restores automatic 
   assert.equal(body.dataset.ptOp2Palette, undefined);
 });
 
-test("opens the palette editor as a dedicated non-modal ApplicationV2 from the standard settings menu", async () => {
+test("registers a native ApplicationV2 palette editor for the standard settings menu", async () => {
   const previous = {
     game: globalThis.game,
     foundry: globalThis.foundry,
     Hooks: globalThis.Hooks,
     document: globalThis.document,
-    window: globalThis.window,
   };
   const registered = new Map();
   const menus = new Map();
@@ -330,16 +329,21 @@ test("opens the palette editor as a dedicated non-modal ApplicationV2 from the s
   };
 
   class MockApplicationV2 {
-    constructor() {
+    constructor(options = {}) {
       this.element = element;
+      this.options = {
+        ...this.constructor.DEFAULT_OPTIONS,
+        ...options,
+        position: {
+          ...this.constructor.DEFAULT_OPTIONS.position,
+          ...options.position,
+        },
+      };
+      this.position = this.options.position;
       this.rendered = false;
     }
-    setPosition() {
-      throw new Error("setPosition must not run before the ApplicationV2 element exists");
-    }
-    async render(options) {
+    async render(options = {}) {
       this.renderArguments = options;
-      this.position = options.position;
       this.rendered = true;
       await this._onRender?.({}, options);
       return this;
@@ -349,7 +353,6 @@ test("opens the palette editor as a dedicated non-modal ApplicationV2 from the s
     }
     async close() {
       this.rendered = false;
-      this._onClose?.({});
       return this;
     }
   }
@@ -385,7 +388,6 @@ test("opens the palette editor as a dedicated non-modal ApplicationV2 from the s
     on: (name, callback) => hooks.push({ name, callback }),
     callAll() {},
   };
-  globalThis.window = { innerWidth: 864, innerHeight: 768 };
   delete globalThis.document;
 
   try {
@@ -413,51 +415,41 @@ test("opens the palette editor as a dedicated non-modal ApplicationV2 from the s
     assert.equal(editor.restricted, false);
     assert.equal(editor.label, "Abrir editor de cores");
     assert.equal(editor.type.prototype instanceof MockApplicationV2, true);
-    assert.equal(typeof editor.type.PARTS.main.template, "string");
-    assert.equal(editor.type.PARTS.main.template, "modules/paranormal-tweaks/templates/op2-palette-editor.hbs");
+    assert.equal(editor.type.DEFAULT_OPTIONS.id, "paranormal-tweaks-op2-palette-editor");
+    assert.deepEqual(editor.type.DEFAULT_OPTIONS.position, { width: 1200, height: 820 });
     assert.equal(editor.type.DEFAULT_OPTIONS.window.title, "Personalizar paleta de cores do sistema");
     assert.ok(editor.type.DEFAULT_OPTIONS.classes.includes("pt-op2-palette-editor-app"));
     assert.deepEqual(editor.type.DEFAULT_OPTIONS.window.contentClasses, ["pt-op2-palette-editor-window"]);
-    assert.equal(Object.hasOwn(editor.type.DEFAULT_OPTIONS, "modal"), false);
+    assert.equal(editor.type.PARTS.main.template, "modules/paranormal-tweaks/templates/op2-palette-editor.hbs");
+    assert.equal(Object.hasOwn(editor.type.prototype, "render"), false,
+      "the settings submenu must use the native ApplicationV2 render lifecycle");
 
-    const launcher = new editor.type();
-    const application = await launcher.render(true);
-    assert.equal(application, launcher);
-    assert.equal(launcher.rendered, true);
-    assert.deepEqual(launcher.renderArguments, {
-      force: true,
-      position: { width: 777, height: 675 },
-    });
-    assert.deepEqual(launcher.position, { width: 777, height: 675 });
+    // Simulate exactly what the settings submenu does: instantiate the
+    // registered ApplicationV2 class and invoke its native render(true).
+    const application = new editor.type();
+    const rendered = await application.render(true);
+    assert.equal(rendered, application);
+    assert.equal(application.rendered, true);
+    assert.equal(application.renderArguments, true);
+    assert.deepEqual(application.position, { width: 1200, height: 820 });
 
-    // Automatic creation follows the world's current mode; explicit palette
-    // selections override that only as the preset's structural starting point.
     worldMode = "vigilia";
-    const vigiliaWorldContext = launcher._preparePaletteEditorContext();
+    const vigiliaWorldContext = application._preparePaletteEditorContext();
     assert.equal(vigiliaWorldContext.baseMode, "vigilia");
     assert.equal(vigiliaWorldContext.baseIsVigilia, true);
     assert.equal(vigiliaWorldContext.baseIsModerno, false);
 
     selectedPalette = "moderno";
-    const explicitModernContext = launcher._preparePaletteEditorContext();
+    const explicitModernContext = application._preparePaletteEditorContext();
     assert.equal(explicitModernContext.baseMode, "moderno");
 
     selectedPalette = "vigilia";
-    const explicitVigiliaContext = launcher._preparePaletteEditorContext();
+    const explicitVigiliaContext = application._preparePaletteEditorContext();
     assert.equal(explicitVigiliaContext.baseMode, "vigilia");
 
     assert.equal(listeners.has("click"), true);
     assert.equal(listeners.has("change"), true);
     assert.equal(listeners.has("input"), true);
-
-    await launcher.render(true);
-    assert.equal(launcher.broughtToFront, true, "reopening should focus the existing editor application");
-
-    await launcher.close();
-    assert.equal(launcher.rendered, false);
-    const reopened = new editor.type();
-    await reopened.render(true);
-    assert.equal(reopened.rendered, true, "closing the editor should allow a fresh application instance");
     assert.ok(hooks.some((entry) => entry.name === "ready"));
   } finally {
     for (const [key, value] of Object.entries(previous)) {
