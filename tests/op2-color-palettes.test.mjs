@@ -165,6 +165,7 @@ test("registers the palette selector as a shared world setting controlled throug
   const previous = {
     game: globalThis.game,
     Hooks: globalThis.Hooks,
+    document: globalThis.document,
   };
   const registered = new Map();
   const hookListeners = new Map();
@@ -210,21 +211,10 @@ test("registers the palette selector as a shared world setting controlled throug
       body: { classList: classes, dataset: { op2Modo: "moderno" } },
       getElementById: () => null,
     };
-    const originalGame = globalThis.game;
-    globalThis.game = {
-      ...originalGame,
-      settings: {
-        ...originalGame.settings,
-        get: (_moduleId, key) => {
-          if (key === PALETTE_SETTING_KEY) return selected;
-          if (key === "modo") return worldMode;
-          return undefined;
-        },
-      },
-    };
-    // The onChange hook is broadcast to all clients, and each client applies
-    // the same world value to its own document.
-    hookListeners.get(PALETTE_CHANGED_HOOK) && setting.onChange("vigilia");
+    globalThis.document = documentRef;
+
+    // Foundry updates the stored world value before invoking onChange.
+    // Every connected client receives this callback and applies the same value.
     selected = "vigilia";
     setting.onChange("vigilia");
     assert.equal(classes.contains("op2-vigilia"), true);
@@ -234,7 +224,10 @@ test("registers the palette selector as a shared world setting controlled throug
     setting.onChange("system");
     assert.equal(classes.contains("op2-vigilia"), false);
 
-    globalThis.game = originalGame;
+    selected = "system";
+    worldMode = "vigilia";
+    readyHooks.get("ready")();
+    assert.equal(classes.contains("op2-vigilia"), true);
   } finally {
     for (const [key, value] of Object.entries(previous)) {
       if (value === undefined) delete globalThis[key];
