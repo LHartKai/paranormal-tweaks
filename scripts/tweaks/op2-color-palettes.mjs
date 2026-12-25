@@ -1469,7 +1469,7 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
     ".pt-op2-palette-editor__actions button{min-height:2.15rem;margin:0;padding:.35rem .7rem;white-space:nowrap;}",
     ".pt-op2-palette-editor__actions .pt-op2-palette-editor__primary{border-color:var(--color-warm-2,#a8281a);background:var(--color-warm-2,#a8281a);color:#fff;font-weight:800;}",
     ".pt-op2-palette-editor__actions button:disabled{opacity:.4;cursor:not-allowed;}",
-    ".pt-op2-palette-editor__workspace{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:.55rem;min-width:0;min-height:0;overflow:hidden;}",
+    ".pt-op2-palette-editor__workspace{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:.55rem;min-width:0;min-height:0;height:100%;overflow:hidden;}",
     ".pt-op2-palette-editor__group-tabs{display:flex;flex:0 0 auto;align-items:center;gap:.3rem;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;padding:.1rem .05rem .45rem;border-bottom:1px solid var(--color-border-light-primary);scrollbar-width:thin;scrollbar-gutter:stable;}",
     ".pt-op2-palette-editor__group-tabs button{flex:0 0 auto;min-height:2.2rem;margin:0;padding:.4rem .68rem;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--color-text-secondary);font-size:.78rem;font-weight:650;white-space:nowrap;}",
     ".pt-op2-palette-editor__group-tabs button:hover{border-color:var(--color-border-light-primary);background:var(--color-cool-5,rgba(0,0,0,.1));color:var(--color-text-primary);}",
@@ -1480,7 +1480,7 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
     ".pt-op2-palette-editor__scheme-row select{height:2.1rem;margin:0;}",
     ".pt-op2-palette-editor__scheme-row p{margin:0 0 .2rem;overflow:hidden;color:var(--color-text-secondary);font-size:.76rem;text-overflow:ellipsis;white-space:nowrap;}",
     /* Keep the color list as its own constrained scroll region and show its scrollbar at all times. */
-    ".pt-op2-palette-editor-dialog .pt-op2-palette-editor__colors-viewport{display:block;align-self:stretch;min-width:0;min-height:0;max-height:100%;width:100%;height:auto;overflow-x:hidden!important;overflow-y:scroll!important;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:auto!important;scrollbar-color:#c18a55 #29201c!important;padding:.15rem .55rem .65rem .1rem;margin:0;box-sizing:border-box;}",
+    ".pt-op2-palette-editor-dialog .pt-op2-palette-editor__colors-viewport{display:block;align-self:stretch;min-width:0;min-height:0;width:100%;height:100%;overflow-x:hidden!important;overflow-y:scroll!important;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:auto!important;scrollbar-color:#c18a55 #29201c!important;padding:.15rem .55rem .65rem .1rem;margin:0;box-sizing:border-box;}",
     ".pt-op2-palette-editor-dialog .pt-op2-palette-editor__colors-viewport::-webkit-scrollbar{display:block!important;width:14px!important;height:14px!important;}",
     ".pt-op2-palette-editor-dialog .pt-op2-palette-editor__colors-viewport::-webkit-scrollbar-track{border:1px solid #493a2f;border-radius:9px;background:#211b18!important;}",
     ".pt-op2-palette-editor-dialog .pt-op2-palette-editor__colors-viewport::-webkit-scrollbar-thumb{min-height:34px;border:3px solid #211b18!important;border-radius:9px;background:#c18a55!important;background-clip:padding-box;}",
