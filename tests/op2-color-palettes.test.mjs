@@ -306,7 +306,7 @@ test("applies a custom preset over its native base theme and restores automatic 
   assert.equal(body.dataset.ptOp2Palette, undefined);
 });
 
-test("opens the palette editor through a direct DialogV2 launch from the standard settings menu", async () => {
+test("opens the palette editor as a dedicated non-modal ApplicationV2 from the standard settings menu", async () => {
   const previous = {
     game: globalThis.game,
     foundry: globalThis.foundry,
@@ -317,7 +317,6 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
   const registered = new Map();
   const menus = new Map();
   const hooks = [];
-  const templateCalls = [];
   const listeners = new Map();
   const editorRoot = {
     dataset: {},
@@ -327,31 +326,33 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
     contains: () => false,
   };
   const element = {
-    querySelector: (selector) => selector === ".pt-op2-palette-editor" ? editorRoot : editorRoot,
+    querySelector: () => editorRoot,
   };
 
-  class MockApplicationV2 {}
-  class MockDialogV2 {
-    constructor(options) {
-      if (!Array.isArray(options.buttons) || options.buttons.length === 0) {
-        throw new Error("You must define at least one entry in config.buttons");
-      }
-      this.options = options;
+  class MockApplicationV2 {
+    constructor() {
       this.element = element;
       this.rendered = false;
     }
-    addEventListener(name, callback) {
-      this.closeCallback = name === "close" ? callback : this.closeCallback;
+    setPosition(position) {
+      this.position = position;
     }
-    render(options) {
+    async render(options) {
       this.renderArguments = options;
       this.rendered = true;
-      return Promise.resolve(this);
+      await this._onRender?.({}, options);
+      return this;
     }
     bringToFront() {
       this.broughtToFront = true;
     }
+    async close() {
+      this.rendered = false;
+      this._onClose?.({});
+      return this;
+    }
   }
+  const MockHandlebarsApplicationMixin = (Base) => class extends Base {};
 
   let worldMode = "moderno";
   let selectedPalette = "system";
@@ -373,13 +374,7 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
     applications: {
       api: {
         ApplicationV2: MockApplicationV2,
-        DialogV2: MockDialogV2,
-      },
-      handlebars: {
-        renderTemplate: async (path, context) => {
-          templateCalls.push({ path, context });
-          return '<div class="pt-op2-palette-editor"></div>';
-        },
+        HandlebarsApplicationMixin: MockHandlebarsApplicationMixin,
       },
     },
     utils: { randomID: () => "fixed-id" },
@@ -417,28 +412,19 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
     assert.equal(editor.restricted, false);
     assert.equal(editor.label, "Abrir editor de cores");
     assert.equal(editor.type.prototype instanceof MockApplicationV2, true);
+    assert.equal(typeof editor.type.PARTS.main.template, "string");
+    assert.equal(editor.type.PARTS.main.template, "modules/paranormal-tweaks/templates/op2-palette-editor.hbs");
+    assert.equal(editor.type.DEFAULT_OPTIONS.window.title, "Personalizar paleta de cores do sistema");
+    assert.ok(editor.type.DEFAULT_OPTIONS.classes.includes("pt-op2-palette-editor-app"));
+    assert.deepEqual(editor.type.DEFAULT_OPTIONS.window.contentClasses, ["pt-op2-palette-editor-window"]);
+    assert.equal(Object.hasOwn(editor.type.DEFAULT_OPTIONS, "modal"), false);
 
     const launcher = new editor.type();
-    const dialog = await launcher.render(true);
-    assert.ok(dialog instanceof MockDialogV2);
-    assert.equal(dialog.rendered, true);
-    assert.deepEqual(dialog.renderArguments, { force: true });
-    assert.equal(dialog.options.window.title, "Personalizar paleta de cores do sistema");
-    assert.ok(dialog.options.classes.includes("pt-op2-palette-editor-dialog"));
-    assert.equal(dialog.options.position.width, 777);
-    assert.equal(dialog.options.position.height, 675);
-    assert.equal(dialog.options.modal, false, "palette editor must not block interaction with the rest of Foundry");
-    assert.deepEqual(dialog.options.buttons, [{
-      action: "close",
-      label: "Fechar",
-      icon: "fa-solid fa-xmark",
-      default: true,
-    }]);
-    assert.equal(templateCalls.length, 1);
-    assert.equal(templateCalls[0].path, "modules/paranormal-tweaks/templates/op2-palette-editor.hbs");
-    assert.equal(templateCalls[0].context.baseMode, "moderno");
-    assert.equal(templateCalls[0].context.baseIsModerno, true);
-    assert.equal(templateCalls[0].context.baseIsVigilia, false);
+    const application = await launcher.render(true);
+    assert.equal(application, launcher);
+    assert.equal(launcher.rendered, true);
+    assert.deepEqual(launcher.renderArguments, { force: true });
+    assert.deepEqual(launcher.position, { width: 777, height: 675 });
 
     // Automatic creation follows the world's current mode; explicit palette
     // selections override that only as the preset's structural starting point.
@@ -461,8 +447,13 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
     assert.equal(listeners.has("input"), true);
 
     await launcher.render(true);
-    assert.equal(dialog.broughtToFront, true, "reopening should focus the existing editor dialog");
-    assert.equal(templateCalls.length, 1, "reopening an existing editor must not compile the template again");
+    assert.equal(launcher.broughtToFront, true, "reopening should focus the existing editor application");
+
+    await launcher.close();
+    assert.equal(launcher.rendered, false);
+    const reopened = new editor.type();
+    await reopened.render(true);
+    assert.equal(reopened.rendered, true, "closing the editor should allow a fresh application instance");
     assert.ok(hooks.some((entry) => entry.name === "ready"));
   } finally {
     for (const [key, value] of Object.entries(previous)) {
@@ -471,7 +462,6 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
     }
   }
 });
-
 
 test("keeps preset selection, base palette and renaming aligned in the editor header", async () => {
   const template = await readFile(
@@ -491,7 +481,7 @@ test("keeps preset selection, base palette and renaming aligned in the editor he
   assert.ok(template.includes("Salvar preset"));
 });
 
-test("keeps the editor, color viewport, preview and DialogV2 footer in separate layout regions", async () => {
+test("keeps the ApplicationV2 palette editor, bounded color viewport, preview and footer in separate layout regions", async () => {
   const source = await readFile(
     new URL("../scripts/tweaks/op2-color-palettes.mjs", import.meta.url),
     "utf8",
@@ -500,41 +490,32 @@ test("keeps the editor, color viewport, preview and DialogV2 footer in separate 
     new URL("../templates/op2-palette-editor.hbs", import.meta.url),
     "utf8",
   );
-  assert.ok(source.includes('classes: ["pt-op2-palette-editor-dialog"]'));
-  assert.ok(source.includes('contentClasses: ["pt-op2-palette-editor-window"]'));
-  assert.ok(source.includes(".pt-op2-palette-editor-dialog{max-width:calc(100vw - 1.5rem);max-height:calc(100vh - 1.5rem);background:var(--pt-editor-paper,#0d0908)!important"));
-  assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-header{background:var(--pt-editor-window-header,var(--pt-editor-paper,#0d0908))!important"));
-  assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-width:0!important;min-height:0!important;width:100%!important;padding:.8rem!important;overflow:hidden!important;box-sizing:border-box!important;background:var(--pt-editor-paper,#0d0908)!important"));
-  assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-content{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-width:0!important;min-height:0!important;width:100%!important;padding:0!important;overflow:hidden!important;}"));
-  assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-content>.pt-op2-palette-editor{display:grid!important;grid-template-rows:auto minmax(170px,1fr) minmax(190px,auto)!important"));
-  assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-buttons{display:flex!important;flex:0 0 auto!important"));
-  assert.ok(source.includes("padding:.2rem .5rem!important"));
-  assert.ok(source.includes("min-height:1.65rem!important;height:1.65rem!important;min-width:5rem!important"));
-  assert.ok(source.includes('margin-top:auto!important;border-top:1px solid var(--color-border-light-primary)!important'));
-  assert.ok(source.includes('"--pt-editor-paper": colors.paper'));
-  assert.ok(source.includes('"--pt-editor-window-header": colors.windowHeader'));
-  assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window{display:flex!important"));
-  assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-buttons{display:flex!important;flex:0 0 auto!important"));
-  assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-content>.pt-op2-palette-editor{display:grid!important;grid-template-rows:auto minmax(170px,1fr) minmax(190px,auto)!important"));
-  assert.ok(source.includes(".pt-op2-palette-editor__workspace{display:grid;grid-template-rows:auto auto minmax(0,1fr)"));
-  assert.ok(source.includes(".pt-op2-palette-editor__workspace{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:.55rem;min-width:0;min-height:0;height:100%;overflow:hidden;}"));
-  assert.ok(source.includes("width:100%;height:100%;overflow-x:hidden!important;overflow-y:scroll!important;"));
-  assert.ok(source.includes(".pt-op2-palette-editor-dialog .pt-op2-palette-editor__colors-viewport{display:block;align-self:stretch;min-width:0;min-height:0"));
-  assert.ok(source.includes("overflow-y:scroll!important"));
+  assert.ok(source.includes('classes: ["paranormal-tweaks", "pt-op2-palette-editor-app"]'));
+  assert.ok(source.includes("const HandlebarsApplicationMixin = api?.HandlebarsApplicationMixin"));
+  assert.ok(source.includes("static PARTS = {"));
+  assert.ok(source.includes("template: \"modules/\" + MODULE_ID + \"/templates/op2-palette-editor.hbs\""));
+  assert.ok(source.includes(".pt-op2-palette-editor-app .window-content.pt-op2-palette-editor-window{display:flex!important"));
+  assert.ok(source.includes(".pt-op2-palette-editor{display:grid!important;grid-template-rows:auto minmax(0,1fr) minmax(190px,auto) auto!important"));
+  assert.ok(source.includes(".pt-op2-palette-editor__workspace{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:.55rem;min-width:0;min-height:0;overflow:hidden;}"));
+  assert.ok(source.includes(".pt-op2-palette-editor-app .pt-op2-palette-editor__colors-viewport{display:block;align-self:stretch;min-width:0;min-height:0;width:100%;overflow-x:hidden!important;overflow-y:scroll!important"));
   assert.ok(source.includes("scrollbar-width:auto!important;scrollbar-color:#c18a55 #29201c!important"));
   assert.ok(source.includes("::-webkit-scrollbar{display:block!important;width:14px!important"));
   assert.ok(source.includes("::-webkit-scrollbar-track{border:1px solid #493a2f"));
   assert.ok(source.includes("::-webkit-scrollbar-thumb{min-height:34px;border:3px solid #211b18!important;border-radius:9px;background:#c18a55!important"));
+  assert.ok(source.includes(".pt-op2-palette-editor__footer button{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:1.65rem;height:1.65rem"));
   assert.ok(source.includes(".pt-op2-palette-editor__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))"));
   assert.ok(source.includes(".pt-op2-palette-editor__color{display:grid;grid-template-columns:minmax(7.5rem,1fr) auto;"));
   assert.ok(source.includes(".pt-op2-palette-editor__color-label{display:block;flex:none;min-width:0;width:100%;overflow:visible"));
   assert.ok(source.includes("text-overflow:clip;white-space:normal;overflow-wrap:break-word;word-break:normal;"));
-  assert.ok(source.includes(".pt-op2-palette-editor__color-label{flex:1 1 100%;min-width:0;}"));
   assert.ok(source.includes(".pt-op2-palette-editor__preview{display:grid;grid-template-rows:auto minmax(0,1fr)"));
-  assert.doesNotMatch(source, /\.pt-op2-palette-editor-dialog\{[^}]*width:100%!important/);
-  assert.doesNotMatch(source, /\.pt-op2-palette-editor-window \.window-content/);
+  assert.doesNotMatch(source, /pt-op2-palette-editor-dialog|dialog-content|dialog-buttons/);
+  assert.doesNotMatch(source, /\.pt-op2-palette-editor__workspace\{[^}]*height:100%/);
+  assert.doesNotMatch(source, /\.pt-op2-palette-editor-app \.pt-op2-palette-editor__colors-viewport\{[^}]*height:100%/);
+  assert.doesNotMatch(source, /\.pt-op2-palette-editor-app \.pt-op2-palette-editor__colors-viewport\{[^}]*max-height:100%/);
   assert.ok(template.indexOf("data-palette-scroll-viewport") < template.indexOf("data-palette-preview"));
-  assert.match(source, /label: "Fechar"/);
+  assert.ok(template.indexOf('data-palette-preview aria-label') < template.indexOf('data-palette-action="close"'));
+  assert.ok(template.includes('class="pt-op2-palette-editor__footer"'));
+  assert.ok(template.includes('<button type="button" data-palette-action="close">'));
 });
 
 test("rolls back a partially saved preset when activating its palette fails", async () => {
