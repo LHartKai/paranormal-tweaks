@@ -351,6 +351,7 @@ function paletteDeclarations(colors) {
     "--srr-accent-soft: color-mix(in srgb, " + colors.accent + " 18%, transparent);",
     "--srr-on-accent: " + colors.accentText + ";",
     "--srr-pass: " + colors.success + ";",
+    "--srr-critical: " + colors.critical + ";",
     "--srr-fail: " + colors.danger + ";",
     "--srr-tint-fisico: " + colors.physical + ";",
     "--srr-tint-mente: " + colors.mind + ";",
@@ -585,6 +586,7 @@ export function buildCustomPaletteCss(preset) {
     root + " .chat-message.op2.srr-message .srr-card .srr-entry .srr-roll:hover, " + root + " .chat-message.op2.srr-message .srr-card .srr-entry .srr-roll:focus-visible { filter: brightness(1.08); }",
     root + " .srr-card .pt-srr-op2-outcome { color: var(--srr-accent); border-color: var(--srr-accent); }",
     root + " .srr-card .pt-srr-op2-outcome--success { color: var(--srr-pass); border-color: var(--srr-pass); }",
+    root + " .srr-card .pt-srr-op2-outcome--critical { color: var(--srr-critical) !important; border-color: var(--srr-critical) !important; }",
     root + " .srr-card .pt-srr-op2-outcome--failure, " + root + " .srr-card .pt-srr-op2-outcome--disaster { color: var(--srr-fail); border-color: var(--srr-fail); }",
   ].join("\n");
 }
