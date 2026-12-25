@@ -938,6 +938,10 @@ function paletteEditorMethods(Base) {
         if (!button || !root.contains(button)) return;
         event.preventDefault();
         const action = button.dataset.paletteAction;
+        if (action === "close") {
+          await this.close();
+          return;
+        }
         if (action === "reset") this._resetToBase(root, {preservePreset: Boolean(this._loadedPresetId)});
         if (action === "save-new") await this._savePreset(root, false);
         if (action === "update") await this._savePreset(root, true);
@@ -1272,7 +1276,7 @@ function paletteEditorMethods(Base) {
         "--pt-editor-border": colors.border,
         "--pt-editor-window-border": colors.windowBorder,
       };
-      const dialogFrame = root.closest?.(".pt-op2-palette-editor-dialog") ?? null;
+      const dialogFrame = root.closest?.(".pt-op2-palette-editor-app") ?? null;
       const editorContent = dialogFrame?.querySelector?.(".pt-op2-palette-editor-window") ?? null;
       for (const target of [dialogFrame, editorContent, root]) {
         if (!target?.style?.setProperty) continue;
@@ -1344,93 +1348,84 @@ function paletteEditorMethods(Base) {
   };
 }
 
-let ActivePaletteEditorDialog = null;
+let ActivePaletteEditorApplication = null;
 
 function createPaletteEditorApplication() {
   if (PaletteEditorApplication) return PaletteEditorApplication;
 
-  const ApplicationV2 = globalThis.foundry?.applications?.api?.ApplicationV2;
-  if (typeof ApplicationV2 !== "function") {
-    throw new Error("[paranormal-tweaks] Foundry ApplicationV2 API is unavailable.");
+  const api = globalThis.foundry?.applications?.api;
+  const ApplicationV2 = api?.ApplicationV2;
+  const HandlebarsApplicationMixin = api?.HandlebarsApplicationMixin;
+  if (typeof ApplicationV2 !== "function" || typeof HandlebarsApplicationMixin !== "function") {
+    throw new Error("[paranormal-tweaks] Foundry HandlebarsApplicationMixin / ApplicationV2 API is unavailable.");
   }
 
-  // The settings submenu only acts as a launcher. The editor itself is opened
-  // with DialogV2 directly, avoiding the SettingsConfig submenu render path that
-  // was compiling the template without displaying a window for this application.
-  const Base = paletteEditorMethods(ApplicationV2);
+  // The palette editor is a full interactive tool with tabs, live previews,
+  // synchronized inputs and preset management. It must own its window layout
+  // instead of being nested inside DialogV2's prompt/content/footer layout.
+  const Base = paletteEditorMethods(HandlebarsApplicationMixin(ApplicationV2));
   PaletteEditorApplication = class extends Base {
     static DEFAULT_OPTIONS = {
-      id: "paranormal-tweaks-op2-palette-editor-launcher",
-      classes: ["paranormal-tweaks", "paranormal-tweaks-op2-palette-editor-launcher"],
-      window: { title: "Editor de paleta OP2" },
+      id: "paranormal-tweaks-op2-palette-editor",
+      classes: ["paranormal-tweaks", "pt-op2-palette-editor-app"],
+      position: { width: 900, height: 760 },
+      window: {
+        title: "Personalizar paleta de cores do sistema",
+        icon: "fa-solid fa-palette",
+        resizable: true,
+        contentClasses: ["pt-op2-palette-editor-window"],
+      },
     };
 
-    render(_options = {}, _legacyOptions = {}) {
-      if (ActivePaletteEditorDialog?.rendered) {
-        ActivePaletteEditorDialog.bringToFront?.();
-        return Promise.resolve(ActivePaletteEditorDialog);
+    static PARTS = {
+      main: {
+        template: "modules/" + MODULE_ID + "/templates/op2-palette-editor.hbs",
+      },
+    };
+
+    async _prepareContext(_options) {
+      return this._preparePaletteEditorContext();
+    }
+
+    async _onRender(context, options) {
+      await super._onRender?.(context, options);
+      const root = this.element?.querySelector?.(".pt-op2-palette-editor")
+        ?? this.element;
+      this._activatePaletteEditorListeners(root);
+    }
+
+    _onClose(options) {
+      super._onClose?.(options);
+      if (ActivePaletteEditorApplication === this) {
+        ActivePaletteEditorApplication = null;
       }
-      const opening = this._openPaletteDialog();
+    }
+
+    render(_options = {}, _legacyOptions = {}) {
+      if (ActivePaletteEditorApplication && ActivePaletteEditorApplication !== this
+        && ActivePaletteEditorApplication.rendered) {
+        ActivePaletteEditorApplication.bringToFront?.();
+        return Promise.resolve(ActivePaletteEditorApplication);
+      }
+      if (this.rendered) {
+        this.bringToFront?.();
+        return Promise.resolve(this);
+      }
+
+      const viewportWidth = Math.max(360, Number(globalThis.window?.innerWidth) || 1200);
+      const viewportHeight = Math.max(480, Number(globalThis.window?.innerHeight) || 900);
+      const width = Math.min(1320, Math.max(560, Math.floor(viewportWidth * 0.9)));
+      const height = Math.min(920, Math.max(520, Math.floor(viewportHeight * 0.88)));
+      this.setPosition?.({ width, height });
+
+      ActivePaletteEditorApplication = this;
+      const opening = super.render({ force: true });
       opening.catch((error) => {
-        console.error("[paranormal-tweaks] Could not open the OP2 palette editor dialog.", error);
+        if (ActivePaletteEditorApplication === this) ActivePaletteEditorApplication = null;
+        console.error("[paranormal-tweaks] Could not open the OP2 palette editor.", error);
         notify("error", "Não foi possível abrir o editor de cores. Consulte o Console.");
       });
       return opening;
-    }
-
-    async _openPaletteDialog() {
-      const DialogV2 = globalThis.foundry?.applications?.api?.DialogV2;
-      const renderTemplate = globalThis.foundry?.applications?.handlebars?.renderTemplate
-        ?? globalThis.renderTemplate;
-      if (typeof DialogV2 !== "function") {
-        throw new Error("Foundry DialogV2 API is unavailable.");
-      }
-      if (typeof renderTemplate !== "function") {
-        throw new Error("Foundry Handlebars renderTemplate API is unavailable.");
-      }
-
-      const context = this._preparePaletteEditorContext();
-      const content = await renderTemplate(
-        "modules/" + MODULE_ID + "/templates/op2-palette-editor.hbs",
-        context,
-      );
-      // Size the editor relative to the Foundry viewport. Fixed 820x760
-      // nearly fills short desktop windows and clips the editor's footer.
-      const viewportWidth = Math.max(360, Number(globalThis.window?.innerWidth) || 1200);
-      const viewportHeight = Math.max(480, Number(globalThis.window?.innerHeight) || 900);
-      const dialogWidth = Math.min(1320, Math.max(560, Math.floor(viewportWidth * 0.9)));
-      const dialogHeight = Math.min(920, Math.max(520, Math.floor(viewportHeight * 0.88)));
-      const dialog = new DialogV2({
-        classes: ["pt-op2-palette-editor-dialog"],
-        window: {
-          title: "Personalizar paleta de cores do sistema",
-          icon: "fa-solid fa-palette",
-          resizable: true,
-          contentClasses: ["pt-op2-palette-editor-window"],
-        },
-        position: { width: dialogWidth, height: dialogHeight },
-        content,
-        buttons: [{
-          action: "close",
-          label: "Fechar",
-          icon: "fa-solid fa-xmark",
-          default: true,
-        }],
-        // This editor is a floating utility window; keep the Foundry canvas and
-        // other applications interactive while it remains open.
-        modal: false,
-      });
-
-      ActivePaletteEditorDialog = dialog;
-      dialog.addEventListener?.("close", () => {
-        if (ActivePaletteEditorDialog === dialog) ActivePaletteEditorDialog = null;
-      });
-      await dialog.render({ force: true });
-
-      const root = dialog.element?.querySelector?.(".pt-op2-palette-editor")
-        ?? dialog.element;
-      this._activatePaletteEditorListeners(root);
-      return dialog;
     }
   };
 
@@ -1444,21 +1439,13 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
   const style = documentRef.createElement("style");
   style.id = PALETTE_EDITOR_STYLE_ID;
   style.textContent = [
-    /* The dialog frame keeps Foundry's own measured width and height. */
-    ".pt-op2-palette-editor-dialog{max-width:calc(100vw - 1.5rem);max-height:calc(100vh - 1.5rem);background:var(--pt-editor-paper,#0d0908)!important;background-color:var(--pt-editor-paper,#0d0908)!important;background-image:none!important;color:var(--pt-editor-text,#f2ede6)!important;border:1px solid var(--pt-editor-window-border,#8f2315)!important;}",
-    ".pt-op2-palette-editor-dialog .window-header{background:var(--pt-editor-window-header,var(--pt-editor-paper,#0d0908))!important;background-color:var(--pt-editor-window-header,var(--pt-editor-paper,#0d0908))!important;background-image:none!important;color:var(--pt-editor-text,#f2ede6)!important;border-bottom:1px solid var(--pt-editor-border,#f2ede6)!important;}",
-    ".pt-op2-palette-editor-dialog .window-header .window-title,.pt-op2-palette-editor-dialog .window-header button{color:var(--pt-editor-text,#f2ede6)!important;}",
-
-    ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-width:0!important;min-height:0!important;width:100%!important;padding:.8rem!important;overflow:hidden!important;box-sizing:border-box!important;background:var(--pt-editor-paper,#0d0908)!important;background-color:var(--pt-editor-paper,#0d0908)!important;background-image:none!important;color:var(--pt-editor-text,#f2ede6)!important;opacity:1!important;}",
-    ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-content{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-width:0!important;min-height:0!important;width:100%!important;padding:0!important;overflow:hidden!important;}",
-    ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-content>.pt-op2-palette-editor{display:grid!important;grid-template-rows:auto minmax(170px,1fr) minmax(190px,auto)!important;gap:.6rem!important;flex:1 1 auto!important;min-width:0!important;min-height:0!important;width:100%!important;height:100%!important;max-height:100%!important;overflow:hidden!important;box-sizing:border-box!important;}",
-    ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-content>.pt-op2-palette-editor{background:var(--pt-editor-paper,#0d0908)!important;background-color:var(--pt-editor-paper,#0d0908)!important;background-image:none!important;color:var(--pt-editor-text,#f2ede6)!important;}",
-    ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window::before,.pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window::after{background:transparent!important;}",
-
-    ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-buttons{display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:flex-end!important;gap:.3rem!important;min-height:0!important;padding:.2rem .5rem!important;margin:0!important;margin-top:auto!important;border-top:1px solid var(--color-border-light-primary)!important;background:var(--pt-editor-paper,#0d0908)!important;}",
-    ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-buttons button{min-height:1.65rem!important;height:1.65rem!important;min-width:5rem!important;margin:0!important;padding:.1rem .6rem!important;font-size:.75rem!important;line-height:1.1!important;}",
-    ".pt-op2-palette-editor-dialog .dialog-buttons button{min-height:1.65rem!important;height:1.65rem!important;min-width:5rem!important;margin:0!important;padding:.1rem .6rem!important;font-size:.75rem!important;}",
-
+    /* ApplicationV2 owns the editor window; only its color list is scrollable. */
+    ".pt-op2-palette-editor-app{max-width:calc(100vw - 1.5rem);max-height:calc(100vh - 1.5rem);background:var(--pt-editor-paper,#0d0908)!important;background-color:var(--pt-editor-paper,#0d0908)!important;background-image:none!important;color:var(--pt-editor-text,#f2ede6)!important;border:1px solid var(--pt-editor-window-border,#8f2315)!important;}",
+    ".pt-op2-palette-editor-app .window-header{background:var(--pt-editor-window-header,var(--pt-editor-paper,#0d0908))!important;background-color:var(--pt-editor-window-header,var(--pt-editor-paper,#0d0908))!important;background-image:none!important;color:var(--pt-editor-text,#f2ede6)!important;border-bottom:1px solid var(--pt-editor-border,#f2ede6)!important;}",
+    ".pt-op2-palette-editor-app .window-header .window-title,.pt-op2-palette-editor-app .window-header button{color:var(--pt-editor-text,#f2ede6)!important;}",
+    ".pt-op2-palette-editor-app .window-content.pt-op2-palette-editor-window{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-width:0!important;min-height:0!important;width:100%!important;padding:.8rem!important;overflow:hidden!important;box-sizing:border-box!important;background:var(--pt-editor-paper,#0d0908)!important;background-color:var(--pt-editor-paper,#0d0908)!important;background-image:none!important;color:var(--pt-editor-text,#f2ede6)!important;opacity:1!important;}",
+    ".pt-op2-palette-editor-app .window-content.pt-op2-palette-editor-window::before,.pt-op2-palette-editor-app .window-content.pt-op2-palette-editor-window::after{background:transparent!important;}",
+    ".pt-op2-palette-editor{display:grid!important;grid-template-rows:auto minmax(0,1fr) minmax(190px,auto) auto!important;gap:.6rem!important;flex:1 1 auto!important;min-width:0!important;min-height:0!important;width:100%!important;overflow:hidden!important;box-sizing:border-box!important;background:var(--pt-editor-paper,#0d0908)!important;color:var(--pt-editor-text,#f2ede6)!important;}",
     ".pt-op2-palette-editor__header{display:grid;grid-template-rows:auto auto;gap:.55rem;min-width:0;}",
     ".pt-op2-palette-editor__header-grid{display:grid;grid-template-columns:minmax(170px,1fr) minmax(150px,.82fr) minmax(220px,1.25fr);align-items:end;gap:.65rem;min-width:0;}",
     ".pt-op2-palette-editor__header-grid label{display:flex;min-width:0;flex-direction:column;gap:.28rem;font-size:.8rem;font-weight:700;}",
@@ -1469,7 +1456,7 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
     ".pt-op2-palette-editor__actions button{min-height:2.15rem;margin:0;padding:.35rem .7rem;white-space:nowrap;}",
     ".pt-op2-palette-editor__actions .pt-op2-palette-editor__primary{border-color:var(--color-warm-2,#a8281a);background:var(--color-warm-2,#a8281a);color:#fff;font-weight:800;}",
     ".pt-op2-palette-editor__actions button:disabled{opacity:.4;cursor:not-allowed;}",
-    ".pt-op2-palette-editor__workspace{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:.55rem;min-width:0;min-height:0;height:100%;overflow:hidden;}",
+    ".pt-op2-palette-editor__workspace{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:.55rem;min-width:0;min-height:0;overflow:hidden;}",
     ".pt-op2-palette-editor__group-tabs{display:flex;flex:0 0 auto;align-items:center;gap:.3rem;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;padding:.1rem .05rem .45rem;border-bottom:1px solid var(--color-border-light-primary);scrollbar-width:thin;scrollbar-gutter:stable;}",
     ".pt-op2-palette-editor__group-tabs button{flex:0 0 auto;min-height:2.2rem;margin:0;padding:.4rem .68rem;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--color-text-secondary);font-size:.78rem;font-weight:650;white-space:nowrap;}",
     ".pt-op2-palette-editor__group-tabs button:hover{border-color:var(--color-border-light-primary);background:var(--color-cool-5,rgba(0,0,0,.1));color:var(--color-text-primary);}",
@@ -1480,12 +1467,12 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
     ".pt-op2-palette-editor__scheme-row select{height:2.1rem;margin:0;}",
     ".pt-op2-palette-editor__scheme-row p{margin:0 0 .2rem;overflow:hidden;color:var(--color-text-secondary);font-size:.76rem;text-overflow:ellipsis;white-space:nowrap;}",
     /* Keep the color list as its own constrained scroll region and show its scrollbar at all times. */
-    ".pt-op2-palette-editor-dialog .pt-op2-palette-editor__colors-viewport{display:block;align-self:stretch;min-width:0;min-height:0;width:100%;height:100%;overflow-x:hidden!important;overflow-y:scroll!important;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:auto!important;scrollbar-color:#c18a55 #29201c!important;padding:.15rem .55rem .65rem .1rem;margin:0;box-sizing:border-box;}",
-    ".pt-op2-palette-editor-dialog .pt-op2-palette-editor__colors-viewport::-webkit-scrollbar{display:block!important;width:14px!important;height:14px!important;}",
-    ".pt-op2-palette-editor-dialog .pt-op2-palette-editor__colors-viewport::-webkit-scrollbar-track{border:1px solid #493a2f;border-radius:9px;background:#211b18!important;}",
-    ".pt-op2-palette-editor-dialog .pt-op2-palette-editor__colors-viewport::-webkit-scrollbar-thumb{min-height:34px;border:3px solid #211b18!important;border-radius:9px;background:#c18a55!important;background-clip:padding-box;}",
-    ".pt-op2-palette-editor-dialog .pt-op2-palette-editor__colors-viewport::-webkit-scrollbar-thumb:hover{background:#e0ad70!important;background-clip:padding-box;}",
-    ".pt-op2-palette-editor-dialog .pt-op2-palette-editor__colors-viewport::-webkit-scrollbar-corner{background:#211b18;}",
+    ".pt-op2-palette-editor-app .pt-op2-palette-editor__colors-viewport{display:block;align-self:stretch;min-width:0;min-height:0;width:100%;overflow-x:hidden!important;overflow-y:scroll!important;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:auto!important;scrollbar-color:#c18a55 #29201c!important;padding:.15rem .55rem .65rem .1rem;margin:0;box-sizing:border-box;}",
+    ".pt-op2-palette-editor-app .pt-op2-palette-editor__colors-viewport::-webkit-scrollbar{display:block!important;width:14px!important;height:14px!important;}",
+    ".pt-op2-palette-editor-app .pt-op2-palette-editor__colors-viewport::-webkit-scrollbar-track{border:1px solid #493a2f;border-radius:9px;background:#211b18!important;}",
+    ".pt-op2-palette-editor-app .pt-op2-palette-editor__colors-viewport::-webkit-scrollbar-thumb{min-height:34px;border:3px solid #211b18!important;border-radius:9px;background:#c18a55!important;background-clip:padding-box;}",
+    ".pt-op2-palette-editor-app .pt-op2-palette-editor__colors-viewport::-webkit-scrollbar-thumb:hover{background:#e0ad70!important;background-clip:padding-box;}",
+    ".pt-op2-palette-editor-app .pt-op2-palette-editor__colors-viewport::-webkit-scrollbar-corner{background:#211b18;}",
     ".pt-op2-palette-editor__scheme-panel,.pt-op2-palette-editor__group-panel{display:block;min-width:0;}",
     ".pt-op2-palette-editor__scheme-panel[hidden],.pt-op2-palette-editor__group-panel[hidden]{display:none!important;}",
     ".pt-op2-palette-editor__group-intro{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;margin:0 0 .55rem;padding:.1rem .05rem .45rem;border-bottom:1px solid var(--color-border-light-primary);}",
@@ -1741,7 +1728,7 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
     ".pt-op2-palette-editor__preview-transmission-dice span{padding:.18rem .4rem;border:1px solid var(--pt-preview-sheet-border);background:var(--pt-preview-sheet-field);color:var(--pt-preview-sheet-text);}",
     "@media(max-width:900px){.pt-op2-palette-editor__header-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.pt-op2-palette-editor__name-field{grid-column:1/-1;}.pt-op2-palette-editor__preview-chat-grid{grid-template-columns:1fr;}}",
     "@media(max-width:620px){.pt-op2-palette-editor__header-grid{grid-template-columns:minmax(0,1fr);}.pt-op2-palette-editor__name-field{grid-column:auto;}.pt-op2-palette-editor__actions{align-items:stretch;flex-direction:column;}.pt-op2-palette-editor__actions-right{justify-content:stretch;}.pt-op2-palette-editor__actions-right button{flex:1 1 auto;}.pt-op2-palette-editor__group-intro{align-items:flex-start;flex-direction:column;}.pt-op2-palette-editor__group-intro p{text-align:left;}.pt-op2-palette-editor__color{align-items:flex-start;flex-wrap:wrap;}.pt-op2-palette-editor__color-label{flex:1 1 100%;min-width:0;}.pt-op2-palette-editor__picker{margin-left:auto;}}",
-    "@media(max-height:760px){.pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-content>.pt-op2-palette-editor{grid-template-rows:auto minmax(120px,1fr) minmax(120px,auto)!important;}.pt-op2-palette-editor__preview{max-height:175px;}.pt-op2-palette-editor__color{min-height:2.7rem;padding:.3rem .5rem;}.pt-op2-palette-editor__picker input[type=text]{width:76px;}}",
+    "@media(max-height:760px){.pt-op2-palette-editor{grid-template-rows:auto minmax(0,1fr) minmax(120px,auto) auto!important;}.pt-op2-palette-editor__preview{max-height:175px;}.pt-op2-palette-editor__color{min-height:2.7rem;padding:.3rem .5rem;}.pt-op2-palette-editor__picker input[type=text]{width:76px;}}",
   ].join("\n");
 
   documentRef.head.append(style);
