@@ -12,6 +12,7 @@ import {
   getPaletteSelection,
   readStoredColorPresets,
   getSavedColorPresets,
+  persistSavedColorPreset,
   applyOp2ColorPalette,
   PALETTE_SETTING_KEY,
   PALETTE_STYLE_ID,
@@ -517,6 +518,42 @@ test("keeps the editor, color viewport, preview and DialogV2 footer in separate 
   assert.doesNotMatch(source, /\.pt-op2-palette-editor-window \.window-content/);
   assert.ok(template.indexOf("data-palette-scroll-viewport") < template.indexOf("data-palette-preview"));
   assert.match(source, /label: "Fechar"/);
+});
+
+test("rolls back a partially saved preset when activating its palette fails", async () => {
+  let storedPresets = { existing: makePreset("existing") };
+  let selection = "vigilia";
+  const writes = [];
+  const gameRef = {
+    settings: {
+      get: (_moduleId, key) => {
+        if (key === PRESETS_SETTING_KEY) return storedPresets;
+        if (key === PALETTE_SETTING_KEY) return selection;
+        return undefined;
+      },
+      set: async (_moduleId, key, value) => {
+        writes.push({key, value});
+        if (key === PALETTE_SETTING_KEY && value === "custom:new-preset") {
+          throw new Error("palette selection write failed");
+        }
+        if (key === PRESETS_SETTING_KEY) storedPresets = structuredClone(value);
+        if (key === PALETTE_SETTING_KEY) selection = value;
+      },
+    },
+  };
+
+  await assert.rejects(
+    () => persistSavedColorPreset(makePreset("new-preset"), [makePreset("existing")], {gameRef, activate: true}),
+    /palette selection write failed/,
+  );
+  assert.deepEqual(Object.keys(storedPresets), ["existing"]);
+  assert.equal(selection, "vigilia");
+  assert.deepEqual(writes.map((write) => write.key), [
+    PRESETS_SETTING_KEY,
+    PALETTE_SETTING_KEY,
+    PALETTE_SETTING_KEY,
+    PRESETS_SETTING_KEY,
+  ]);
 });
 
 test("deletes a stored preset and resets the selected palette to automatic", async () => {
