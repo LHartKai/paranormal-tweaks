@@ -318,20 +318,19 @@ test("registers a native ApplicationV2 palette editor for the standard settings 
   const menus = new Map();
   const hooks = [];
   const listeners = new Map();
-  const editorRoot = {
-    dataset: {},
-    addEventListener: (name, callback) => listeners.set(name, callback),
-    querySelector: () => null,
-    querySelectorAll: () => [],
-    contains: () => false,
-  };
-  const element = {
-    querySelector: () => editorRoot,
-  };
 
   class MockApplicationV2 {
     constructor(options = {}) {
-      this.element = element;
+      const editorRoot = {
+        dataset: {},
+        addEventListener: (name, callback) => listeners.set(name, callback),
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        contains: () => false,
+      };
+      this.element = {
+        querySelector: () => editorRoot,
+      };
       this.options = {
         ...this.constructor.DEFAULT_OPTIONS,
         ...options,
@@ -365,7 +364,11 @@ test("registers a native ApplicationV2 palette editor for the standard settings 
     system: { id: "ordem-paranormal-2e" },
     settings: {
       register: (moduleId, key, config) => registered.set(moduleId + "." + key, config),
-      registerMenu: (moduleId, key, config) => menus.set(moduleId + "." + key, config),
+      registerMenu: (moduleId, key, config) => {
+        const id = moduleId + "." + key;
+        menus.set(id, new config.type());
+        registered.set(id + ".menuConfig", config);
+      },
       get: (_moduleId, key) => {
         if (key === PRESETS_SETTING_KEY) return {};
         if (key === PALETTE_SETTING_KEY) return selectedPalette;
@@ -412,8 +415,11 @@ test("registers a native ApplicationV2 palette editor for the standard settings 
     assert.equal(editorSetting.scope, "user");
     assert.equal(editorSetting.config, false);
 
-    const editor = menus.get(MODULE_ID + ".op2ColorPaletteEditor");
+    const editor = registered.get(MODULE_ID + ".op2ColorPaletteEditor.menuConfig");
+    const launcher = menus.get(MODULE_ID + ".op2ColorPaletteEditor");
     assert.ok(editor);
+    assert.ok(launcher instanceof editor.type,
+      "registerMenu should retain an instantiated ApplicationV2 menu, not just its config");
     assert.equal(editor.restricted, false);
     assert.equal(editor.label, "Abrir editor de cores");
     assert.equal(editor.type.prototype instanceof MockApplicationV2, true);
@@ -425,7 +431,6 @@ test("registers a native ApplicationV2 palette editor for the standard settings 
     // Simulate the SettingsConfig contract: Foundry instantiates the registered
     // menu type and calls render(true) on that menu instance. The launcher then
     // opens a separate ApplicationV2 window with an explicit force render.
-    const launcher = new editor.type();
     const application = await launcher.render(true);
     assert.ok(application instanceof MockApplicationV2);
     assert.notEqual(application, launcher);
