@@ -798,7 +798,7 @@ export function resolveOp2Mode(gameRef = globalThis.game, documentRef = globalTh
   // OP2 CSS marker is intentionally not used as a source of truth: the palette
   // selector also toggles it independently from game.settings("modo").
   const worldMode = resolveOp2SystemMode(gameRef, documentRef);
-  return resolvePaletteSelection(getPaletteSelection(gameRef), gameRef, worldMode).mode;
+  return resolvePaletteSelection(getPaletteSelection(gameRef), worldMode).mode;
 }
 
 function setBodyModeClass(documentRef, mode) {
