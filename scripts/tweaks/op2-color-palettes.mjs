@@ -1364,6 +1364,22 @@ function createPaletteEditorApplication() {
   // from the native ApplicationV2 path.
   const Base = paletteEditorMethods(HandlebarsApplicationMixin(ApplicationV2));
   PaletteEditorApplication = class extends Base {
+    constructor(options = {}) {
+      // Compute the initial size before ApplicationV2 creates its element.
+      // This keeps Foundry's native render/position lifecycle intact while
+      // preventing the settings submenu from opening larger than the viewport.
+      const viewportWidth = Math.max(360, Number(globalThis.window?.innerWidth) || 1200);
+      const viewportHeight = Math.max(480, Number(globalThis.window?.innerHeight) || 900);
+      const position = {
+        width: Math.max(320, Math.min(1320, Math.floor(viewportWidth * 0.9))),
+        height: Math.max(320, Math.min(920, Math.floor(viewportHeight * 0.88))),
+      };
+      super({
+        ...options,
+        position: { ...position, ...(options.position ?? {}) },
+      });
+    }
+
     static DEFAULT_OPTIONS = {
       id: "paranormal-tweaks-op2-palette-editor",
       classes: ["paranormal-tweaks", "pt-op2-palette-editor-app"],
