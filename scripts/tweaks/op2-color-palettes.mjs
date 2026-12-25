@@ -12,109 +12,109 @@ export const PALETTE_STYLE_ID = "paranormal-tweaks-op2-color-palette";
 export const PALETTE_EDITOR_STYLE_ID = "paranormal-tweaks-op2-palette-editor";
 
 export const PALETTE_COLOR_GROUPS = Object.freeze([
-  { id: "surfaces", label: "Superfícies e interface", description: "Fundos, janelas, textos e divisórias.", fields: [
-    { id: "paper", label: "Fundo principal" },
-    { id: "surface", label: "Superfícies e painéis" },
-    { id: "field", label: "Campos e controles" },
-    { id: "windowHeader", label: "Cabeçalho das janelas" },
-    { id: "text", label: "Texto principal" },
-    { id: "muted", label: "Texto secundário" },
-    { id: "border", label: "Linhas e bordas" },
-    { id: "borderStrong", label: "Bordas de destaque" },
-    { id: "windowBorder", label: "Contorno das janelas" },
-  ]},
-  { id: "sheet", label: "Fichas", description: "Aparência da ficha de personagem e dos blocos de atributos e recursos.", fields: [
-    { id: "sheetHeader", label: "Cabeçalho da ficha" },
-    { id: "sheetPanel", label: "Painéis da ficha" },
-    { id: "sheetField", label: "Campos da ficha" },
-    { id: "sheetText", label: "Texto da ficha" },
-    { id: "sheetMuted", label: "Texto auxiliar da ficha" },
-    { id: "sheetBorder", label: "Bordas da ficha" },
-    { id: "sheetPv", label: "Destaque de PV" },
-    { id: "sheetPd", label: "Destaque de PD" },
-  ]},
-  { id: "rollGroups", label: "Grupos de rolagem", description: "Cores usadas para distinguir os grupos nas janelas de rolagem.", fields: [
-    { id: "attribute", label: "Grupo de atributos" },
-    { id: "skill", label: "Grupo de perícias" },
-    { id: "formula", label: "Grupo de fórmulas e aptidões" },
-  ]},
-  { id: "attributes", label: "Atributos", description: "Os três atributos reais do Ordem Paranormal 2.", fields: [
-    { id: "physical", label: "Físico" },
-    { id: "mind", label: "Mente" },
-    { id: "emotion", label: "Emoção" },
-  ]},
-  { id: "semantic", label: "Estados, resultados e destaques", description: "Sucesso, crítico, falha, defesa e cores de ênfase.", fields: [
-    { id: "accent", label: "Destaque principal" },
-    { id: "accentLight", label: "Destaque claro" },
-    { id: "accentDark", label: "Destaque escuro" },
-    { id: "accentText", label: "Texto sobre o destaque" },
-    { id: "success", label: "Sucesso" },
-    { id: "critical", label: "Crítico" },
-    { id: "defense", label: "Veredito de defesa" },
-    { id: "danger", label: "Perigo e falha" },
-  ]},
-  { id: "chat", label: "Chat", description: "Mensagens, cards, títulos, resultados e botões do chat.", fields: [
-    { id: "messageBackground", label: "Fundo externo da mensagem" },
-    { id: "messageText", label: "Texto da mensagem" },
-    { id: "messageMeta", label: "Autor, horário e metadados" },
-    { id: "messageBorder", label: "Borda externa da mensagem" },
-    { id: "cardBackground", label: "Fundo interno do card" },
-    { id: "cardBorder", label: "Borda do card" },
-    { id: "cardRail", label: "Faixa lateral do card" },
-    { id: "ribbon", label: "Fundo de faixas e títulos" },
-    { id: "ribbonText", label: "Texto de faixas e títulos" },
-    { id: "rowBackground", label: "Fundo das linhas de resultado" },
-    { id: "rowText", label: "Texto das linhas de resultado" },
-    { id: "rowBorder", label: "Divisórias das linhas" },
-    { id: "buttonBackground", label: "Fundo dos botões" },
-    { id: "buttonText", label: "Texto dos botões" },
-    { id: "buttonBorder", label: "Borda dos botões" },
-    { id: "buttonHoverBackground", label: "Fundo dos botões ao passar o mouse" },
-    { id: "buttonHoverText", label: "Texto dos botões ao passar o mouse" },
-  ]},
-  { id: "profiles", label: "Perfis", description: "Identidade visual de Executor, Analista e Vigilante.", fields: [
-    { id: "profileExecutor", label: "Executor" },
-    { id: "profileExecutorLight", label: "Executor — cor clara" },
-    { id: "profileExecutorDark", label: "Executor — cor escura" },
-    { id: "profileAnalyst", label: "Analista" },
-    { id: "profileAnalystLight", label: "Analista — cor clara" },
-    { id: "profileAnalystDark", label: "Analista — cor escura" },
-    { id: "profileVigilante", label: "Vigilante" },
-    { id: "profileVigilanteLight", label: "Vigilante — cor clara" },
-    { id: "profileVigilanteDark", label: "Vigilante — cor escura" },
-  ]},
-  { id: "transmission", label: "Transmissão e OBS", description: "Cards de personagens, recursos e dados no overlay.", fields: [
-    { id: "transmissionPv", label: "PV" },
-    { id: "transmissionPd", label: "PD" },
-    { id: "transmissionName", label: "Nome do personagem" },
-    { id: "transmissionPvText", label: "Texto de PV" },
-    { id: "transmissionPdText", label: "Texto de PD" },
-    { id: "transmissionPlayer", label: "Nome do jogador" },
-    { id: "transmissionRa", label: "Dado de RA" },
-    { id: "transmissionRaText", label: "Texto do dado de RA" },
-    { id: "transmissionRb", label: "Dado de RB" },
-    { id: "transmissionRbText", label: "Texto do dado de RB" },
-    { id: "transmissionDice", label: "Dado neutro" },
-    { id: "transmissionDiceText", label: "Texto do dado neutro" },
-    { id: "transmissionFear", label: "Dado de Pavor" },
-    { id: "transmissionFearText", label: "Texto do dado de Pavor" },
-    { id: "transmissionGuide", label: "Guias de recorte" },
-  ]},
+  {
+    id: "requestRoll",
+    label: "Request Roll",
+    description: "Toda a janela Request Roll, grupos de rolagem, perfis, resultados e cards enviados ao chat. Alguns tokens de superfície e atributos são compartilhados com o OP2.",
+    fields: [
+      { id: "paper", label: "Fundo da janela Request Roll" },
+      { id: "surface", label: "Superfícies e painéis" },
+      { id: "field", label: "Campos e controles" },
+      { id: "windowHeader", label: "Cabeçalho da janela" },
+      { id: "text", label: "Texto principal" },
+      { id: "muted", label: "Texto secundário e metadados" },
+      { id: "border", label: "Linhas e bordas" },
+      { id: "borderStrong", label: "Bordas de destaque" },
+      { id: "windowBorder", label: "Contorno da janela" },
+      { id: "attribute", label: "Grupo de atributos" },
+      { id: "skill", label: "Grupo de perícias" },
+      { id: "formula", label: "Grupo de fórmulas" },
+      { id: "physical", label: "Atributo Físico" },
+      { id: "mind", label: "Atributo Mente" },
+      { id: "emotion", label: "Atributo Emoção" },
+      { id: "accent", label: "Destaque principal" },
+      { id: "accentLight", label: "Destaque claro" },
+      { id: "accentDark", label: "Destaque escuro" },
+      { id: "accentText", label: "Texto sobre o destaque" },
+      { id: "success", label: "Sucesso" },
+      { id: "critical", label: "Crítico" },
+      { id: "danger", label: "Falha e perigo" },
+      { id: "profileExecutor", label: "Perfil Executor" },
+      { id: "profileExecutorLight", label: "Executor — cor clara" },
+      { id: "profileExecutorDark", label: "Executor — cor escura" },
+      { id: "profileAnalyst", label: "Perfil Analista" },
+      { id: "profileAnalystLight", label: "Analista — cor clara" },
+      { id: "profileAnalystDark", label: "Analista — cor escura" },
+      { id: "profileVigilante", label: "Perfil Vigilante" },
+      { id: "profileVigilanteLight", label: "Vigilante — cor clara" },
+      { id: "profileVigilanteDark", label: "Vigilante — cor escura" },
+      { id: "messageBackground", label: "Fundo externo da mensagem" },
+      { id: "messageText", label: "Texto da mensagem" },
+      { id: "messageMeta", label: "Autor, horário e metadados da mensagem" },
+      { id: "messageBorder", label: "Borda externa da mensagem" },
+      { id: "cardBackground", label: "Fundo do card de resultado" },
+      { id: "cardBorder", label: "Borda do card" },
+      { id: "cardRail", label: "Faixa lateral do card" },
+      { id: "ribbon", label: "Fundo de faixas e títulos" },
+      { id: "ribbonText", label: "Texto de faixas e títulos" },
+      { id: "rowBackground", label: "Fundo das linhas de resultado" },
+      { id: "rowText", label: "Texto das linhas de resultado" },
+      { id: "rowBorder", label: "Divisórias das linhas" },
+      { id: "buttonBackground", label: "Fundo dos botões" },
+      { id: "buttonText", label: "Texto dos botões" },
+      { id: "buttonBorder", label: "Borda dos botões" },
+      { id: "buttonHoverBackground", label: "Fundo dos botões ao passar o mouse" },
+      { id: "buttonHoverText", label: "Texto dos botões ao passar o mouse" },
+    ],
+  },
+  {
+    id: "sheet",
+    label: "Fichas",
+    description: "Cabeçalhos, atributos, recursos, perícias e painéis das fichas de personagem.",
+    fields: [
+      { id: "sheetHeader", label: "Cabeçalho da ficha" },
+      { id: "sheetPanel", label: "Painéis da ficha" },
+      { id: "sheetField", label: "Campos da ficha" },
+      { id: "sheetText", label: "Texto da ficha" },
+      { id: "sheetMuted", label: "Texto auxiliar da ficha" },
+      { id: "sheetBorder", label: "Bordas da ficha" },
+      { id: "sheetPv", label: "Destaque de PV" },
+      { id: "sheetPd", label: "Destaque de PD" },
+      { id: "defense", label: "Veredito de defesa" },
+    ],
+  },
+  {
+    id: "transmission",
+    label: "Transmissão e OBS",
+    description: "Cards do overlay: identidade, jogador, PV, PD, RA, RB, Pavor e guias de recorte.",
+    fields: [
+      { id: "transmissionPv", label: "Cor de PV" },
+      { id: "transmissionPd", label: "Cor de PD" },
+      { id: "transmissionName", label: "Nome do personagem" },
+      { id: "transmissionPvText", label: "Texto de PV" },
+      { id: "transmissionPdText", label: "Texto de PD" },
+      { id: "transmissionPlayer", label: "Nome do jogador" },
+      { id: "transmissionRa", label: "Dado de RA" },
+      { id: "transmissionRaText", label: "Texto do dado de RA" },
+      { id: "transmissionRb", label: "Dado de RB" },
+      { id: "transmissionRbText", label: "Texto do dado de RB" },
+      { id: "transmissionDice", label: "Dado neutro" },
+      { id: "transmissionDiceText", label: "Texto do dado neutro" },
+      { id: "transmissionFear", label: "Dado de Pavor" },
+      { id: "transmissionFearText", label: "Texto do dado de Pavor" },
+      { id: "transmissionGuide", label: "Guias de recorte" },
+    ],
+  },
 ]);
 const COLOR_FIELD_IDS = PALETTE_COLOR_GROUPS.flatMap((group) => group.fields.map((field) => field.id));
 export const PALETTE_PREVIEW_BY_GROUP = Object.freeze({
-  surfaces: "window",
+  requestRoll: "requestRoll",
   sheet: "sheet",
-  rollGroups: "roll",
-  attributes: "sheet",
-  semantic: "roll",
-  chat: "chat",
-  profiles: "profiles",
   transmission: "transmission",
 });
 
 export function getPalettePreviewForGroup(groupId) {
-  return PALETTE_PREVIEW_BY_GROUP[groupId] ?? "chat";
+  return PALETTE_PREVIEW_BY_GROUP[groupId] ?? "requestRoll";
 }
 
 
@@ -815,7 +815,7 @@ function paletteEditorMethods(Base) {
       const colors = activePreset?.colors ?? defaultPaletteColors(baseMode);
 
       this._activePaletteGroup = PALETTE_COLOR_GROUPS.some((group) => group.id === this._activePaletteGroup)
-        ? this._activePaletteGroup : "surfaces";
+        ? this._activePaletteGroup : "requestRoll";
       this._activePaletteScheme = this._activePaletteScheme === "light" ? "light" : "dark";
       this._loadedPresetId = activePreset?.id ?? null;
       const activeGroupDefinition = PALETTE_COLOR_GROUPS.find((group) => group.id === this._activePaletteGroup)
@@ -850,7 +850,7 @@ function paletteEditorMethods(Base) {
     }
 
     _syncEditorView(root) {
-      const group = this._activePaletteGroup ?? "surfaces";
+      const group = this._activePaletteGroup ?? "requestRoll";
       const scheme = this._activePaletteScheme === "light" ? "light" : "dark";
       const previewType = getPalettePreviewForGroup(group);
       const activeGroupDefinition = PALETTE_COLOR_GROUPS.find((entry) => entry.id === group)
@@ -1082,10 +1082,11 @@ function paletteEditorMethods(Base) {
     _updatePreview(root) {
       const preview = root.querySelector("[data-palette-preview]");
       if (!preview) return;
-
       const scheme = this._activePaletteScheme === "light" ? "light" : "dark";
       const colors = this._collectDraft(root).colors[scheme];
-      const variables = {
+      const previewType = getPalettePreviewForGroup(this._activePaletteGroup);
+
+      const previewVariables = {
         "--pt-preview-paper": colors.paper,
         "--pt-preview-surface": colors.surface,
         "--pt-preview-field": colors.field,
@@ -1135,9 +1136,120 @@ function paletteEditorMethods(Base) {
         "--pt-preview-transmission-name": colors.transmissionName,
         "--pt-preview-transmission-player": colors.transmissionPlayer,
       };
+      for (const [name, value] of Object.entries(previewVariables)) preview.style.setProperty(name, value);
 
-      // The preview is not the only surface that must react to the selected
-      // palette: the editor's parent tab/window must be opaque as well.
+      const requestTokens = {
+        "--srr-paper": colors.paper,
+        "--srr-card": colors.cardBackground,
+        "--srr-field": colors.field,
+        "--srr-window-header": colors.windowHeader,
+        "--srr-ink": colors.text,
+        "--srr-muted": colors.muted,
+        "--srr-line": "color-mix(in srgb, " + colors.border + " 28%, transparent)",
+        "--srr-soft": "color-mix(in srgb, " + colors.border + " 9%, transparent)",
+        "--srr-line-strong": "color-mix(in srgb, " + colors.borderStrong + " 48%, transparent)",
+        "--srr-accent": colors.accent,
+        "--srr-accent-soft": "color-mix(in srgb, " + colors.accent + " 18%, transparent)",
+        "--srr-on-accent": colors.accentText,
+        "--srr-pass": colors.success,
+        "--srr-critical": colors.critical,
+        "--srr-fail": colors.danger,
+        "--srr-tint-fisico": colors.physical,
+        "--srr-tint-mente": colors.mind,
+        "--srr-tint-emocao": colors.emotion,
+        "--srr-category-attribute": colors.attribute,
+        "--srr-category-skill": colors.skill,
+        "--srr-category-formula": colors.formula,
+        "--srr-profile-executor": colors.profileExecutor,
+        "--srr-profile-analyst": colors.profileAnalyst,
+        "--srr-profile-vigilante": colors.profileVigilante,
+        "--srr-message-background": colors.messageBackground,
+        "--srr-message-text": colors.messageText,
+        "--srr-message-meta": colors.messageMeta,
+        "--srr-message-border": colors.messageBorder,
+        "--srr-chat-card-background": colors.cardBackground,
+        "--srr-chat-card-border": colors.cardBorder,
+        "--srr-chat-card-rail": colors.cardRail,
+        "--srr-chat-row-background": colors.rowBackground,
+        "--srr-chat-row-text": colors.rowText,
+        "--srr-chat-row-border": colors.rowBorder,
+        "--srr-chat-button-background": colors.buttonBackground,
+        "--srr-chat-button-text": colors.buttonText,
+        "--srr-chat-button-border": colors.buttonBorder,
+        "--srr-chat-button-hover-background": colors.buttonHoverBackground,
+        "--srr-chat-button-hover-text": colors.buttonHoverText,
+        "--srr-ribbon": colors.ribbon,
+        "--srr-ribbon-text": colors.ribbonText,
+        "--srr-radius": "6px",
+      };
+      const requestRoot = root.querySelector('[data-palette-preview-panel="requestRoll"] .srr-body');
+      const requestCard = root.querySelector('[data-palette-preview-panel="requestRoll"] .srr-card');
+      for (const target of [requestRoot, requestCard]) {
+        if (!target?.style?.setProperty) continue;
+        for (const [name, value] of Object.entries(requestTokens)) target.style.setProperty(name, value);
+      }
+
+      const op2Tokens = {
+        "--op2-fundo": colors.sheetPanel,
+        "--op2-painel": colors.sheetPanel,
+        "--op2-painel-alto": colors.sheetField,
+        "--op2-tinta": colors.sheetText,
+        "--op2-tinta-fraca": colors.sheetMuted,
+        "--op2-texto": colors.sheetText,
+        "--op2-texto-fraco": colors.sheetMuted,
+        "--op2-linha": "color-mix(in srgb, " + colors.sheetBorder + " 22%, transparent)",
+        "--op2-linha-forte": "color-mix(in srgb, " + colors.sheetBorder + " 48%, transparent)",
+        "--op2-vermelho": colors.profileExecutor,
+        "--op2-vermelho-claro": colors.profileExecutorLight,
+        "--op2-vermelho-escuro": colors.profileExecutorDark,
+        "--op2-sucesso": colors.success,
+        "--op2-critico": colors.critical,
+        "--op2-defesa": colors.defense,
+        "--op2-perigo": colors.danger,
+        "--op2-perfil-executor": colors.profileExecutor,
+        "--op2-perfil-executor-claro": colors.profileExecutorLight,
+        "--op2-perfil-executor-escuro": colors.profileExecutorDark,
+        "--op2-perfil-analista": colors.profileAnalyst,
+        "--op2-perfil-analista-claro": colors.profileAnalystLight,
+        "--op2-perfil-analista-escuro": colors.profileAnalystDark,
+        "--op2-perfil-vigilante": colors.profileVigilante,
+        "--op2-perfil-vigilante-claro": colors.profileVigilanteLight,
+        "--op2-perfil-vigilante-escuro": colors.profileVigilanteDark,
+        "--op2-ficha-cabecalho": colors.sheetHeader,
+        "--op2-ficha-painel": colors.sheetPanel,
+        "--op2-ficha-campo": colors.sheetField,
+        "--op2-ficha-texto": colors.sheetText,
+        "--op2-ficha-texto-fraco": colors.sheetMuted,
+        "--op2-ficha-borda": colors.sheetBorder,
+        "--op2-ficha-pv": colors.sheetPv,
+        "--op2-ficha-pd": colors.sheetPd,
+        "--op2-atributo-fisico": colors.physical,
+        "--op2-atributo-mente": colors.mind,
+        "--op2-atributo-emocao": colors.emotion,
+      };
+      const sheetRoot = root.querySelector('[data-palette-preview-panel="sheet"] .op2-ficha');
+      if (sheetRoot?.style?.setProperty) {
+        for (const [name, value] of Object.entries(op2Tokens)) sheetRoot.style.setProperty(name, value);
+      }
+
+      const transmissionTokens = {
+        "--op2-transmissao-pv": colors.transmissionPv,
+        "--op2-transmissao-pd": colors.transmissionPd,
+        "--op2-transmissao-nome": colors.transmissionName,
+        "--op2-transmissao-pv-texto": colors.transmissionPvText,
+        "--op2-transmissao-pd-texto": colors.transmissionPdText,
+        "--op2-transmissao-jogador": colors.transmissionPlayer,
+        "--op2-transmissao-ra": colors.transmissionRa,
+        "--op2-transmissao-rb": colors.transmissionRb,
+        "--op2-transmissao-dado": colors.transmissionDice,
+        "--op2-transmissao-pavor": colors.transmissionFear,
+        "--op2-guia-rolagem": colors.transmissionGuide,
+      };
+      const transmissionRoot = root.querySelector('[data-palette-preview-panel="transmission"] .op2-transmissao');
+      if (transmissionRoot?.style?.setProperty) {
+        for (const [name, value] of Object.entries(transmissionTokens)) transmissionRoot.style.setProperty(name, value);
+      }
+
       const editorSurfaceVariables = {
         "--pt-editor-paper": colors.paper,
         "--pt-editor-surface": colors.surface,
@@ -1152,16 +1264,11 @@ function paletteEditorMethods(Base) {
       const editorContent = dialogFrame?.querySelector?.(".pt-op2-palette-editor-window") ?? null;
       for (const target of [dialogFrame, editorContent, root]) {
         if (!target?.style?.setProperty) continue;
-        for (const [name, value] of Object.entries(editorSurfaceVariables)) {
-          target.style.setProperty(name, value);
-        }
+        for (const [name, value] of Object.entries(editorSurfaceVariables)) target.style.setProperty(name, value);
       }
 
-      for (const [name, value] of Object.entries(variables)) {
-        preview.style.setProperty(name, value);
-      }
       preview.dataset.previewScheme = scheme;
-      preview.dataset.previewType = getPalettePreviewForGroup(this._activePaletteGroup);
+      preview.dataset.previewType = previewType;
     }
 
     async _savePreset(root, updateExisting) {
@@ -1332,13 +1439,13 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
 
     ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-width:0!important;min-height:0!important;width:100%!important;padding:.8rem!important;overflow:hidden!important;box-sizing:border-box!important;background:var(--pt-editor-paper,#0d0908)!important;background-color:var(--pt-editor-paper,#0d0908)!important;background-image:none!important;color:var(--pt-editor-text,#f2ede6)!important;opacity:1!important;}",
     ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-content{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-width:0!important;min-height:0!important;width:100%!important;padding:0!important;overflow:hidden!important;}",
-    ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-content>.pt-op2-palette-editor{display:grid!important;grid-template-rows:auto minmax(190px,1fr) minmax(150px,auto)!important;gap:.7rem!important;flex:1 1 auto!important;min-width:0!important;min-height:0!important;width:100%!important;height:100%!important;max-height:100%!important;overflow:hidden!important;box-sizing:border-box!important;}",
+    ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-content>.pt-op2-palette-editor{display:grid!important;grid-template-rows:auto minmax(170px,1fr) minmax(190px,auto)!important;gap:.6rem!important;flex:1 1 auto!important;min-width:0!important;min-height:0!important;width:100%!important;height:100%!important;max-height:100%!important;overflow:hidden!important;box-sizing:border-box!important;}",
     ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-content>.pt-op2-palette-editor{background:var(--pt-editor-paper,#0d0908)!important;background-color:var(--pt-editor-paper,#0d0908)!important;background-image:none!important;color:var(--pt-editor-text,#f2ede6)!important;}",
     ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window::before,.pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window::after{background:transparent!important;}",
 
-    ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-buttons{display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:flex-end!important;gap:.5rem!important;padding:.55rem .8rem!important;margin:0!important;margin-top:auto!important;border-top:1px solid var(--color-border-light-primary)!important;background:var(--pt-editor-paper,#0d0908)!important;}",
-    ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-buttons button{min-height:2.35rem!important;min-width:10rem!important;margin:0!important;}",
-    ".pt-op2-palette-editor-dialog .dialog-buttons button{min-height:2.15rem!important;min-width:9rem!important;margin:0!important;}",
+    ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-buttons{display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:flex-end!important;gap:.3rem!important;min-height:0!important;padding:.2rem .5rem!important;margin:0!important;margin-top:auto!important;border-top:1px solid var(--color-border-light-primary)!important;background:var(--pt-editor-paper,#0d0908)!important;}",
+    ".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-buttons button{min-height:1.65rem!important;height:1.65rem!important;min-width:5rem!important;margin:0!important;padding:.1rem .6rem!important;font-size:.75rem!important;line-height:1.1!important;}",
+    ".pt-op2-palette-editor-dialog .dialog-buttons button{min-height:1.65rem!important;height:1.65rem!important;min-width:5rem!important;margin:0!important;padding:.1rem .6rem!important;font-size:.75rem!important;}",
 
     ".pt-op2-palette-editor__header{display:grid;grid-template-rows:auto auto;gap:.55rem;min-width:0;}",
     ".pt-op2-palette-editor__header-grid{display:grid;grid-template-columns:minmax(170px,1fr) minmax(150px,.82fr) minmax(220px,1.25fr);align-items:end;gap:.65rem;min-width:0;}",
@@ -1381,7 +1488,7 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
     ".pt-op2-palette-editor__picker button{display:grid;flex:0 0 1.9rem;width:1.9rem;height:1.9rem;place-items:center;margin:0;padding:0;border:1px solid var(--color-border-light-primary);border-radius:4px;background:transparent;color:var(--color-text-secondary);}",
     ".pt-op2-palette-editor__picker button:hover{border-color:var(--color-border-highlight);background:var(--color-cool-4,rgba(0,0,0,.12));color:var(--color-text-primary);}",
     ".pt-op2-palette-editor__picker button:focus-visible{outline:2px solid var(--color-border-highlight);outline-offset:1px;}",
-    ".pt-op2-palette-editor__preview{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.45rem;min-width:0;min-height:0;max-height:230px;overflow:hidden;padding:.55rem .65rem;border:1px solid var(--color-border-light-primary);border-radius:7px;background:var(--color-cool-5,rgba(0,0,0,.1));}",
+    ".pt-op2-palette-editor__preview{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.4rem;min-width:0;min-height:0;max-height:clamp(190px,27vh,285px);overflow:hidden;padding:.45rem .55rem;border:1px solid var(--color-border-light-primary);border-radius:7px;background:var(--color-cool-5,rgba(0,0,0,.1));}",
     ".pt-op2-palette-editor__preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:.6rem;min-width:0;}",
     ".pt-op2-palette-editor__preview-toolbar>div{display:flex;min-width:0;flex-direction:column;gap:.12rem;}",
     ".pt-op2-palette-editor__preview-toolbar>div strong{font-size:.84rem;font-weight:800;}",
