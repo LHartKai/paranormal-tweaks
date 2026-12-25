@@ -145,6 +145,9 @@ test("builds scoped token overrides for custom color presets", () => {
   assert.match(css, /--srr-accent: #123456;/);
   assert.match(css, /--srr-profile-analyst:/);
   assert.match(css, /--op2-texto:/);
+  assert.ok(css.includes('body.pt-op2-custom-palette .srr-app .window-content { background: var(--srr-paper) !important; color: var(--srr-ink) !important; }'));
+  assert.ok(css.includes('body.pt-op2-custom-palette .srr-app .window-header { background: var(--srr-window-header) !important; color: var(--srr-ink) !important; border-color: var(--srr-line-strong) !important; }'));
+  assert.ok(css.includes('body.pt-op2-custom-palette .srr-app .window-header .window-title, body.pt-op2-custom-palette .srr-app .window-header .header-control { color: var(--srr-ink) !important; }'));
   assert.match(css, /Tema|Custom Roll Requests palette/);
   assert.doesNotMatch(css, /<script|javascript:/i);
 });
