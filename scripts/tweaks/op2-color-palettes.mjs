@@ -1182,10 +1182,11 @@ function paletteEditorMethods(Base) {
         "--srr-ribbon-text": colors.ribbonText,
         "--srr-radius": "6px",
       };
+      const requestApp = root.querySelector('[data-palette-preview-panel="requestRoll"] .srr-app');
       const requestRoot = root.querySelector('[data-palette-preview-panel="requestRoll"] .srr-body');
       const requestMessage = root.querySelector('[data-palette-preview-panel="requestRoll"] .srr-output');
       const requestCard = root.querySelector('[data-palette-preview-panel="requestRoll"] .srr-card');
-      for (const target of [requestRoot, requestMessage, requestCard]) {
+      for (const target of [requestApp, requestRoot, requestMessage, requestCard]) {
         if (!target?.style?.setProperty) continue;
         for (const [name, value] of Object.entries(requestTokens)) target.style.setProperty(name, value);
       }
