@@ -334,11 +334,12 @@ test("opens the palette editor as a dedicated non-modal ApplicationV2 from the s
       this.element = element;
       this.rendered = false;
     }
-    setPosition(position) {
-      this.position = position;
+    setPosition() {
+      throw new Error("setPosition must not run before the ApplicationV2 element exists");
     }
     async render(options) {
       this.renderArguments = options;
+      this.position = options.position;
       this.rendered = true;
       await this._onRender?.({}, options);
       return this;
@@ -423,7 +424,10 @@ test("opens the palette editor as a dedicated non-modal ApplicationV2 from the s
     const application = await launcher.render(true);
     assert.equal(application, launcher);
     assert.equal(launcher.rendered, true);
-    assert.deepEqual(launcher.renderArguments, { force: true });
+    assert.deepEqual(launcher.renderArguments, {
+      force: true,
+      position: { width: 777, height: 675 },
+    });
     assert.deepEqual(launcher.position, { width: 777, height: 675 });
 
     // Automatic creation follows the world's current mode; explicit palette
