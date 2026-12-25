@@ -999,7 +999,30 @@ export function decorateSephralsRollRequestsCard(message, html, options = {}) {
   chatMessage.classList.add("op2");
 
   const title = card.querySelector?.(".srr-card-head strong");
-  if (title?.classList?.add) title.classList.add("op2-tag", "op2-tag--pequena");
+  if (title?.classList?.add) {
+    // OP2's native title tag is a <span>. Sephral styles its <strong> title
+    // outside CSS layers, which overrides the native .op2-tag rules even when
+    // we add the correct classes. Replace only this presentation node so the
+    // native OP2 tag CSS can apply without duplicating its styles here.
+    const ownerDocument = title.ownerDocument ?? options.documentRef ?? globalThis.document;
+    if (typeof ownerDocument?.createElement === "function"
+      && typeof title.replaceWith === "function") {
+      const nativeTitle = ownerDocument.createElement("span");
+
+      for (const attribute of title.attributes ?? []) {
+        nativeTitle.setAttribute(attribute.name, attribute.value);
+      }
+      for (const child of [...(title.childNodes ?? [])]) {
+        nativeTitle.append(child);
+      }
+
+      nativeTitle.classList.add("op2-tag", "op2-tag--pequena");
+      title.replaceWith(nativeTitle);
+    } else {
+      // Defensive fallback for test doubles or partial DOM implementations.
+      title.classList.add("op2-tag", "op2-tag--pequena");
+    }
+  }
 
   decorateSephralsRollRequestsButtons(card);
   decorateSephralsRollRequestsProfiles(message, chatMessage, options);
