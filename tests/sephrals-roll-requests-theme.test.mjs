@@ -929,19 +929,25 @@ test("reuses the native OP2 chat envelope tokens for Moderno cards", () => {
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-accent: var\(--op2-acento\)/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-on-accent: var\(--op2-sobre-acento\)/);
   assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.chat-message\.srr-message \{\s*background:/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.chat-message\.srr-message \.srr-card-head strong \{[\s\S]*?background: var\(--srr-ribbon\)/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.chat-message\.srr-message \.srr-card-head strong \{[\s\S]*?color: var\(--srr-ribbon-text\)/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-card-head strong \{[\s\S]*?clip-path: polygon\(0 6%, 100% 0/);
+  assert.doesNotMatch(
+    SEPHRALS_ROLL_REQUESTS_THEME_CSS,
+    /\.chat-message\.srr-message \.srr-card-head strong\s*\{/,
+    "the Roll Requests theme must not override the native OP2 title tag",
+  );
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-ribbon(?:-text)?/);
 });
 
-test("uses the editable Vigília title ribbon without treating chat-log theme-light as active theme", () => {
+test("leaves the Vigília title ribbon entirely to the native OP2 .op2-tag rules", () => {
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-card/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-paper: #0e1315/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.chat-message\.op2\.srr-message \.srr-card \{[\s\S]*?--srr-paper: var\(--op2-superficie\)/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.chat-message\.srr-message \.srr-card-head strong \{[\s\S]*?data:image\/svg\+xml/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.chat-message\.srr-message \.srr-card-head strong \{[\s\S]*?var\(--srr-ribbon\)/);
-  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.theme-light body\.pt-srr-op2-mode-vigilia \.chat-message\.srr-message \.srr-card-head strong/);
-  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-vigilia \.chat-message\.srr-message \.srr-card-head strong/);
+  assert.doesNotMatch(
+    SEPHRALS_ROLL_REQUESTS_THEME_CSS,
+    /\.chat-message\.srr-message \.srr-card-head strong\s*\{/,
+    "Vigília's Celtic ribbon must come from the OP2 system stylesheet, not a copied SRR rule",
+  );
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /data:image\/svg\+xml/);
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-ribbon(?:-text)?/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-accent: #2f5866/);
   assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.chat-message\s*\{/);
 });
