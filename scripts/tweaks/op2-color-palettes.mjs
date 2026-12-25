@@ -1297,7 +1297,9 @@ function createPaletteEditorApplication() {
           icon: "fa-solid fa-xmark",
           default: true,
         }],
-        modal: true,
+        // This editor is a floating utility window; keep the Foundry canvas and
+        // other applications interactive while it remains open.
+        modal: false,
       });
 
       ActivePaletteEditorDialog = dialog;
