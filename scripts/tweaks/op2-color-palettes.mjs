@@ -1490,6 +1490,9 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
     ".pt-op2-palette-editor__picker button{display:grid;flex:0 0 1.9rem;width:1.9rem;height:1.9rem;place-items:center;margin:0;padding:0;border:1px solid var(--color-border-light-primary);border-radius:4px;background:transparent;color:var(--color-text-secondary);}",
     ".pt-op2-palette-editor__picker button:hover{border-color:var(--color-border-highlight);background:var(--color-cool-4,rgba(0,0,0,.12));color:var(--color-text-primary);}",
     ".pt-op2-palette-editor__picker button:focus-visible{outline:2px solid var(--color-border-highlight);outline-offset:1px;}",
+    ".pt-op2-palette-editor__footer{display:flex;min-width:0;min-height:0;align-items:center;justify-content:stretch;padding-top:.25rem;border-top:1px solid var(--color-border-light-primary);}",
+    ".pt-op2-palette-editor__footer button{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:1.65rem;height:1.65rem;margin:0;padding:.1rem .6rem;border:1px solid var(--color-border-light-primary);border-radius:4px;background:transparent;color:var(--color-text-primary);font-size:.75rem;font-weight:700;line-height:1.1;}",
+    ".pt-op2-palette-editor__footer button:hover{border-color:var(--color-border-highlight);background:var(--color-cool-4,rgba(0,0,0,.12));}",
     ".pt-op2-palette-editor__preview{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.4rem;min-width:0;min-height:0;max-height:clamp(190px,27vh,285px);overflow:hidden;padding:.45rem .55rem;border:1px solid var(--color-border-light-primary);border-radius:7px;background:var(--color-cool-5,rgba(0,0,0,.1));}",
     /* Request Roll: preview the real request form and its real chat result card. */
     '.pt-op2-palette-editor__preview-panel[data-palette-preview-panel="requestRoll"]{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(250px,.9fr);gap:.5rem;min-width:0;min-height:0;}',
