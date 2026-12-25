@@ -10,6 +10,7 @@ import {
   getPaletteChoices,
   getPalettePreviewForGroup,
   getPaletteSelection,
+  readStoredColorPresets,
   getSavedColorPresets,
   applyOp2ColorPalette,
   PALETTE_SETTING_KEY,
@@ -203,6 +204,25 @@ function normalizeLegacyPresetForTest() {
   }
   return getSavedColorPresets(makeGame({ presets: { "legacy-chat": legacy } }))[0];
 }
+
+test("does not treat preset storage read failures as an empty saved-preset list for writes", async () => {
+  const unavailable = {
+    settings: {
+      get() {
+        throw new Error("storage unavailable");
+      },
+    },
+  };
+  assert.throws(() => readStoredColorPresets(unavailable), /storage unavailable/);
+  assert.deepEqual(getSavedColorPresets(unavailable), []);
+
+  const source = await readFile(
+    new URL("../scripts/tweaks/op2-color-palettes.mjs", import.meta.url),
+    "utf8",
+  );
+  assert.ok(source.includes("const existing = readStoredColorPresets();"));
+  assert.doesNotMatch(source, /async _savePreset\(root, updateExisting\) \{[\s\S]*?const existing = getSavedColorPresets\(\)/);
+});
 
 test("normalizes older presets with complete chat-layer defaults", () => {
   const legacy = normalizeLegacyPresetForTest();
