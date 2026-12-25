@@ -427,7 +427,7 @@ test("opens the palette editor through a direct DialogV2 launch from the standar
     assert.ok(dialog.options.classes.includes("pt-op2-palette-editor-dialog"));
     assert.equal(dialog.options.position.width, 777);
     assert.equal(dialog.options.position.height, 675);
-    assert.equal(dialog.options.modal, true);
+    assert.equal(dialog.options.modal, false, "palette editor must not block interaction with the rest of Foundry");
     assert.deepEqual(dialog.options.buttons, [{
       action: "close",
       label: "Fechar",
