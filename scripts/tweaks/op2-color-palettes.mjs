@@ -1240,9 +1240,13 @@ function paletteEditorMethods(Base) {
         "--op2-transmissao-pd-texto": colors.transmissionPdText,
         "--op2-transmissao-jogador": colors.transmissionPlayer,
         "--op2-transmissao-ra": colors.transmissionRa,
+        "--op2-transmissao-ra-texto": colors.transmissionRaText,
         "--op2-transmissao-rb": colors.transmissionRb,
+        "--op2-transmissao-rb-texto": colors.transmissionRbText,
         "--op2-transmissao-dado": colors.transmissionDice,
+        "--op2-transmissao-dado-texto": colors.transmissionDiceText,
         "--op2-transmissao-pavor": colors.transmissionFear,
+        "--op2-transmissao-pavor-texto": colors.transmissionFearText,
         "--op2-guia-rolagem": colors.transmissionGuide,
       };
       const transmissionRoot = root.querySelector('[data-palette-preview-panel="transmission"] .op2-transmissao');
