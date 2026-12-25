@@ -517,7 +517,12 @@ test("keeps the editor, color viewport, preview and DialogV2 footer in separate 
   assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-buttons{display:flex!important;flex:0 0 auto!important"));
   assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-content>.pt-op2-palette-editor{display:grid!important;grid-template-rows:auto minmax(170px,1fr) minmax(190px,auto)!important"));
   assert.ok(source.includes(".pt-op2-palette-editor__workspace{display:grid;grid-template-rows:auto auto minmax(0,1fr)"));
-  assert.ok(source.includes(".pt-op2-palette-editor__colors-viewport{display:block;min-width:0;min-height:0"));
+  assert.ok(source.includes(".pt-op2-palette-editor-dialog .pt-op2-palette-editor__colors-viewport{display:block;align-self:stretch;min-width:0;min-height:0"));
+  assert.ok(source.includes("overflow-y:scroll!important"));
+  assert.ok(source.includes("scrollbar-width:auto!important;scrollbar-color:#c18a55 #29201c!important"));
+  assert.ok(source.includes("::-webkit-scrollbar{display:block!important;width:14px!important"));
+  assert.ok(source.includes("::-webkit-scrollbar-track{border:1px solid #493a2f"));
+  assert.ok(source.includes("::-webkit-scrollbar-thumb{min-height:34px;border:3px solid #211b18!important;border-radius:9px;background:#c18a55!important"));
   assert.ok(source.includes(".pt-op2-palette-editor__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))"));
   assert.ok(source.includes(".pt-op2-palette-editor__color{display:grid;grid-template-columns:minmax(7.5rem,1fr) auto;"));
   assert.ok(source.includes(".pt-op2-palette-editor__color-label{display:block;flex:none;min-width:0;width:100%;overflow:visible"));
