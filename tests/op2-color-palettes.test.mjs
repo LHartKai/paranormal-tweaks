@@ -683,7 +683,9 @@ test("uses real Request Roll, OP2 sheet and OBS component markup for the three p
     'class="srr-rq-foot"',
     'class="chat-message op2 srr-message srr-output"',
     'class="srr-card"',
-    'class="srr-entry is-success"',
+    'class="srr-entry is-success" data-perfil="executor"',
+    'class="srr-entry is-failure" data-perfil="analista"',
+    'class="srr-entry is-rolled" data-perfil="vigilante"',
     'class="op2 op2-ficha op2-ficha--personagem"',
     'class="op2-cabecalho op2-moldura"',
     'data-chave="fisico"',
@@ -768,9 +770,7 @@ test("palette editor uses functional category tabs and a separate color-scheme s
   assert.ok(template.includes('data-palette-group-panel="{{group.id}}"'));
   const groupIds = PALETTE_COLOR_GROUPS.map((group) => group.id);
   assert.deepEqual(groupIds, ["requestRoll", "sheet", "transmission"]);
-  assert.ok(template.includes(">Request Roll</button>"));
-  assert.ok(template.includes(">Fichas</button>"));
-  assert.ok(template.includes(">Transmissão e OBS</button>"));
+  assert.deepEqual(PALETTE_COLOR_GROUPS.map((group) => group.label), ["Request Roll", "Fichas", "Transmissão e OBS"]);
   assert.ok(template.includes('select data-palette-scheme'));
   assert.ok(template.includes("data-preview-title"));
   assert.doesNotMatch(template, /data-preview-type/);
