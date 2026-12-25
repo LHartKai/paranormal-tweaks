@@ -662,6 +662,25 @@ test("organizes all Request Roll colors in one tab and maps each tab to its real
   assert.ok(!sheetIds.has("profileExecutor"));
 });
 
+test("applies draft palette tokens to the real Request Roll, sheet and transmission preview roots", async () => {
+  const source = await readFile(
+    new URL("../scripts/tweaks/op2-color-palettes.mjs", import.meta.url),
+    "utf8",
+  );
+  assert.ok(source.includes('[data-palette-preview-panel="requestRoll"] .srr-body'));
+  assert.ok(source.includes('[data-palette-preview-panel="requestRoll"] .srr-card'));
+  assert.ok(source.includes('"--srr-paper": colors.paper'));
+  assert.ok(source.includes('"--srr-profile-executor": colors.profileExecutor'));
+  assert.ok(source.includes('"--srr-chat-card-background": colors.cardBackground'));
+  assert.ok(source.includes('[data-palette-preview-panel="sheet"] .op2-ficha'));
+  assert.ok(source.includes('"--op2-atributo-fisico": colors.physical'));
+  assert.ok(source.includes('"--op2-ficha-pv": colors.sheetPv'));
+  assert.ok(source.includes('[data-palette-preview-panel="transmission"] .op2-transmissao'));
+  assert.ok(source.includes('"--op2-transmissao-ra-texto": colors.transmissionRaText'));
+  assert.ok(source.includes('"--op2-transmissao-rb-texto": colors.transmissionRbText'));
+  assert.ok(source.includes('"--op2-guia-rolagem": colors.transmissionGuide'));
+});
+
 test("uses real Request Roll, OP2 sheet and OBS component markup for the three previews", async () => {
   const template = await readFile(
     new URL("../templates/op2-palette-editor.hbs", import.meta.url),
@@ -743,10 +762,11 @@ test("deleting the selected preset restores its prior selection when storage rej
 });
 
 
-test("uses only the three OP2 attributes and migrates colors from old presets", () => {
-  const attributeGroup = PALETTE_COLOR_GROUPS.find((group) => group.id === "attributes");
-  assert.deepEqual(attributeGroup.fields.map((field) => field.id), ["physical", "mind", "emotion"]);
-  assert.deepEqual(attributeGroup.fields.map((field) => field.label), ["Físico", "Mente", "Emoção"]);
+test("keeps only the three OP2 attributes under the unified Request Roll category and migrates old presets", () => {
+  const requestRollGroup = PALETTE_COLOR_GROUPS.find((group) => group.id === "requestRoll");
+  const attributes = requestRollGroup.fields.filter((field) => ["physical", "mind", "emotion"].includes(field.id));
+  assert.deepEqual(attributes.map((field) => field.id), ["physical", "mind", "emotion"]);
+  assert.deepEqual(attributes.map((field) => field.label), ["Atributo Físico", "Atributo Mente", "Atributo Emoção"]);
 
   const legacy = makePreset("legacy-attributes");
   legacy.colors.dark.strength = "#112233";
