@@ -224,6 +224,24 @@ test("does not mistake Foundry's permanent chat-log theme-light class for the ac
   assert.doesNotMatch(custom, /body\.pt-op2-custom-palette \.chat-message\.op2\.srr-message \.srr-card \{[^}]*background-image:/);
 });
 
+test("targets ficha attribute colors by their OP2 data keys, not sibling positions", () => {
+  const css = buildPaletteTokensCss(makePreset("attribute-selectors"));
+  for (const [key, token] of [
+    ["fisico", "fisico"],
+    ["mente", "mente"],
+    ["emocao", "emocao"],
+  ]) {
+    assert.ok(
+      css.includes('.op2-ficha .op2-atributo:has(> .op2-atributo__nome[data-chave="' + key + '"]) { border-color: var(--op2-atributo-' + token + '); }'),
+      key + " ficha attribute should use its semantic data key",
+    );
+  }
+  assert.ok(css.includes('.op2-ficha .op2-atributo:has(> .op2-atributo__nome[data-chave="fisico"]) .op2-atributo__nome:hover'));
+  assert.ok(css.includes('.op2-ficha .op2-atributo:has(> .op2-atributo__nome[data-chave="mente"]) .op2-atributo__nome:hover'));
+  assert.ok(css.includes('.op2-ficha .op2-atributo:has(> .op2-atributo__nome[data-chave="emocao"]) .op2-atributo__nome:hover'));
+  assert.doesNotMatch(css, /\.op2-atributo:nth-child\([123]\)/);
+});
+
 test("applies the native Vigília visual class without changing the world's actual mode", () => {
   const gameRef = makeGame({ selected: "vigilia", mode: "moderno" });
   const { documentRef, body, styles } = makeDocument();
