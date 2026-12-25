@@ -19,14 +19,58 @@ import {
 const SYSTEM_ID = "ordem-paranormal-2e";
 const ROLL_REQUESTS_ID = "sephrals-roll-requests";
 
-function makeGame({ mode = "moderno", active = true } = {}) {
+function makeFakeTitleElement(text = "PERSUASÃO") {
+  const state = { current: null, replacements: [] };
+
+  const createNode = (tagName) => {
+    const classes = new Set();
+    const attributes = [];
+    const node = {
+      tagName: tagName.toUpperCase(),
+      attributes,
+      childNodes: [{ textContent: text }],
+      classList: {
+        add: (...names) => names.forEach(name => classes.add(name)),
+        contains: name => classes.has(name),
+      },
+      setAttribute(name, value) {
+        const existing = attributes.find(attribute => attribute.name === name);
+        if (existing) existing.value = value;
+        else attributes.push({ name, value });
+        if (name === "class") {
+          for (const className of String(value).split(/\\s+/).filter(Boolean)) classes.add(className);
+        }
+      },
+      append(child) {
+        this.childNodes.push(child);
+      },
+      replaceWith(replacement) {
+        state.current = replacement;
+        state.replacements.push(replacement);
+      },
+    };
+    return node;
+  };
+
+  const title = createNode("strong");
+  title.ownerDocument = { createElement: createNode };
+  state.current = title;
+  title.setAttribute("data-roll-title", "skill");
+  return state;
+}
+
+function makeGame({ mode = "moderno", palette = "system", active = true } = {}) {
   return {
     system: { id: SYSTEM_ID },
     modules: {
       get: (id) => id === ROLL_REQUESTS_ID ? { active } : undefined,
     },
     settings: {
-      get: (_systemId, key) => key === "modo" ? mode : true,
+      get: (_namespace, key) => {
+        if (key === "modo") return mode;
+        if (key === "op2ColorPalette") return palette;
+        return true;
+      },
     },
   };
 }
@@ -38,7 +82,7 @@ function makeDocument() {
     dataset: {},
     classList: {
       add: (name) => classes.add(name),
-      remove: (name) => classes.delete(name),
+      remove: (...names) => names.forEach((name) => classes.delete(name)),
       contains: (name) => classes.has(name),
     },
   };
@@ -56,10 +100,15 @@ function makeDocument() {
   return { documentRef, body, classes, styles };
 }
 
-test("reads the active OP2 world mode and safely falls back to Moderno", () => {
+test("resolves the effective visual mode from the shared palette and world fallback", () => {
   assert.equal(resolveOp2Mode(makeGame({ mode: "moderno" })), "moderno");
   assert.equal(resolveOp2Mode(makeGame({ mode: "vigilia" })), "vigilia");
   assert.equal(resolveOp2Mode(makeGame({ mode: "unknown" })), "moderno");
+
+  assert.equal(resolveOp2Mode(makeGame({ mode: "moderno", palette: "vigilia" })), "vigilia");
+  assert.equal(resolveOp2Mode(makeGame({ mode: "vigilia", palette: "moderno" })), "moderno");
+  assert.equal(resolveOp2Mode(makeGame({ mode: "moderno", palette: "custom:retired-preset" })), "moderno");
+
   assert.equal(resolveOp2Mode({
     settings: { get() { throw new Error("setting not available"); } },
   }), "moderno");
@@ -93,6 +142,38 @@ test("switches the same Roll Requests theme to Vigília when the OP2 world mode 
   assert.equal(body.classList.contains("pt-srr-op2-mode-moderno"), false);
   assert.equal(body.classList.contains("pt-srr-op2-mode-vigilia"), true);
   assert.equal(body.dataset.ptSrrOp2Mode, "vigilia");
+});
+
+test("allows Vigília colors while the actual OP2 world mode remains Moderno", () => {
+  const gameRef = makeGame({ mode: "moderno" });
+  gameRef.settings.get = (_systemId, key) => {
+    if (key === "modo") return "moderno";
+    if (key === "op2ColorPalette") return "vigilia";
+    return true;
+  };
+  const { documentRef, body, styles } = makeDocument();
+
+  assert.equal(applySephralsRollRequestsTheme({ gameRef, documentRef }), true);
+  assert.equal(resolveOp2Mode(gameRef, documentRef), "vigilia");
+  assert.equal(body.classList.contains("pt-srr-op2-mode-vigilia"), true);
+  assert.equal(body.classList.contains("pt-srr-op2-mode-moderno"), false);
+  assert.equal(body.classList.contains("pt-op2-palette-overrides"), false);
+  assert.equal(styles.size, 1);
+  assert.equal(body.dataset.ptSrrOp2Mode, "vigilia");
+  assert.equal(gameRef.settings.get(SYSTEM_ID, "modo"), "moderno");
+});
+
+test("ignores retired personal presets and falls back to the world's selected palette", () => {
+  const gameRef = makeGame({ mode: "moderno", palette: "custom:retired-preset" });
+  const { documentRef, body, styles } = makeDocument();
+
+  assert.equal(applySephralsRollRequestsTheme({ gameRef, documentRef }), true);
+  assert.equal(styles.size, 1);
+  assert.equal(styles.has(THEME_STYLE_ID), true);
+  assert.equal(body.classList.contains("pt-srr-op2-custom-palette"), false);
+  assert.equal(body.classList.contains("pt-srr-op2-mode-moderno"), true);
+  assert.equal(body.classList.contains("pt-srr-op2-mode-vigilia"), false);
+  assert.equal(body.dataset.ptSrrOp2Mode, "moderno");
 });
 
 test("removes the style and mode marker when the theme is disabled", () => {
@@ -181,10 +262,9 @@ test("reapplies OP2 styling after Sephral redraws card content or the whole chat
     flags: {"sephrals-roll-requests": {request: {entries: [], results: {}}}},
   };
   const classes = new Set(["chat-message", "srr-message"]);
-  const titleClasses = new Set();
-  const title = {classList: {add: (...names) => names.forEach(name => titleClasses.add(name))}};
+  const title = makeFakeTitleElement();
   const card = {
-    querySelector: selector => selector === ".srr-card-head strong" ? title : null,
+    querySelector: selector => selector === ".srr-card-head strong" ? title.current.tagName === "STRONG" ? title.current : null : null,
     querySelectorAll: () => [],
   };
   const messageElement = {
@@ -234,12 +314,14 @@ test("reapplies OP2 styling after Sephral redraws card content or the whole chat
   frames.shift()();
   frames.shift()();
   assert.equal(classes.has("op2"), true);
-  assert.equal(titleClasses.has("op2-tag"), true);
-  assert.equal(titleClasses.has("op2-tag--pequena"), true);
+  assert.equal(title.current.tagName, "SPAN");
+  assert.equal(title.current.classList.contains("op2-tag"), true);
+  assert.equal(title.current.classList.contains("op2-tag--pequena"), true);
+  assert.equal(title.current.attributes.find(attribute => attribute.name === "data-roll-title")?.value, "skill");
+  assert.equal(title.current.childNodes[0].textContent, "PERSUASÃO");
 
   // Second path: the whole <li.chat-message> is inserted into the chat log.
   classes.delete("op2");
-  titleClasses.clear();
   const replacementMessage = {
     ...messageElement,
     classList: {
@@ -262,10 +344,9 @@ test("reapplies OP2 styling after Sephral redraws card content or the whole chat
 
 test("reapplies result details after Sephral's Roll Requests updates a card", () => {
   const addedRootClasses = [];
-  const addedTitleClasses = [];
-  const title = { classList: { add: (...names) => addedTitleClasses.push(...names) } };
+  const title = makeFakeTitleElement();
   const card = {
-    querySelector: selector => selector === ".srr-card-head strong" ? title : null,
+    querySelector: selector => selector === ".srr-card-head strong" ? title.current.tagName === "STRONG" ? title.current : null : null,
   };
   const root = {
     dataset: {messageId: "request-card-1"},
@@ -294,15 +375,16 @@ test("reapplies result details after Sephral's Roll Requests updates a card", ()
   assert.equal(callbacks.length, 1, "the second frame waits for the chat DOM update");
   callbacks.shift()();
   assert.deepEqual(addedRootClasses, ["op2"]);
-  assert.deepEqual(addedTitleClasses, ["op2-tag", "op2-tag--pequena"]);
+  assert.equal(title.current.tagName, "SPAN");
+  assert.equal(title.current.classList.contains("op2-tag"), true);
+  assert.equal(title.current.classList.contains("op2-tag--pequena"), true);
 });
 
-test("marks Roll Requests chat envelopes as OP2 and adds the native title tag", () => {
+test("replaces the SRR strong title with the native OP2 span tag", () => {
   const addedRootClasses = [];
-  const addedTitleClasses = [];
-  const title = { classList: { add: (...names) => addedTitleClasses.push(...names) } };
+  const title = makeFakeTitleElement();
   const card = {
-    querySelector: (selector) => selector === ".srr-card-head strong" ? title : null,
+    querySelector: (selector) => selector === ".srr-card-head strong" ? title.current.tagName === "STRONG" ? title.current : null : null,
   };
   const element = {
     classList: {
@@ -314,7 +396,11 @@ test("marks Roll Requests chat envelopes as OP2 and adds the native title tag", 
 
   assert.equal(decorateSephralsRollRequestsCard({}, element), true);
   assert.deepEqual(addedRootClasses, ["op2"]);
-  assert.deepEqual(addedTitleClasses, ["op2-tag", "op2-tag--pequena"]);
+  assert.equal(title.current.tagName, "SPAN");
+  assert.equal(title.current.classList.contains("op2-tag"), true);
+  assert.equal(title.current.classList.contains("op2-tag--pequena"), true);
+  assert.equal(title.current.attributes.find(attribute => attribute.name === "data-roll-title")?.value, "skill");
+  assert.equal(title.current.childNodes[0].textContent, "PERSUASÃO");
 
   const unrelated = {
     classList: { contains: () => false, add() {} },
@@ -634,7 +720,7 @@ test("resolves linked actors and unlinked token actors if only the world collect
   );
 });
 
-test("Vigília clears all per-profile markers and uses its official body class as mode authority", () => {
+test("Vigília palette clears per-profile markers without relying on the world mode", () => {
   const rows = [
     {dataset: {entryId: "exec", perfil: "executor"}},
     {dataset: {entryId: "analyst", perfil: "analista"}},
@@ -651,8 +737,12 @@ test("Vigília clears all per-profile markers and uses its official body class a
       {id: "vigilante", actorUuid: "Actor.vigilante"},
     ],
   }}}};
-  const documentRef = {body: {classList: {contains: name => name === "op2-vigilia"}}};
-  const gameRef = {settings: {get: () => "moderno"}};
+  const documentRef = {body: {classList: {contains: name => name === "op2-vigilia"}, dataset: {op2Modo: "moderno"}}};
+  const gameRef = {settings: {get: (_systemId, key) => {
+    if (key === "modo") return "moderno";
+    if (key === "op2ColorPalette") return "vigilia";
+    return true;
+  }}};
 
   assert.equal(resolveOp2Mode(gameRef, documentRef), "vigilia");
   assert.equal(decorateSephralsRollRequestsProfiles(message, root, {
@@ -809,13 +899,13 @@ test("applies OP2 profile colors only in Moderno mode", () => {
 
 test("themes the Request Rolls window like the OP2 Investigation panel in both modes", () => {
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-app \.srr-body \{[\s\S]*?--srr-paper: #0d0908;[\s\S]*?--srr-card: #16100e;[\s\S]*?--srr-field: #1e1614/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-app \.window-header \{\s*background: #1e1614/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-app \.window-header \{\s*background: var\(--srr-window-header\)/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-window-header: #1e1614/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-app \.srr-rq \{\s*--srr-line-strong: rgb\(242 237 230 \/ 0\.26\)/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-app \.srr-body \{[\s\S]*?--srr-paper: #0e1315;[\s\S]*?--srr-card: #141b1d;[\s\S]*?--srr-field: #1c2427/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-window-header: #1c2427/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-app \.srr-rq \{\s*--srr-line-strong: rgb\(212 208 195 \/ 0\.3\)/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-app \.window-header \{\s*background: #1c2427/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-app \.window-header \{\s*background: var\(--srr-window-header\)/);
 
   // Foundry light theme follows the OP2 Investigation panel surface tokens.
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-moderno \.srr-app \.srr-body,[\s\S]*?\{[\s\S]*?--srr-paper: #ece7df;[\s\S]*?--srr-card: #f4f0e9;[\s\S]*?--srr-field: #fbf8f3/);
@@ -823,13 +913,16 @@ test("themes the Request Rolls window like the OP2 Investigation panel in both m
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-vigilia \.srr-app \.srr-body \{[\s\S]*?--srr-paper: #dde4e8;[\s\S]*?--srr-card: #e7ecef;[\s\S]*?--srr-field: #f2f5f7/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-moderno \.srr-app \.window-content,[\s\S]*?background: #ece7df/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-vigilia \.srr-app \.window-content,[\s\S]*?background: #dde4e8/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-moderno \.srr-app \.window-header \.window-title,[\s\S]*?color: #1a1512/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-vigilia \.srr-app \.window-header \.window-title,[\s\S]*?color: #1b2328/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-moderno \.srr-app \.window-header \.window-title,[\s\S]*?color: var\(--srr-ink\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-vigilia \.srr-app \.window-header \.window-title,[\s\S]*?color: var\(--srr-ink\)/);
 
-  // Preserve the current Moderno category colors: Attribute remains red,
-  // Skill remains blue, and Formula remains green.
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-rollgroup:nth-child\(2\) h3 > i \{\s*color: #6ba6ec/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-rollgroup:nth-child\(3\) h3 > i \{\s*color: #86b943/);
+  // Group identity is semantic: the OP2 adapter only exposes attributes
+  // and skills, so heading colors must not depend on nth-child positions.
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-rollgroup\[data-group="attribute"\] h3 > i \{\s*color: var\(--srr-category-attribute\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-rollgroup\[data-group="skill"\] h3 > i \{\s*color: var\(--srr-category-skill\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-rollgroup\[data-group="formula"\] h3 > i \{\s*color: var\(--srr-category-formula\)/);
+  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.srr-rollgroup\[data-group="skill"\] h3 > span \{\s*color: var\(--srr-ink\)/);
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-rollgroup:nth-child\(/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.srr-card-head > i,\s*body\.pt-srr-op2-mode-moderno \.srr-rollgroup h3 > i \{\s*color: var\(--srr-accent\)/);
 });
 
@@ -881,17 +974,25 @@ test("reuses the native OP2 chat envelope tokens for Moderno cards", () => {
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-accent: var\(--op2-acento\)/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-on-accent: var\(--op2-sobre-acento\)/);
   assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.chat-message\.srr-message \{\s*background:/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-moderno \.chat-message\.srr-message \.srr-card-head strong \{[\s\S]*?background: #c8321e/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /srr-card-head strong \{[\s\S]*?clip-path: polygon\(0 6%, 100% 0/);
+  assert.doesNotMatch(
+    SEPHRALS_ROLL_REQUESTS_THEME_CSS,
+    /\.chat-message\.srr-message \.srr-card-head strong\s*\{/,
+    "the Roll Requests theme must not override the native OP2 title tag",
+  );
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-ribbon(?:-text)?/);
 });
 
-test("uses the Vigília title ribbon and its light chat palette", () => {
+test("leaves the Vigília title ribbon entirely to the native OP2 .op2-tag rules", () => {
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.srr-card/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-paper: #0e1315/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.chat-message\.op2\.srr-message \.srr-card \{[\s\S]*?--srr-paper: var\(--op2-superficie\)/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /body\.pt-srr-op2-mode-vigilia \.chat-message\.srr-message \.srr-card-head strong \{[\s\S]*?data:image\/svg\+xml/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /:root\[data-theme="light"\] body\.pt-srr-op2-mode-vigilia \.chat-message\.srr-message \.srr-card-head strong,[\s\S]*?background:[\s\S]*?#4c6874/);
-  assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.theme-light body\.pt-srr-op2-mode-vigilia \.chat-message\.srr-message \.srr-card-head strong/);
+  assert.doesNotMatch(
+    SEPHRALS_ROLL_REQUESTS_THEME_CSS,
+    /\.chat-message\.srr-message \.srr-card-head strong\s*\{/,
+    "Vigília's Celtic ribbon must come from the OP2 system stylesheet, not a copied SRR rule",
+  );
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /data:image\/svg\+xml/);
+  assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-ribbon(?:-text)?/);
   assert.match(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /--srr-accent: #2f5866/);
   assert.doesNotMatch(SEPHRALS_ROLL_REQUESTS_THEME_CSS, /\.chat-message\s*\{/);
 });

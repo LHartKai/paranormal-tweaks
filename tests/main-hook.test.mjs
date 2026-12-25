@@ -25,6 +25,12 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
   };
 
   class MockApplicationV2 {}
+  class MockFormApplication {
+    static get defaultOptions() {
+      return { classes: ["application"] };
+    }
+    activateListeners() {}
+  }
   class MockOP2Roll {
     static paraComponentes(_components, options) {
       return { options: { ...options } };
@@ -43,6 +49,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
         HandlebarsApplicationMixin: (Base) => class extends Base {},
       },
     },
+    appv1: { api: { FormApplication: MockFormApplication } },
   };
   globalThis.CONFIG = { statusEffects: {} };
   globalThis.ui = { notifications: { info() {}, error() {} } };

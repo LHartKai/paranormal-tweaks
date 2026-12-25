@@ -1,10 +1,9 @@
 /**
  * Adaptive visual theme for Sephral's Roll Requests.
  *
- * The OP2 world mode is authoritative: Moderno uses the system's red/ink look,
- * while Vigília uses its charcoal, silver/bone, and editorial type treatment.
- * The body class is local to Paranormal Tweaks so this remains stable even if
- * the system's own UI marker is added later during startup.
+ * The selected visual palette is presentation-only. Automatic follows the real
+ * OP2 world mode; a manual palette changes only the CSS theme, never rules,
+ * skills, actions, or the world's mode setting.
  */
 
 import {
@@ -12,6 +11,12 @@ import {
   FEATURE_CHANGED_HOOK,
   isFeatureSettingEnabled,
 } from "./module-settings.mjs";
+import {
+  PALETTE_CHANGED_HOOK,
+  getPaletteSelection,
+  resolvePaletteSelection,
+  resolveOp2SystemMode,
+} from "./op2-color-palettes.mjs";
 
 export const SYSTEM_ID = "ordem-paranormal-2e";
 export const ROLL_REQUESTS_ID = "sephrals-roll-requests";
@@ -41,12 +46,9 @@ body.pt-srr-op2-mode-moderno .srr-app .srr-body {
   --srr-pass: #6f9a4e;
   --srr-fail: #e0472f;
   --srr-radius: 3px;
-  --srr-tint-str: #e0472f;
-  --srr-tint-dex: #6ba6ec;
-  --srr-tint-con: #86b943;
-  --srr-tint-int: #6ba6ec;
-  --srr-tint-wis: #6ba6ec;
-  --srr-tint-cha: #86b943;
+  --srr-tint-fisico: #e0472f;
+  --srr-tint-mente: #6ba6ec;
+  --srr-tint-emocao: #86b943;
   font-family: "OP2 Corpo", Georgia, serif;
 }
 
@@ -68,12 +70,20 @@ body.pt-srr-op2-mode-moderno .srr-app h3 {
   text-transform: uppercase;
 }
 
-body.pt-srr-op2-mode-moderno .srr-app .srr-rollgroup:nth-child(2) h3 > i {
-  color: #6ba6ec;
+body.pt-srr-op2-mode-moderno .srr-app .srr-rollgroup[data-group="attribute"] h3 > i {
+  color: var(--srr-category-attribute);
 }
 
-body.pt-srr-op2-mode-moderno .srr-app .srr-rollgroup:nth-child(3) h3 > i {
-  color: #86b943;
+body.pt-srr-op2-mode-moderno .srr-app .srr-rollgroup[data-group="skill"] h3 > i {
+  color: var(--srr-category-skill);
+}
+
+body.pt-srr-op2-mode-moderno .srr-app .srr-rollgroup[data-group="formula"] h3 > i {
+  color: var(--srr-category-formula);
+}
+
+body.pt-srr-op2-mode-moderno .srr-app .srr-rollgroup[data-group="skill"] h3 > span {
+  color: var(--srr-ink);
 }
 
 body.pt-srr-op2-mode-moderno .srr-app .srr-rollbtn.is-on,
@@ -127,12 +137,9 @@ body.pt-srr-op2-mode-vigilia .srr-app .srr-body {
   --srr-pass: #8ca875;
   --srr-fail: #d47a6d;
   --srr-radius: 3px;
-  --srr-tint-str: #d4d0c3;
-  --srr-tint-dex: #a6a395;
-  --srr-tint-con: #a6a395;
-  --srr-tint-int: #a6a395;
-  --srr-tint-wis: #a6a395;
-  --srr-tint-cha: #a6a395;
+  --srr-tint-fisico: #d4d0c3;
+  --srr-tint-mente: #a6a395;
+  --srr-tint-emocao: #a6a395;
   font-family: "OP2 Vigilia Corpo", "Barlow", "Helvetica Neue", sans-serif;
 }
 
@@ -166,7 +173,7 @@ body.pt-srr-op2-mode-vigilia .srr-app .srr-rollgroup h3 {
   padding: 0 6px;
   border-block: 1px solid rgb(212 208 195 / 0.22);
   background: linear-gradient(90deg, rgb(166 163 149 / 0.11), transparent);
-  color: #d4d0c3;
+  color: var(--srr-ink);
   font-family: "OP2 Vigilia Corpo", "Barlow", sans-serif;
   letter-spacing: 0.045em;
 }
@@ -244,33 +251,33 @@ body.pt-srr-op2-mode-vigilia .srr-app .srr-body {
 }
 
 body.pt-srr-op2-mode-moderno .srr-app .window-content {
-  background: #0d0908;
+  background: var(--srr-paper);
 }
 
 body.pt-srr-op2-mode-moderno .srr-app .window-header {
-  background: #1e1614;
-  border-bottom: 1px solid rgb(242 237 230 / 0.22);
-  color: #f2ede6;
+  background: var(--srr-window-header);
+  border-bottom: 1px solid var(--srr-line-strong);
+  color: var(--srr-ink);
 }
 
 body.pt-srr-op2-mode-moderno .srr-app .window-header .window-title,
 body.pt-srr-op2-mode-moderno .srr-app .window-header .header-control {
-  color: #f2ede6;
+  color: var(--srr-ink);
 }
 
 body.pt-srr-op2-mode-vigilia .srr-app .window-content {
-  background: #0e1315;
+  background: var(--srr-paper);
 }
 
 body.pt-srr-op2-mode-vigilia .srr-app .window-header {
-  background: #1c2427;
-  border-bottom: 1px solid rgb(212 208 195 / 0.22);
-  color: #eef0ec;
+  background: var(--srr-window-header);
+  border-bottom: 1px solid var(--srr-line-strong);
+  color: var(--srr-ink);
 }
 
 body.pt-srr-op2-mode-vigilia .srr-app .window-header .window-title,
 body.pt-srr-op2-mode-vigilia .srr-app .window-header .header-control {
-  color: #eef0ec;
+  color: var(--srr-ink);
 }
 
 :root[data-theme="light"] body.pt-srr-op2-mode-moderno .srr-app .srr-body,
@@ -343,7 +350,7 @@ body.pt-srr-op2-mode-moderno .srr-app.theme-light .srr-body {
 
 :root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-app .window-header .window-title,
 :root[data-theme="light"] body.pt-srr-op2-mode-vigilia .srr-app .window-header .header-control {
-  color: #1b2328;
+  color: var(--srr-ink);
 }
 
 /* Let the OP2 system paint the outer chat envelope.
@@ -366,54 +373,13 @@ body.pt-srr-op2-mode-moderno .srr-app.theme-light .srr-body {
   --srr-radius: var(--op2-raio);
 }
 
-/* The SRR heading uses the same title-label shape as native OP2 .op2-tag.
-   Keep this unlayered and narrowly scoped: Foundry/system CSS layers otherwise
-   can win against the layered OP2 tag rules. */
-body.pt-srr-op2-mode-moderno .chat-message.srr-message .srr-card-head strong {
-  display: inline-block;
-  width: fit-content;
-  padding: 0.15em 0.55em 0.2em;
-  background: #c8321e;
-  color: #fff !important;
-  font-family: "OP2 Display", "Oswald", "Arial Narrow", sans-serif;
-  font-weight: 700;
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  line-height: 1.25;
-  text-transform: uppercase;
-  clip-path: polygon(0 6%, 100% 0, 99% 88%, 1% 100%);
-}
+/* The title text receives only the native OP2 tag classes in
+   decorateSephralsRollRequestsCard(). The OP2 system owns its shape, texture,
+   typography and palette for both Moderno and Vigília. Do not duplicate those
+   rules here: the native selector already targets .op2-tag inside .op2 cards. */
 
-body.pt-srr-op2-mode-vigilia .chat-message.srr-message .srr-card-head strong {
-  display: inline-block;
-  width: fit-content;
-  padding: 0.15em 1.5em 0.2em;
-  background:
-    linear-gradient(to right, transparent 0 0.9em, #5f5e57 1.6em calc(100% - 1.6em), transparent calc(100% - 0.9em)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 14' width='28' height='14'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Crect x='17' y='0' width='8' height='14'/%3E%3C/clipPath%3E%3Cg id='b' fill='none' stroke-linecap='round'%3E%3Cpath d='M0 10C7 10 7 4 14 4S21 10 28 10' stroke='%231a1c1b' stroke-width='3.4'/%3E%3Cpath d='M0 10C7 10 7 4 14 4S21 10 28 10' stroke='%23aaa699' stroke-width='1.6'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23b'/%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 4C7 4 7 10 14 10S21 4 28 4' stroke='%231a1c1b' stroke-width='3.4'/%3E%3Cpath d='M0 4C7 4 7 10 14 10S21 4 28 4' stroke='%23aaa699' stroke-width='1.6'/%3E%3C/g%3E%3Cuse href='%23b' clip-path='url(%23c)'/%3E%3C/svg%3E") repeat-x center / auto 78%,
-    #5f5e57;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(0 0 0 / 0.45);
-  color: #fff !important;
-  font-family: "OP2 Vigilia Corpo", "Barlow", "Arial Narrow", sans-serif;
-  font-weight: 800;
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
-  line-height: 1.25;
-  text-transform: uppercase;
-  text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 0 #000;
-  clip-path: polygon(0 12%, 3% 0, 50% 4%, 97% 0, 100% 18%, 98.5% 50%, 100% 84%, 96% 100%, 50% 95%, 4% 100%, 0 86%, 1.5% 50%);
-}
-
-/* In Vigília's light palette, the native OP2 label uses the petroleum-blue
-   --op2-faixa token (#4c6874), not the dark-mode charcoal (#5f5e57). */
-:root[data-theme="light"] body.pt-srr-op2-mode-vigilia .chat-message.srr-message .srr-card-head strong,
-body.pt-srr-op2-mode-vigilia .theme-light .chat-message.srr-message .srr-card-head strong,
-.theme-light body.pt-srr-op2-mode-vigilia .chat-message.srr-message .srr-card-head strong {
-  background:
-    linear-gradient(to right, transparent 0 0.9em, #4c6874 1.6em calc(100% - 1.6em), transparent calc(100% - 0.9em)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 14' width='28' height='14'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Crect x='17' y='0' width='8' height='14'/%3E%3C/clipPath%3E%3Cg id='b' fill='none' stroke-linecap='round'%3E%3Cpath d='M0 10C7 10 7 4 14 4S21 10 28 10' stroke='%231a1c1b' stroke-width='3.4'/%3E%3Cpath d='M0 10C7 10 7 4 14 4S21 10 28 10' stroke='%23aaa699' stroke-width='1.6'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23b'/%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 4C7 4 7 10 14 10S21 4 28 4' stroke='%231a1c1b' stroke-width='3.4'/%3E%3Cpath d='M0 4C7 4 7 10 14 10S21 4 28 4' stroke='%23aaa699' stroke-width='1.6'/%3E%3C/g%3E%3Cuse href='%23b' clip-path='url(%23c)'/%3E%3C/svg%3E") repeat-x center / auto 78%,
-    #4c6874;
-}
+/* Chat messages keep their dark palette regardless of the .theme-light class
+   on Foundry's chat-log container. */
 
 /* Profile-specific colors belong to Moderno only. Use the official OP2
    profile tokens so Analista stays blue and Vigilante green. */
@@ -438,7 +404,7 @@ body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] {
 }
 
 body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .srr-roll {
-  color: #fff;
+  color: var(--srr-chat-button-text, #fff);
   background: var(--pt-srr-profile-fill);
   border-color: var(--pt-srr-profile-fill);
 }
@@ -447,7 +413,7 @@ body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .srr-roll:hover,
 body.pt-srr-op2-mode-moderno .srr-card .srr-entry[data-perfil] .srr-roll:focus-visible {
   background: var(--pt-srr-profile-fill);
   border-color: var(--pt-srr-profile-line);
-  color: #fff;
+  color: var(--srr-chat-button-text, #fff);
   filter: brightness(1.08);
 }
 
@@ -795,15 +761,11 @@ export function decorateSephralsRollRequestsButtons(card) {
 }
 
 export function resolveOp2Mode(gameRef = globalThis.game, documentRef = globalThis.document) {
-  // The OP2 system itself marks Vigília on <body> and reloads when the mode
-  // changes. Prefer that authoritative marker over a possibly stale setting read.
-  if (documentRef?.body?.classList?.contains?.("op2-vigilia")) return "vigilia";
-  try {
-    const mode = gameRef?.settings?.get?.(SYSTEM_ID, "modo");
-    return mode === "vigilia" ? "vigilia" : "moderno";
-  } catch {
-    return "moderno";
-  }
+  // This is the effective VISUAL mode, not the world's rules mode. The native
+  // OP2 CSS marker is intentionally not used as a source of truth: the palette
+  // selector also toggles it independently from game.settings("modo").
+  const worldMode = resolveOp2SystemMode(gameRef, documentRef);
+  return resolvePaletteSelection(getPaletteSelection(gameRef), worldMode).mode;
 }
 
 function setBodyModeClass(documentRef, mode) {
@@ -1037,7 +999,30 @@ export function decorateSephralsRollRequestsCard(message, html, options = {}) {
   chatMessage.classList.add("op2");
 
   const title = card.querySelector?.(".srr-card-head strong");
-  if (title?.classList?.add) title.classList.add("op2-tag", "op2-tag--pequena");
+  if (title?.classList?.add) {
+    // OP2's native title tag is a <span>. Sephral styles its <strong> title
+    // outside CSS layers, which overrides the native .op2-tag rules even when
+    // we add the correct classes. Replace only this presentation node so the
+    // native OP2 tag CSS can apply without duplicating its styles here.
+    const ownerDocument = title.ownerDocument ?? options.documentRef ?? globalThis.document;
+    if (typeof ownerDocument?.createElement === "function"
+      && typeof title.replaceWith === "function") {
+      const nativeTitle = ownerDocument.createElement("span");
+
+      for (const attribute of title.attributes ?? []) {
+        nativeTitle.setAttribute(attribute.name, attribute.value);
+      }
+      for (const child of [...(title.childNodes ?? [])]) {
+        nativeTitle.append(child);
+      }
+
+      nativeTitle.classList.add("op2-tag", "op2-tag--pequena");
+      title.replaceWith(nativeTitle);
+    } else {
+      // Defensive fallback for test doubles or partial DOM implementations.
+      title.classList.add("op2-tag", "op2-tag--pequena");
+    }
+  }
 
   decorateSephralsRollRequestsButtons(card);
   decorateSephralsRollRequestsProfiles(message, chatMessage, options);
@@ -1171,6 +1156,13 @@ export function registerSephralsRollRequestsTheme({
   hooks?.on?.(FEATURE_CHANGED_HOOK, (feature, enabled) => {
     if (feature !== THEME_FEATURE_ID) return;
     applySephralsRollRequestsTheme({ enabled, gameRef, documentRef });
+  });
+  hooks?.on?.(PALETTE_CHANGED_HOOK, () => {
+    applySephralsRollRequestsTheme({
+      enabled: isFeatureSettingEnabled(THEME_FEATURE_ID),
+      gameRef,
+      documentRef,
+    });
   });
   // SRR registers its card renderer during init. This ready-time listener runs
   // after it and can decorate the already-rendered header without replacing card HTML.
