@@ -506,14 +506,16 @@ test("keeps the editor, color viewport, preview and DialogV2 footer in separate 
   assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-header{background:var(--pt-editor-window-header,var(--pt-editor-paper,#0d0908))!important"));
   assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-width:0!important;min-height:0!important;width:100%!important;padding:.8rem!important;overflow:hidden!important;box-sizing:border-box!important;background:var(--pt-editor-paper,#0d0908)!important"));
   assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-content{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-width:0!important;min-height:0!important;width:100%!important;padding:0!important;overflow:hidden!important;}"));
-  assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-content>.pt-op2-palette-editor{display:grid!important;grid-template-rows:auto minmax(190px,1fr) minmax(150px,auto)!important"));
+  assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-content>.pt-op2-palette-editor{display:grid!important;grid-template-rows:auto minmax(170px,1fr) minmax(190px,auto)!important"));
   assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-buttons{display:flex!important;flex:0 0 auto!important"));
+  assert.ok(source.includes("padding:.2rem .5rem!important"));
+  assert.ok(source.includes("min-height:1.65rem!important;height:1.65rem!important;min-width:5rem!important"));
   assert.ok(source.includes('margin-top:auto!important;border-top:1px solid var(--color-border-light-primary)!important'));
   assert.ok(source.includes('"--pt-editor-paper": colors.paper'));
   assert.ok(source.includes('"--pt-editor-window-header": colors.windowHeader'));
   assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window{display:flex!important"));
   assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-buttons{display:flex!important;flex:0 0 auto!important"));
-  assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-content>.pt-op2-palette-editor{display:grid!important;grid-template-rows:auto minmax(190px,1fr) minmax(150px,auto)!important"));
+  assert.ok(source.includes(".pt-op2-palette-editor-dialog .window-content.pt-op2-palette-editor-window>.dialog-content>.pt-op2-palette-editor{display:grid!important;grid-template-rows:auto minmax(170px,1fr) minmax(190px,auto)!important"));
   assert.ok(source.includes(".pt-op2-palette-editor__workspace{display:grid;grid-template-rows:auto auto minmax(0,1fr)"));
   assert.ok(source.includes(".pt-op2-palette-editor__colors-viewport{display:block;min-width:0;min-height:0"));
   assert.ok(source.includes(".pt-op2-palette-editor__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))"));
@@ -630,54 +632,70 @@ test("reports when a preset does not exist instead of claiming it was deleted", 
   assert.deepEqual(result, { deleted: false, reason: "not-found" });
 });
 
-test("automatically maps each palette category to its matching appearance preview", async () => {
+test("organizes all Request Roll colors in one tab and maps each tab to its real component preview", () => {
+  assert.deepEqual(PALETTE_COLOR_GROUPS.map((group) => group.id), ["requestRoll", "sheet", "transmission"]);
+  assert.equal(PALETTE_COLOR_GROUPS[0].label, "Request Roll");
   assert.deepEqual({
-    surfaces: getPalettePreviewForGroup("surfaces"),
+    requestRoll: getPalettePreviewForGroup("requestRoll"),
     sheet: getPalettePreviewForGroup("sheet"),
-    rollGroups: getPalettePreviewForGroup("rollGroups"),
-    attributes: getPalettePreviewForGroup("attributes"),
-    semantic: getPalettePreviewForGroup("semantic"),
-    chat: getPalettePreviewForGroup("chat"),
-    profiles: getPalettePreviewForGroup("profiles"),
     transmission: getPalettePreviewForGroup("transmission"),
   }, {
-    surfaces: "window",
+    requestRoll: "requestRoll",
     sheet: "sheet",
-    rollGroups: "roll",
-    attributes: "sheet",
-    semantic: "roll",
-    chat: "chat",
-    profiles: "profiles",
     transmission: "transmission",
   });
-  assert.equal(getPalettePreviewForGroup("unknown"), "chat");
+  assert.equal(getPalettePreviewForGroup("unknown"), "requestRoll");
+
+  const ids = PALETTE_COLOR_GROUPS.flatMap((group) => group.fields.map((field) => field.id));
+  assert.equal(ids.length, 72);
+  assert.equal(new Set(ids).size, 72, "existing color field ids stay unique and preset-compatible");
+  const requestRollIds = new Set(PALETTE_COLOR_GROUPS[0].fields.map((field) => field.id));
+  for (const id of [
+    "paper", "surface", "field", "windowHeader", "attribute", "skill", "formula",
+    "physical", "mind", "emotion", "success", "critical", "danger",
+    "profileExecutor", "profileAnalyst", "profileVigilante",
+    "messageBackground", "cardBackground", "rowBackground", "buttonBackground",
+  ]) assert.ok(requestRollIds.has(id), id + " should be grouped under Request Roll");
+  const sheetIds = new Set(PALETTE_COLOR_GROUPS[1].fields.map((field) => field.id));
+  assert.ok(sheetIds.has("sheetHeader"));
+  assert.ok(sheetIds.has("defense"));
+  assert.ok(!sheetIds.has("profileExecutor"));
 });
 
-test("offers category-driven appearance previews without an independent preview selector", async () => {
+test("uses real Request Roll, OP2 sheet and OBS component markup for the three previews", async () => {
   const template = await readFile(
     new URL("../templates/op2-palette-editor.hbs", import.meta.url),
     "utf8",
   );
-  for (const preview of ["chat", "roll", "sheet", "window", "profiles", "transmission"]) {
+  for (const preview of ["requestRoll", "sheet", "transmission"]) {
     assert.ok(template.includes('data-palette-preview-panel="' + preview + '"'), "missing " + preview + " preview");
   }
   assert.ok(template.includes("data-preview-title"));
   assert.ok(template.includes("data-preview-description"));
   assert.doesNotMatch(template, /data-preview-type|<span>Visualizar<\/span>/);
   for (const fragment of [
-    "Agora · Mensagem OP2",
-    "Roll Requests",
-    "pt-op2-palette-editor__preview-attributes",
-    "pt-op2-palette-editor__preview-resources",
-    "Editar personagem",
-    "pt-op2-palette-editor__preview-transmission",
-    "pt-op2-palette-editor__preview-profiles",
-    "data-roll-group=\"attribute\"",
-    "data-roll-group=\"skill\"",
-    "data-roll-group=\"formula\"",
-  ]) {
-    assert.ok(template.includes(fragment), "preview should include " + fragment);
-  }
+    'class="srr-app"',
+    'class="window-header"',
+    'class="srr-body srr-rq"',
+    'class="srr-rq-panes"',
+    'class="srr-rollgroup" data-group="skill"',
+    'class="srr-tile is-checked"',
+    'class="srr-rq-foot"',
+    'class="chat-message op2 srr-message srr-output"',
+    'class="srr-card"',
+    'class="srr-entry is-success"',
+    'class="op2 op2-ficha op2-ficha--personagem"',
+    'class="op2-cabecalho op2-moldura"',
+    'data-chave="fisico"',
+    'data-chave="mente"',
+    'data-chave="emocao"',
+    'class="op2-dock-pericias op2-moldura"',
+    'class="op2-pericia"',
+    'class="op2-transmissao" data-guias="1"',
+    'class="op2-transmissao__card op2-transmissao__card--rolou"',
+    'class="op2-transmissao__vaga"',
+    'class="op2-transmissao__rolagem op2-transmissao__rolagem--sucesso"',
+  ]) assert.ok(template.includes(fragment), "authentic component markup should include " + fragment);
 });
 
 test("shows the save preset action before the palette color editor", async () => {
@@ -749,11 +767,10 @@ test("palette editor uses functional category tabs and a separate color-scheme s
   assert.ok(template.includes('data-palette-group-tab="{{id}}"'));
   assert.ok(template.includes('data-palette-group-panel="{{group.id}}"'));
   const groupIds = PALETTE_COLOR_GROUPS.map((group) => group.id);
-  assert.ok(groupIds.includes("surfaces"));
-  assert.ok(groupIds.includes("sheet"));
-  assert.ok(groupIds.includes("chat"));
-  assert.ok(groupIds.includes("rollGroups"));
-  assert.ok(groupIds.includes("semantic"));
+  assert.deepEqual(groupIds, ["requestRoll", "sheet", "transmission"]);
+  assert.ok(template.includes(">Request Roll</button>"));
+  assert.ok(template.includes(">Fichas</button>"));
+  assert.ok(template.includes(">Transmissão e OBS</button>"));
   assert.ok(template.includes('select data-palette-scheme'));
   assert.ok(template.includes("data-preview-title"));
   assert.doesNotMatch(template, /data-preview-type/);
