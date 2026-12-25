@@ -802,6 +802,7 @@ function notify(type, message) {
 }
 
 let PaletteEditorApplication;
+let ActivePaletteEditorApplication = null;
 
 function paletteEditorMethods(Base) {
   return class extends Base {
@@ -1413,6 +1414,57 @@ function createPaletteEditorApplication() {
   return PaletteEditorApplication;
 }
 
+/**
+ * Open the editor through a lightweight settings-menu launcher.
+ *
+ * Foundry stores the registerMenu application instance and calls render(true)
+ * on that instance when its settings button is pressed. Keep that registered
+ * instance free of the editor's complex Handlebars/render lifecycle and launch
+ * a dedicated editor window explicitly instead.
+ */
+function openPaletteEditor() {
+  try {
+    if (ActivePaletteEditorApplication?.rendered) {
+      ActivePaletteEditorApplication.bringToFront?.();
+      return Promise.resolve(ActivePaletteEditorApplication);
+    }
+
+    const EditorApplication = createPaletteEditorApplication();
+    const application = new EditorApplication();
+    ActivePaletteEditorApplication = application;
+
+    return Promise.resolve(application.render({ force: true })).catch((error) => {
+      if (ActivePaletteEditorApplication === application) {
+        ActivePaletteEditorApplication = null;
+      }
+      console.error("[paranormal-tweaks] Could not open the OP2 palette editor.", error);
+      notify("error", "Não foi possível abrir o editor de cores. Consulte o Console.");
+      return null;
+    });
+  } catch (error) {
+    console.error("[paranormal-tweaks] Could not initialize the OP2 palette editor.", error);
+    notify("error", "Não foi possível inicializar o editor de cores. Consulte o Console.");
+    return Promise.resolve(null);
+  }
+}
+
+function createPaletteEditorMenuLauncher() {
+  const ApplicationV2 = globalThis.foundry?.applications?.api?.ApplicationV2;
+  if (typeof ApplicationV2 !== "function") {
+    throw new Error("[paranormal-tweaks] Foundry ApplicationV2 API is unavailable.");
+  }
+
+  return class PaletteEditorMenuLauncher extends ApplicationV2 {
+    static DEFAULT_OPTIONS = {
+      id: "paranormal-tweaks-op2-palette-editor-launcher",
+    };
+
+    render() {
+      return openPaletteEditor();
+    }
+  };
+}
+
 export function installPaletteEditorStyles(documentRef = globalThis.document) {
   if (!documentRef?.head || typeof documentRef.createElement !== "function") return false;
   if (documentRef.getElementById?.(PALETTE_EDITOR_STYLE_ID)) return false;
@@ -1758,7 +1810,7 @@ export function registerOp2ColorPaletteSettings() {
     label: "Abrir editor de cores",
     hint: "Crie, edite e salve presets pessoais de cores para o Ordem Paranormal 2.",
     icon: "fa-solid fa-palette",
-    type: createPaletteEditorApplication(),
+    type: createPaletteEditorMenuLauncher(),
     restricted: false,
   });
   installPaletteEditorStyles();
