@@ -1183,8 +1183,9 @@ function paletteEditorMethods(Base) {
         "--srr-radius": "6px",
       };
       const requestRoot = root.querySelector('[data-palette-preview-panel="requestRoll"] .srr-body');
+      const requestMessage = root.querySelector('[data-palette-preview-panel="requestRoll"] .srr-output');
       const requestCard = root.querySelector('[data-palette-preview-panel="requestRoll"] .srr-card');
-      for (const target of [requestRoot, requestCard]) {
+      for (const target of [requestRoot, requestMessage, requestCard]) {
         if (!target?.style?.setProperty) continue;
         for (const [name, value] of Object.entries(requestTokens)) target.style.setProperty(name, value);
       }
@@ -1519,6 +1520,8 @@ export function installPaletteEditorStyles(documentRef = globalThis.document) {
     '.pt-op2-palette-editor__preview-panel[data-palette-preview-panel="requestRoll"] .srr-rollbtn{display:flex;align-items:center;gap:3px;min-width:0;height:19px;padding:0 3px;border:1px solid var(--srr-line);border-radius:3px;background:var(--srr-field);color:var(--srr-ink);font-size:8px;}',
     '.pt-op2-palette-editor__preview-panel[data-palette-preview-panel="requestRoll"] .srr-rollbtn>i{flex:none;width:10px;color:var(--srr-category-attribute);}',
     '.pt-op2-palette-editor__preview-panel[data-palette-preview-panel="requestRoll"] .srr-rollbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+    '.pt-op2-palette-editor__preview-panel[data-palette-preview-panel="requestRoll"] .srr-formula{display:grid;grid-template-columns:1fr 1fr;gap:3px;}',
+    '.pt-op2-palette-editor__preview-panel[data-palette-preview-panel="requestRoll"] .srr-formula input{min-width:0;height:19px;padding:0 4px;border:1px solid var(--srr-line);background:var(--srr-field);color:var(--srr-ink);font-size:8px;}',
     '.pt-op2-palette-editor__preview-panel[data-palette-preview-panel="requestRoll"] .srr-rq-side{display:flex;min-width:0;flex-direction:column;gap:4px;overflow:hidden;padding:5px 6px;border-left:1px solid var(--srr-line);}',
     '.pt-op2-palette-editor__preview-panel[data-palette-preview-panel="requestRoll"] .srr-scopes{display:flex;gap:2px;}',
     '.pt-op2-palette-editor__preview-panel[data-palette-preview-panel="requestRoll"] .srr-scopes button,.pt-op2-palette-editor__preview-panel[data-palette-preview-panel="requestRoll"] .srr-tabs button{min-height:18px;padding:1px 4px;border:1px solid var(--srr-line);border-radius:3px;background:var(--srr-field);color:var(--srr-muted);font-size:7px;}',
