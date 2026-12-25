@@ -692,6 +692,59 @@ function presetsToObject(presets) {
   return Object.fromEntries(presets.map((preset) => [preset.id, preset]));
 }
 
+export async function persistSavedColorPreset(preset, existingPresets, {
+  gameRef = globalThis.game,
+  activate = true,
+} = {}) {
+  const settings = gameRef?.settings;
+  if (typeof settings?.get !== "function" || typeof settings?.set !== "function") {
+    throw new Error("Foundry settings API is unavailable.");
+  }
+  if (!preset || typeof preset.id !== "string" || !preset.id || !Array.isArray(existingPresets)) {
+    throw new TypeError("A valid preset and existing preset list are required.");
+  }
+
+  // Read the old selection before writing anything so a failed second write
+  // can restore both settings to their previous state.
+  const rawSelection = activate ? settings.get(MODULE_ID, PALETTE_SETTING_KEY) : null;
+  const previousSelection = typeof rawSelection === "string" ? rawSelection : "system";
+  const next = existingPresets.filter((entry) => entry.id !== preset.id);
+  next.push(preset);
+
+  let presetWriteAttempted = false;
+  let selectionWriteAttempted = false;
+  try {
+    presetWriteAttempted = true;
+    await settings.set(MODULE_ID, PRESETS_SETTING_KEY, presetsToObject(next));
+    if (activate) {
+      selectionWriteAttempted = true;
+      await settings.set(MODULE_ID, PALETTE_SETTING_KEY, "custom:" + preset.id);
+    }
+  } catch (error) {
+    const rollbackErrors = [];
+    if (selectionWriteAttempted) {
+      try {
+        await settings.set(MODULE_ID, PALETTE_SETTING_KEY, previousSelection);
+      } catch (rollbackError) {
+        rollbackErrors.push(rollbackError);
+      }
+    }
+    if (presetWriteAttempted) {
+      try {
+        await settings.set(MODULE_ID, PRESETS_SETTING_KEY, presetsToObject(existingPresets));
+      } catch (rollbackError) {
+        rollbackErrors.push(rollbackError);
+      }
+    }
+    if (rollbackErrors.length) {
+      console.error("[paranormal-tweaks] Could not fully roll back a failed preset save.", rollbackErrors);
+    }
+    throw error;
+  }
+
+  return { preset, presets: next, previousSelection, activated: activate };
+}
+
 export async function deleteSavedColorPreset(id, gameRef = globalThis.game) {
   if (typeof id !== "string" || !id) return { deleted: false, reason: "invalid-id" };
   if (typeof gameRef?.settings?.get !== "function") {
@@ -1124,15 +1177,11 @@ function paletteEditorMethods(Base) {
         const existing = readStoredColorPresets();
         const id = updateExisting ? this._loadedPresetId : makePresetId(existing);
         const preset = { id, ...draft };
-        const next = existing.filter((entry) => entry.id !== id);
-        next.push(preset);
-        await game.settings.set(MODULE_ID, PRESETS_SETTING_KEY, presetsToObject(next));
+        const activate = !updateExisting || getPaletteSelection() === "custom:" + id;
+        const result = await persistSavedColorPreset(preset, existing, { activate });
         refreshPaletteSettingChoices();
         this._loadedPresetId = id;
-        this._refreshPresetOptions(root.querySelector("[data-palette-load]"), next, id);
-        if (!updateExisting || getPaletteSelection() === "custom:" + id) {
-          await game.settings.set(MODULE_ID, PALETTE_SETTING_KEY, "custom:" + id);
-        }
+        this._refreshPresetOptions(root.querySelector("[data-palette-load]"), result.presets, id);
         this._loadPreset(root, preset);
         notify("info", updateExisting ? "Preset atualizado." : "Preset salvo e ativado.");
       } catch (error) {
