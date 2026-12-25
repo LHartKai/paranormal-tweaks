@@ -116,113 +116,224 @@
     </div>
   </main>
 
-  <section class="pt-op2-palette-editor__preview" data-palette-preview aria-label="Prévia da paleta">
+  <section class="pt-op2-palette-editor__preview" data-palette-preview aria-label="Prévia do componente em edição">
     <div class="pt-op2-palette-editor__preview-toolbar">
       <div>
         <strong data-preview-title>Prévia — {{activeGroupLabel}}</strong>
-        <span data-preview-description>O exemplo muda automaticamente ao trocar de categoria.</span>
+        <span data-preview-description>Exemplo baseado na interface real que usa estas cores.</span>
       </div>
     </div>
 
-    <div class="pt-op2-palette-editor__preview-panel" data-palette-preview-panel="chat">
-      <div class="pt-op2-palette-editor__preview-chat-grid">
-        <article class="pt-op2-palette-editor__preview-message">
-          <header class="pt-op2-palette-editor__preview-message-meta">
-            <strong>Sorcha Roth</strong><span>Agora · Mensagem OP2</span>
-          </header>
-          <div class="pt-op2-palette-editor__preview-card">
-            <div class="pt-op2-palette-editor__preview-card-head"><strong>PERSEGUIÇÃO</strong><span>DT 10</span></div>
-            <div class="pt-op2-palette-editor__preview-dice"><span>4</span><span>6</span><b>= 10</b></div>
-            <div class="pt-op2-palette-editor__preview-outcome is-success">✓ SUCESSO</div>
-            <div class="pt-op2-palette-editor__preview-details"><span>RA <b>8</b></span><span>RB <b>2</b></span></div>
-            <div class="pt-op2-palette-editor__preview-actions"><button type="button">DANO RA (8)</button><button type="button">DANO RB (2)</button></div>
+    <div class="pt-op2-palette-editor__preview-panel pt-op2-palette-editor__preview-request" data-palette-preview-panel="requestRoll">
+      <section class="srr-app" aria-label="Janela real do Request Roll">
+        <header class="window-header">
+          <span><i class="fa-solid fa-dice-d20"></i> Request Roll</span>
+          <span class="srr-window-meta">Ordem Paranormal 2 · Cena atual</span>
+        </header>
+        <div class="window-content">
+          <div class="srr-body srr-rq" data-srr-theme="foundry">
+            <div class="srr-rq-top">
+              <label class="srr-filter">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="text" value="Percepção" aria-label="Filtro de rolagens">
+              </label>
+              <div class="srr-quick">
+                <span class="srr-chip is-preset"><button type="button"><i class="fa-solid fa-bookmark"></i><span>Investigação</span></button></span>
+                <span class="srr-chip"><button type="button"><i class="fa-solid fa-clock-rotate-left"></i><span>Última rolagem</span></button></span>
+              </div>
+            </div>
+            <div class="srr-rq-panes">
+              <div class="srr-rq-rolls">
+                <section class="srr-rollgroup" data-group="attribute">
+                  <h3><i class="fa-solid fa-dice-d20"></i><span>Atributos</span></h3>
+                  <div class="srr-rollgrid">
+                    <button type="button" class="srr-rollbtn"><i class="fa-solid fa-person"></i><span>Físico</span></button>
+                    <button type="button" class="srr-rollbtn"><i class="fa-solid fa-brain"></i><span>Mente</span></button>
+                    <button type="button" class="srr-rollbtn"><i class="fa-solid fa-heart"></i><span>Emoção</span></button>
+                  </div>
+                </section>
+                <section class="srr-rollgroup" data-group="skill">
+                  <h3><i class="fa-solid fa-book-open"></i><span>Perícias</span></h3>
+                  <div class="srr-rollgrid">
+                    <button type="button" class="srr-rollbtn"><i class="fa-solid fa-eye"></i><span>Percepção</span></button>
+                    <button type="button" class="srr-rollbtn"><i class="fa-solid fa-magnifying-glass"></i><span>Investigação</span></button>
+                    <button type="button" class="srr-rollbtn"><i class="fa-solid fa-ear-listen"></i><span>Intuição</span></button>
+                    <button type="button" class="srr-rollbtn"><i class="fa-solid fa-hand"></i><span>Crime</span></button>
+                    <button type="button" class="srr-rollbtn"><i class="fa-solid fa-comments"></i><span>Diplomacia</span></button>
+                    <button type="button" class="srr-rollbtn"><i class="fa-solid fa-user-secret"></i><span>Furtividade</span></button>
+                  </div>
+                </section>
+                <section class="srr-rollgroup" data-group="formula">
+                  <h3><i class="fa-solid fa-square-root-variable"></i><span>Fórmula</span></h3>
+                  <div class="srr-formula">
+                    <input type="text" value="2d20 + 5" aria-label="Fórmula">
+                    <input type="text" value="Teste especial" aria-label="Nome da fórmula">
+                  </div>
+                </section>
+              </div>
+              <aside class="srr-rq-side">
+                <div class="srr-side-section">
+                  <div class="srr-tabs srr-scopes">
+                    <button type="button" class="is-on"><i class="fa-solid fa-users"></i><span>Todos</span></button>
+                    <button type="button"><i class="fa-solid fa-map"></i></button>
+                    <button type="button"><i class="fa-solid fa-user-check"></i></button>
+                  </div>
+                  <div class="srr-who">
+                    <div class="srr-tile is-checked"><label><input type="checkbox" checked><img src="icons/svg/mystery-man.svg" alt=""><span class="srr-tile-name">Sorcha Roth</span></label></div>
+                    <div class="srr-tile is-checked"><label><input type="checkbox" checked><img src="icons/svg/mystery-man.svg" alt=""><span class="srr-tile-name">Irmão Cavan</span></label></div>
+                    <div class="srr-tile"><label><input type="checkbox"><img src="icons/svg/mystery-man.svg" alt=""><span class="srr-tile-name">Muirenn</span></label></div>
+                    <button type="button" class="srr-drop"><i class="fa-solid fa-plus"></i><span>Adicionar personagem</span></button>
+                  </div>
+                </div>
+                <div class="srr-side-section">
+                  <div class="srr-dc"><label for="pt-preview-dc">DT</label><input id="pt-preview-dc" type="number" value="10"><button type="button" class="srr-dc-shown"><i class="fa-solid fa-eye"></i><span>Visível</span></button></div>
+                  <div class="srr-dc-chips"><button type="button">5</button><button type="button">10</button><button type="button">15</button><button type="button">20</button></div>
+                </div>
+                <div class="srr-option"><span class="srr-option-title">Modo</span><div class="srr-tabs"><button type="button" class="is-on">Público</button><button type="button">Sussurro</button><button type="button">Cego</button></div></div>
+                <div class="srr-option"><span class="srr-option-title">Grupo</span><div class="srr-tabs"><button type="button" class="is-on">Individual</button><button type="button">Todos</button></div></div>
+                <label class="srr-note"><i class="fa-solid fa-pen"></i><input type="text" value="Observem o ambiente" aria-label="Nota"></label>
+                <label class="srr-check"><input type="checkbox" checked> Rolar NPCs automaticamente</label>
+              </aside>
+            </div>
+            <footer class="srr-rq-foot">
+              <div class="srr-foot-tools">
+                <button type="button" class="srr-preset-save" aria-label="Salvar preset"><i class="fa-solid fa-bookmark"></i></button>
+                <button type="button" class="srr-planned-save" aria-label="Planejar rolagem"><i class="fa-solid fa-calendar-plus"></i></button>
+                <button type="button" class="srr-copy-link" aria-label="Copiar link"><i class="fa-solid fa-link"></i></button>
+                <button type="button" class="srr-repeat-last" aria-label="Repetir"><i class="fa-solid fa-rotate-right"></i></button>
+              </div>
+              <div class="srr-foot-send">
+                <button type="button" class="srr-secret-all"><i class="fa-solid fa-user-secret"></i><span>Privado para todos</span></button>
+                <button type="button" class="srr-primary"><i class="fa-solid fa-paper-plane"></i><span>Solicitar Percepção</span></button>
+              </div>
+            </footer>
           </div>
-        </article>
-        <article class="pt-op2-palette-editor__preview-message">
-          <header class="pt-op2-palette-editor__preview-message-meta"><strong>Gamemaster</strong><span>Roll Requests</span></header>
-          <div class="pt-op2-palette-editor__preview-card">
-            <div class="pt-op2-palette-editor__preview-card-head"><strong>RESULTADOS</strong><span>3 personagens</span></div>
-            <div class="pt-op2-palette-editor__preview-entry"><span class="is-executor">E</span><span>Executor</span><b>10</b><em>RA 8 · RB 2</em></div>
-            <div class="pt-op2-palette-editor__preview-entry"><span class="is-analyst">A</span><span>Analista</span><b>8</b><em>RA 6 · RB 2</em></div>
-            <div class="pt-op2-palette-editor__preview-entry"><span class="is-vigilante">V</span><span>Vigilante</span><b>6</b><em>RA 4 · RB 2</em></div>
-          </div>
-        </article>
-      </div>
-    </div>
-
-    <div class="pt-op2-palette-editor__preview-panel" data-palette-preview-panel="roll" hidden>
-      <article class="pt-op2-palette-editor__preview-card pt-op2-palette-editor__preview-roll">
-        <div class="pt-op2-palette-editor__preview-card-head"><strong>TESTE DE PERCEPÇÃO</strong><span>DT 10</span></div>
-        <div class="pt-op2-palette-editor__preview-dice"><span>8</span><span>6</span><b>= 14</b></div>
-        <div class="pt-op2-palette-editor__preview-outcomes">
-          <span class="is-success">✓ Sucesso</span><span class="is-critical">★ Crítico</span><span class="is-danger">✕ Falha</span>
         </div>
-        <div class="pt-op2-palette-editor__preview-details"><span>RA <b>8</b></span><span>RB <b>6</b></span><span>Resultado <b>14</b></span></div>
-        <div class="pt-op2-palette-editor__preview-roll-groups">
-          <span data-roll-group="attribute">ATRIBUTOS</span>
-          <span data-roll-group="skill">PERÍCIAS</span>
-          <span data-roll-group="formula">FÓRMULAS</span>
+      </section>
+
+      <article class="chat-message op2 srr-message srr-output" aria-label="Exemplo real de card enviado ao chat">
+        <div class="srr-card">
+          <header class="srr-card-head"><i class="fa-solid fa-dice-d20"></i><strong>Percepção</strong></header>
+          <span class="srr-card-meta">Solicitado por Gamemaster · DT 10</span>
+          <div class="srr-group is-success"><i class="fa-solid fa-check"></i> Resultado do grupo</div>
+          <ul class="srr-entries">
+            <li class="srr-entry is-success">
+              <img class="srr-entry-img" src="icons/svg/mystery-man.svg" alt="">
+              <span class="srr-entry-name">Sorcha Roth</span>
+              <span class="srr-entry-result">14</span>
+              <span class="pt-srr-op2-outcome pt-srr-op2-outcome--success">SUCESSO</span>
+            </li>
+            <li class="srr-entry is-failure">
+              <img class="srr-entry-img" src="icons/svg/mystery-man.svg" alt="">
+              <span class="srr-entry-name">Irmão Cavan</span>
+              <span class="srr-entry-result">7</span>
+              <span class="pt-srr-op2-outcome pt-srr-op2-outcome--failure">FALHA</span>
+            </li>
+            <li class="srr-entry is-rolled">
+              <img class="srr-entry-img" src="icons/svg/mystery-man.svg" alt="">
+              <span class="srr-entry-name">Muirenn</span>
+              <span class="srr-entry-result">12</span>
+              <span class="pt-srr-op2-outcome pt-srr-op2-outcome--critical">CRÍTICO</span>
+            </li>
+          </ul>
+          <p class="srr-card-note">Observem o ambiente.</p>
         </div>
       </article>
     </div>
 
     <div class="pt-op2-palette-editor__preview-panel" data-palette-preview-panel="sheet" hidden>
-      <article class="pt-op2-palette-editor__preview-sheet">
-        <header class="pt-op2-palette-editor__preview-sheet-head">
-          <div class="pt-op2-palette-editor__preview-avatar">SR</div>
-          <div><strong>SORCHA ROTH</strong><span>Executor · Nível 2</span></div>
-          <span class="pt-op2-palette-editor__preview-profile">EXECUTOR</span>
-        </header>
-        <div class="pt-op2-palette-editor__preview-attributes">
-          <div data-attribute="fisico"><span>FÍSICO</span><b>d8</b></div>
-          <div data-attribute="mente"><span>MENTE</span><b>d6</b></div>
-          <div data-attribute="emocao"><span>EMOÇÃO</span><b>d10</b></div>
+      <div class="op2 op2-ficha op2-ficha--personagem" data-perfil="executor">
+        <div class="window-content">
+          <header class="op2-cabecalho op2-moldura">
+            <input type="text" class="op2-nome op2-cabecalho__nome" value="Sorcha Roth" readonly>
+            <div class="op2-cabecalho__retrato"><img src="icons/svg/mystery-man.svg" alt="Sorcha Roth"></div>
+            <div class="op2-cabecalho__identidade">
+              <label class="op2-tag op2-tag--perfil op2-tag--bloco"><select aria-label="Perfil"><option selected>Executor</option><option>Analista</option><option>Vigilante</option></select></label>
+              <input type="text" class="op2-ocupacao" value="Investigadora" readonly>
+              <div class="op2-identidade__linha">
+                <label class="op2-nivel"><span>NÍVEL</span><input type="number" value="2" readonly></label>
+                <label class="op2-nivel"><span>NEX</span><input type="number" value="25" readonly></label>
+              </div>
+            </div>
+            <div class="op2-atributos">
+              <span class="op2-tag op2-tag--secao">ATRIBUTOS</span>
+              <div class="op2-atributo"><button type="button" class="op2-atributo__nome" data-chave="fisico">FÍSICO</button><span class="op2-controle-dado">d8</span></div>
+              <div class="op2-atributo"><button type="button" class="op2-atributo__nome" data-chave="mente">MENTE</button><span class="op2-controle-dado">d6</span></div>
+              <div class="op2-atributo"><button type="button" class="op2-atributo__nome" data-chave="emocao">EMOÇÃO</button><span class="op2-controle-dado">d10</span></div>
+            </div>
+            <div class="op2-recursos op2-cabecalho__recursos">
+              <div class="op2-recurso op2-recurso--pv"><span>PV</span><strong class="op2-recurso__valor">22</strong><span>/30</span><div class="op2-tracos"><i class="op2-traco op2-traco--cheio"></i><i class="op2-traco op2-traco--cheio"></i><i class="op2-traco op2-traco--cheio"></i><i class="op2-traco"></i><i class="op2-traco"></i></div></div>
+              <div class="op2-recurso op2-recurso--pd"><span>PD</span><strong class="op2-recurso__valor">12</strong><span>/20</span><div class="op2-tracos"><i class="op2-traco op2-traco--cheio"></i><i class="op2-traco op2-traco--cheio"></i><i class="op2-traco"></i><i class="op2-traco"></i></div></div>
+            </div>
+          </header>
+          <nav class="op2-abas tabs" data-group="principal">
+            <button type="button" class="op2-aba active" data-tab="habilidades">HABILIDADES</button>
+            <button type="button" class="op2-aba" data-tab="inventario">INVENTÁRIO</button>
+            <button type="button" class="op2-aba" data-tab="notas">NOTAS</button>
+          </nav>
+          <section class="op2-painel tab active" data-tab="habilidades">
+            <div class="op2-painel__topo"><span class="op2-tag op2-tag--secao">HABILIDADES</span><button class="op2-botao">+ Adicionar</button></div>
+            <ul class="op2-lista-itens">
+              <li class="op2-item"><span class="op2-item__icone"><i class="fa-solid fa-crosshairs"></i></span><div class="op2-item__texto"><strong class="op2-item__nome">Foco Mental</strong><span class="op2-item__meta">Perfil · 2 PD</span><p class="op2-item__descricao">Concentra a atenção em um detalhe decisivo.</p></div></li>
+              <li class="op2-item"><span class="op2-item__icone"><i class="fa-solid fa-bolt"></i></span><div class="op2-item__texto"><strong class="op2-item__nome">Ímpeto</strong><span class="op2-item__meta">Ocupação</span></div></li>
+            </ul>
+          </section>
         </div>
-        <div class="pt-op2-palette-editor__preview-resources">
-          <div><strong>PV <b>22 / 30</b></strong><span class="pv"><i></i></span></div>
-          <div><strong>PD <b>12 / 20</b></strong><span class="pd"><i></i></span></div>
-        </div>
-        <div class="pt-op2-palette-editor__preview-sheet-foot"><span>PERÍCIAS</span><span>HABILIDADES</span><span>INVENTÁRIO</span></div>
-      </article>
-    </div>
-
-    <div class="pt-op2-palette-editor__preview-panel" data-palette-preview-panel="profiles" hidden>
-      <div class="pt-op2-palette-editor__preview-profiles">
-        <article class="pt-op2-palette-editor__preview-profile-card" data-profile="executor">
-          <strong>Executor</strong><span>Perfil de combate</span><b>EXECUTOR</b>
-        </article>
-        <article class="pt-op2-palette-editor__preview-profile-card" data-profile="analyst">
-          <strong>Analista</strong><span>Perfil investigativo</span><b>ANALISTA</b>
-        </article>
-        <article class="pt-op2-palette-editor__preview-profile-card" data-profile="vigilante">
-          <strong>Vigilante</strong><span>Perfil de vigilância</span><b>VIGILANTE</b>
-        </article>
+        <aside class="op2-dock-pericias op2-moldura">
+          <div class="op2-dock-pericias__topo"><span class="op2-tag op2-tag--secao">PERÍCIAS</span><label class="op2-busca"><i class="fa-solid fa-magnifying-glass"></i><input class="op2-busca__campo" type="search" value="" placeholder="Buscar"></label></div>
+          <div class="op2-lista-pericias">
+            <div class="op2-aptidao"><div class="op2-aptidao__resumo"><i class="op2-aptidao__seta fa-solid fa-chevron-right"></i><span class="op2-aptidao__nome">APTIDÕES</span></div></div>
+            <div class="op2-pericia" data-chave="percepcao"><button class="op2-pericia__nome">Percepção</button><span class="op2-controle-dado">d8</span><span class="op2-pericia__mais">+</span><span class="op2-pericia__atributo-icone"><i class="fa-solid fa-brain"></i></span><span class="op2-pericia__atributo-nome">MENTE</span></div>
+            <div class="op2-pericia" data-chave="investigacao"><button class="op2-pericia__nome">Investigação</button><span class="op2-controle-dado">d6</span><span class="op2-pericia__mais">+</span><span class="op2-pericia__atributo-icone"><i class="fa-solid fa-brain"></i></span><span class="op2-pericia__atributo-nome">MENTE</span></div>
+            <div class="op2-pericia" data-chave="furtividade"><button class="op2-pericia__nome">Furtividade</button><span class="op2-controle-dado">d4</span><span class="op2-pericia__mais">+</span><span class="op2-pericia__atributo-icone"><i class="fa-solid fa-person"></i></span><span class="op2-pericia__atributo-nome">FÍSICO</span></div>
+            <div class="op2-pericia" data-chave="diplomacia"><button class="op2-pericia__nome">Diplomacia</button><span class="op2-controle-dado">d6</span><span class="op2-pericia__mais">+</span><span class="op2-pericia__atributo-icone"><i class="fa-solid fa-heart"></i></span><span class="op2-pericia__atributo-nome">EMOÇÃO</span></div>
+            <div class="op2-pericia" data-chave="crime"><button class="op2-pericia__nome">Crime</button><span class="op2-controle-dado">d6</span><span class="op2-pericia__mais">+</span><span class="op2-pericia__atributo-icone"><i class="fa-solid fa-person"></i></span><span class="op2-pericia__atributo-nome">FÍSICO</span></div>
+          </div>
+          <p class="op2-dica">Role uma perícia para testar a capacidade do personagem.</p>
+        </aside>
       </div>
     </div>
 
-    <div class="pt-op2-palette-editor__preview-panel" data-palette-preview-panel="window" hidden>
-      <article class="pt-op2-palette-editor__preview-window">
-        <header><strong>Editar personagem</strong><span>×</span></header>
-        <div class="pt-op2-palette-editor__preview-window-body">
-          <label>Nome <span>Sorcha Roth</span></label>
-          <label>Ocupação <span>Investigadora</span></label>
-          <div class="pt-op2-palette-editor__preview-window-actions"><button type="button">Cancelar</button><button type="button">Salvar alterações</button></div>
-        </div>
-      </article>
-    </div>
-
     <div class="pt-op2-palette-editor__preview-panel" data-palette-preview-panel="transmission" hidden>
-      <article class="pt-op2-palette-editor__preview-transmission">
-        <div class="pt-op2-palette-editor__preview-transmission-person">
-          <div class="pt-op2-palette-editor__preview-avatar">SR</div>
-          <div><strong>SORCHA ROTH</strong><span>Jogador · Executor</span></div>
+      <div class="op2-transmissao" data-guias="1" data-direcao="coluna">
+        <div class="op2-transmissao__colunas">
+          <ol class="op2-transmissao__cards op2-transmissao__cards--cartao op2-transmissao__cards--busto">
+            <li class="op2-transmissao__card op2-transmissao__card--rolou" data-ator-id="preview-sorcha">
+              <span class="op2-transmissao__retrato"><img src="icons/svg/mystery-man.svg" alt=""></span>
+              <div class="op2-transmissao__dados">
+                <span class="op2-transmissao__nome">SORCHA ROTH</span>
+                <span class="op2-transmissao__jogador">Jogador · Executor</span>
+                <span class="op2-transmissao__recurso op2-transmissao__recurso--pv"><span class="op2-transmissao__rotulo">PV</span><span class="op2-transmissao__barra"><span style="width:73%"></span></span><span class="op2-transmissao__numero">22/30</span></span>
+                <span class="op2-transmissao__recurso op2-transmissao__recurso--pd"><span class="op2-transmissao__rotulo">PD</span><span class="op2-transmissao__barra"><span style="width:60%"></span></span><span class="op2-transmissao__numero">12/20</span></span>
+                <span class="op2-transmissao__estado"><span class="op2-transmissao__pavor">PAVOR d8</span><span>ALERTA</span><span>FERIDO</span></span>
+              </div>
+              <div class="op2-transmissao__vaga" data-guia="ÁREA DE ROLAGEM">
+                <div class="op2-transmissao__rolagem op2-transmissao__rolagem--sucesso">
+                  <div class="op2-transmissao__rolagem-dados">
+                    <span class="op2-transmissao__dado op2-transmissao__dado--ra"><span class="op2-dado op2-dado--d8">8</span><small>RA</small></span>
+                    <span class="op2-transmissao__dado op2-transmissao__dado--rb"><span class="op2-dado op2-dado--d6">6</span><small>RB</small></span>
+                    <span class="op2-transmissao__dado"><span class="op2-dado op2-dado--d4">4</span><small></small></span>
+                  </div>
+                  <span class="op2-transmissao__rolagem-titulo">PERCEPÇÃO</span>
+                  <span class="op2-transmissao__desfecho">SUCESSO</span>
+                  <strong class="op2-transmissao__total">14</strong>
+                </div>
+              </div>
+            </li>
+            <li class="op2-transmissao__card">
+              <span class="op2-transmissao__retrato"><img src="icons/svg/mystery-man.svg" alt=""></span>
+              <div class="op2-transmissao__dados">
+                <span class="op2-transmissao__nome">IRMÃO CAVAN</span>
+                <span class="op2-transmissao__jogador">Jogador · Analista</span>
+                <span class="op2-transmissao__recurso op2-transmissao__recurso--pv"><span class="op2-transmissao__rotulo">PV</span><span class="op2-transmissao__barra"><span style="width:55%"></span></span><span class="op2-transmissao__numero">16/30</span></span>
+                <span class="op2-transmissao__recurso op2-transmissao__recurso--pd"><span class="op2-transmissao__rotulo">PD</span><span class="op2-transmissao__barra"><span style="width:40%"></span></span><span class="op2-transmissao__numero">8/20</span></span>
+                <span class="op2-transmissao__estado"><span>INVESTIGANDO</span></span>
+              </div>
+              <div class="op2-transmissao__vaga" data-guia="ÁREA DE ROLAGEM"></div>
+            </li>
+          </ol>
         </div>
-        <div class="pt-op2-palette-editor__preview-transmission-bars">
-          <div><label>PV <b>22 / 30</b></label><span class="pv"><i></i></span></div>
-          <div><label>PD <b>12 / 20</b></label><span class="pd"><i></i></span></div>
-        </div>
-        <div class="pt-op2-palette-editor__preview-transmission-dice"><span>RA 8</span><span>RB 6</span><span>PAVOR d8</span></div>
-      </article>
+      </div>
     </div>
   </section>
 </div>
