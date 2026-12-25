@@ -312,6 +312,7 @@ test("registers a native ApplicationV2 palette editor for the standard settings 
     foundry: globalThis.foundry,
     Hooks: globalThis.Hooks,
     document: globalThis.document,
+    window: globalThis.window,
   };
   const registered = new Map();
   const menus = new Map();
@@ -389,6 +390,7 @@ test("registers a native ApplicationV2 palette editor for the standard settings 
     callAll() {},
   };
   delete globalThis.document;
+  globalThis.window = { innerWidth: 864, innerHeight: 768 };
 
   try {
     assert.equal(registerOp2ColorPaletteSettings(), true);
@@ -431,7 +433,8 @@ test("registers a native ApplicationV2 palette editor for the standard settings 
     assert.equal(rendered, application);
     assert.equal(application.rendered, true);
     assert.equal(application.renderArguments, true);
-    assert.deepEqual(application.position, { width: 1200, height: 820 });
+    assert.deepEqual(application.position, { width: 777, height: 675 },
+      "the settings button should open a viewport-sized editor without overriding ApplicationV2.render");
 
     worldMode = "vigilia";
     const vigiliaWorldContext = application._preparePaletteEditorContext();
