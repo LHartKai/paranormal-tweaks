@@ -276,13 +276,83 @@
             </div>
             <div class="op2-atributos">
               <span class="op2-tag op2-tag--secao">ATRIBUTOS</span>
-              <div class="op2-atributo"><button type="button" class="op2-atributo__nome" data-chave="fisico">FÍSICO</button><span class="op2-controle-dado">d8</span></div>
-              <div class="op2-atributo"><button type="button" class="op2-atributo__nome" data-chave="mente">MENTE</button><span class="op2-controle-dado">d6</span></div>
-              <div class="op2-atributo"><button type="button" class="op2-atributo__nome" data-chave="emocao">EMOÇÃO</button><span class="op2-controle-dado">d10</span></div>
+              <div class="op2-atributo"><button type="button" class="op2-atributo__nome" data-action="rolar" data-chave="fisico">FÍSICO</button><div class="op2-controle-dado" data-caminho="system.atributos.fisico">
+                  <button type="button" class="op2-controle-dado__botao" aria-haspopup="true" aria-label="Alterar dado d8">
+                    <i class="fa-solid fa-dice-d20" aria-hidden="true"></i><span>d8</span>
+                  </button>
+                  <div class="op2-controle-dado__menu" role="menu">
+                    <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d4</button>
+                    <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d6</button>
+                    <button type="button" role="menuitemradio" aria-checked="true" class="op2-controle-dado__opcao ativo">d8</button>
+                    <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d10</button>
+                    <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d12</button>
+                  </div>
+                  <select class="op2-controle-dado__nativo" aria-label="Alterar dado">
+                    <option value="d4">d4</option>
+                    <option value="d6">d6</option>
+                    <option value="d8" selected>d8</option>
+                    <option value="d10">d10</option>
+                    <option value="d12">d12</option>
+                  </select>
+                </div></div>
+              <div class="op2-atributo"><button type="button" class="op2-atributo__nome" data-action="rolar" data-chave="mente">MENTE</button><div class="op2-controle-dado" data-caminho="system.atributos.mente">
+                  <button type="button" class="op2-controle-dado__botao" aria-haspopup="true" aria-label="Alterar dado d6">
+                    <i class="fa-solid fa-dice-d20" aria-hidden="true"></i><span>d6</span>
+                  </button>
+                  <div class="op2-controle-dado__menu" role="menu">
+                    <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d4</button>
+                    <button type="button" role="menuitemradio" aria-checked="true" class="op2-controle-dado__opcao ativo">d6</button>
+                    <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d8</button>
+                    <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d10</button>
+                    <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d12</button>
+                  </div>
+                  <select class="op2-controle-dado__nativo" aria-label="Alterar dado">
+                    <option value="d4">d4</option>
+                    <option value="d6" selected>d6</option>
+                    <option value="d8">d8</option>
+                    <option value="d10">d10</option>
+                    <option value="d12">d12</option>
+                  </select>
+                </div></div>
+              <div class="op2-atributo"><button type="button" class="op2-atributo__nome" data-action="rolar" data-chave="emocao">EMOÇÃO</button><div class="op2-controle-dado" data-caminho="system.atributos.emocao">
+                  <button type="button" class="op2-controle-dado__botao" aria-haspopup="true" aria-label="Alterar dado d10">
+                    <i class="fa-solid fa-dice-d20" aria-hidden="true"></i><span>d10</span>
+                  </button>
+                  <div class="op2-controle-dado__menu" role="menu">
+                    <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d4</button>
+                    <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d6</button>
+                    <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d8</button>
+                    <button type="button" role="menuitemradio" aria-checked="true" class="op2-controle-dado__opcao ativo">d10</button>
+                    <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d12</button>
+                  </div>
+                  <select class="op2-controle-dado__nativo" aria-label="Alterar dado">
+                    <option value="d4">d4</option>
+                    <option value="d6">d6</option>
+                    <option value="d8">d8</option>
+                    <option value="d10" selected>d10</option>
+                    <option value="d12">d12</option>
+                  </select>
+                </div></div>
             </div>
             <div class="op2-recursos op2-cabecalho__recursos">
-              <div class="op2-recurso op2-recurso--pv"><span>PV</span><strong class="op2-recurso__valor">22</strong><span>/30</span><div class="op2-tracos"><i class="op2-traco op2-traco--cheio"></i><i class="op2-traco op2-traco--cheio"></i><i class="op2-traco op2-traco--cheio"></i><i class="op2-traco"></i><i class="op2-traco"></i></div></div>
-              <div class="op2-recurso op2-recurso--pd"><span>PD</span><strong class="op2-recurso__valor">12</strong><span>/20</span><div class="op2-tracos"><i class="op2-traco op2-traco--cheio"></i><i class="op2-traco op2-traco--cheio"></i><i class="op2-traco"></i><i class="op2-traco"></i></div></div>
+              <div class="op2-recurso op2-recurso--pv">
+                <span class="op2-tag op2-tag--pequena">PV</span>
+                <input type="number" class="op2-recurso__valor" value="22" readonly aria-label="PV atual">
+                <span class="op2-recurso__barra-sep" aria-hidden="true">/</span>
+                <input type="number" class="op2-recurso__max" value="30" readonly aria-label="PV máximo">
+                <div class="op2-tracos" role="group" aria-label="PV">
+                  <button type="button" class="op2-traco op2-traco--cheio" aria-label="1"></button><button type="button" class="op2-traco op2-traco--cheio" aria-label="2"></button><button type="button" class="op2-traco op2-traco--cheio" aria-label="3"></button><button type="button" class="op2-traco" aria-label="4"></button><button type="button" class="op2-traco" aria-label="5"></button>
+                </div>
+              </div>
+              <div class="op2-recurso op2-recurso--pd">
+                <span class="op2-tag op2-tag--pequena">PD</span>
+                <input type="number" class="op2-recurso__valor" value="12" readonly aria-label="PD atual">
+                <span class="op2-recurso__barra-sep" aria-hidden="true">/</span>
+                <input type="number" class="op2-recurso__max" value="20" readonly aria-label="PD máximo">
+                <div class="op2-tracos" role="group" aria-label="PD">
+                  <button type="button" class="op2-traco op2-traco--cheio" aria-label="1"></button><button type="button" class="op2-traco op2-traco--cheio" aria-label="2"></button><button type="button" class="op2-traco" aria-label="3"></button><button type="button" class="op2-traco" aria-label="4"></button>
+                </div>
+              </div>
             </div>
           </header>
           <nav class="op2-abas tabs" data-group="principal">
@@ -302,11 +372,136 @@
           <div class="op2-dock-pericias__topo"><span class="op2-tag op2-tag--secao">PERÍCIAS</span><label class="op2-busca"><i class="fa-solid fa-magnifying-glass"></i><input class="op2-busca__campo" type="search" value="" placeholder="Buscar"></label></div>
           <div class="op2-lista-pericias">
             <div class="op2-aptidao"><div class="op2-aptidao__resumo"><i class="op2-aptidao__seta fa-solid fa-chevron-right"></i><span class="op2-aptidao__nome">APTIDÕES</span></div></div>
-            <div class="op2-pericia" data-chave="percepcao"><button class="op2-pericia__nome">Percepção</button><span class="op2-controle-dado">d8</span><span class="op2-pericia__mais">+</span><span class="op2-pericia__atributo-icone"><i class="fa-solid fa-brain"></i></span><span class="op2-pericia__atributo-nome">MENTE</span></div>
-            <div class="op2-pericia" data-chave="investigacao"><button class="op2-pericia__nome">Investigação</button><span class="op2-controle-dado">d6</span><span class="op2-pericia__mais">+</span><span class="op2-pericia__atributo-icone"><i class="fa-solid fa-brain"></i></span><span class="op2-pericia__atributo-nome">MENTE</span></div>
-            <div class="op2-pericia" data-chave="furtividade"><button class="op2-pericia__nome">Furtividade</button><span class="op2-controle-dado">d4</span><span class="op2-pericia__mais">+</span><span class="op2-pericia__atributo-icone"><i class="fa-solid fa-person"></i></span><span class="op2-pericia__atributo-nome">FÍSICO</span></div>
-            <div class="op2-pericia" data-chave="diplomacia"><button class="op2-pericia__nome">Diplomacia</button><span class="op2-controle-dado">d6</span><span class="op2-pericia__mais">+</span><span class="op2-pericia__atributo-icone"><i class="fa-solid fa-heart"></i></span><span class="op2-pericia__atributo-nome">EMOÇÃO</span></div>
-            <div class="op2-pericia" data-chave="crime"><button class="op2-pericia__nome">Crime</button><span class="op2-controle-dado">d6</span><span class="op2-pericia__mais">+</span><span class="op2-pericia__atributo-icone"><i class="fa-solid fa-person"></i></span><span class="op2-pericia__atributo-nome">FÍSICO</span></div>
+            <div class="op2-pericia" data-chave="percepcao">
+                          <button type="button" class="op2-pericia__nome" data-action="rolar" data-chave="percepcao">Percepção</button>
+                          <div class="op2-controle-dado" data-caminho="system.pericias.percepcao">
+                              <button type="button" class="op2-controle-dado__botao" aria-haspopup="true" aria-label="Alterar dado d8">
+                                <i class="fa-solid fa-dice-d20" aria-hidden="true"></i><span>d8</span>
+                              </button>
+                              <div class="op2-controle-dado__menu" role="menu">
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d4</button>
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d6</button>
+                                <button type="button" role="menuitemradio" aria-checked="true" class="op2-controle-dado__opcao ativo">d8</button>
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d10</button>
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d12</button>
+                              </div>
+                              <select class="op2-controle-dado__nativo" aria-label="Alterar dado">
+                                <option value="d4">d4</option>
+                                <option value="d6">d6</option>
+                                <option value="d8" selected>d8</option>
+                                <option value="d10">d10</option>
+                                <option value="d12">d12</option>
+                              </select>
+                            </div>
+                          <span class="op2-pericia__mais" aria-hidden="true">+</span>
+                          <span class="op2-pericia__atributo-icone" data-tooltip="MENTE"><i class="fa-solid fa-brain" aria-hidden="true"></i></span>
+                          <span class="op2-pericia__atributo-nome">MENTE</span>
+                          <button type="button" class="op2-botao-icone" aria-label="Abrir opções"><i class="fa-solid fa-gear"></i></button>
+                        </div>
+            <div class="op2-pericia" data-chave="investigacao">
+                          <button type="button" class="op2-pericia__nome" data-action="rolar" data-chave="investigacao">Investigação</button>
+                          <div class="op2-controle-dado" data-caminho="system.pericias.investigacao">
+                              <button type="button" class="op2-controle-dado__botao" aria-haspopup="true" aria-label="Alterar dado d6">
+                                <i class="fa-solid fa-dice-d20" aria-hidden="true"></i><span>d6</span>
+                              </button>
+                              <div class="op2-controle-dado__menu" role="menu">
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d4</button>
+                                <button type="button" role="menuitemradio" aria-checked="true" class="op2-controle-dado__opcao ativo">d6</button>
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d8</button>
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d10</button>
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d12</button>
+                              </div>
+                              <select class="op2-controle-dado__nativo" aria-label="Alterar dado">
+                                <option value="d4">d4</option>
+                                <option value="d6" selected>d6</option>
+                                <option value="d8">d8</option>
+                                <option value="d10">d10</option>
+                                <option value="d12">d12</option>
+                              </select>
+                            </div>
+                          <span class="op2-pericia__mais" aria-hidden="true">+</span>
+                          <span class="op2-pericia__atributo-icone" data-tooltip="MENTE"><i class="fa-solid fa-brain" aria-hidden="true"></i></span>
+                          <span class="op2-pericia__atributo-nome">MENTE</span>
+                          <button type="button" class="op2-botao-icone" aria-label="Abrir opções"><i class="fa-solid fa-gear"></i></button>
+                        </div>
+            <div class="op2-pericia" data-chave="furtividade">
+                          <button type="button" class="op2-pericia__nome" data-action="rolar" data-chave="furtividade">Furtividade</button>
+                          <div class="op2-controle-dado" data-caminho="system.pericias.furtividade">
+                              <button type="button" class="op2-controle-dado__botao" aria-haspopup="true" aria-label="Alterar dado d4">
+                                <i class="fa-solid fa-dice-d20" aria-hidden="true"></i><span>d4</span>
+                              </button>
+                              <div class="op2-controle-dado__menu" role="menu">
+                                <button type="button" role="menuitemradio" aria-checked="true" class="op2-controle-dado__opcao ativo">d4</button>
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d6</button>
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d8</button>
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d10</button>
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d12</button>
+                              </div>
+                              <select class="op2-controle-dado__nativo" aria-label="Alterar dado">
+                                <option value="d4" selected>d4</option>
+                                <option value="d6">d6</option>
+                                <option value="d8">d8</option>
+                                <option value="d10">d10</option>
+                                <option value="d12">d12</option>
+                              </select>
+                            </div>
+                          <span class="op2-pericia__mais" aria-hidden="true">+</span>
+                          <span class="op2-pericia__atributo-icone" data-tooltip="FÍSICO"><i class="fa-solid fa-person" aria-hidden="true"></i></span>
+                          <span class="op2-pericia__atributo-nome">FÍSICO</span>
+                          <button type="button" class="op2-botao-icone" aria-label="Abrir opções"><i class="fa-solid fa-gear"></i></button>
+                        </div>
+            <div class="op2-pericia" data-chave="diplomacia">
+                          <button type="button" class="op2-pericia__nome" data-action="rolar" data-chave="diplomacia">Diplomacia</button>
+                          <div class="op2-controle-dado" data-caminho="system.pericias.diplomacia">
+                              <button type="button" class="op2-controle-dado__botao" aria-haspopup="true" aria-label="Alterar dado d6">
+                                <i class="fa-solid fa-dice-d20" aria-hidden="true"></i><span>d6</span>
+                              </button>
+                              <div class="op2-controle-dado__menu" role="menu">
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d4</button>
+                                <button type="button" role="menuitemradio" aria-checked="true" class="op2-controle-dado__opcao ativo">d6</button>
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d8</button>
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d10</button>
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d12</button>
+                              </div>
+                              <select class="op2-controle-dado__nativo" aria-label="Alterar dado">
+                                <option value="d4">d4</option>
+                                <option value="d6" selected>d6</option>
+                                <option value="d8">d8</option>
+                                <option value="d10">d10</option>
+                                <option value="d12">d12</option>
+                              </select>
+                            </div>
+                          <span class="op2-pericia__mais" aria-hidden="true">+</span>
+                          <span class="op2-pericia__atributo-icone" data-tooltip="EMOÇÃO"><i class="fa-solid fa-heart" aria-hidden="true"></i></span>
+                          <span class="op2-pericia__atributo-nome">EMOÇÃO</span>
+                          <button type="button" class="op2-botao-icone" aria-label="Abrir opções"><i class="fa-solid fa-gear"></i></button>
+                        </div>
+            <div class="op2-pericia" data-chave="crime">
+                          <button type="button" class="op2-pericia__nome" data-action="rolar" data-chave="crime">Crime</button>
+                          <div class="op2-controle-dado" data-caminho="system.pericias.crime">
+                              <button type="button" class="op2-controle-dado__botao" aria-haspopup="true" aria-label="Alterar dado d6">
+                                <i class="fa-solid fa-dice-d20" aria-hidden="true"></i><span>d6</span>
+                              </button>
+                              <div class="op2-controle-dado__menu" role="menu">
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d4</button>
+                                <button type="button" role="menuitemradio" aria-checked="true" class="op2-controle-dado__opcao ativo">d6</button>
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d8</button>
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d10</button>
+                                <button type="button" role="menuitemradio" aria-checked="false" class="op2-controle-dado__opcao">d12</button>
+                              </div>
+                              <select class="op2-controle-dado__nativo" aria-label="Alterar dado">
+                                <option value="d4">d4</option>
+                                <option value="d6" selected>d6</option>
+                                <option value="d8">d8</option>
+                                <option value="d10">d10</option>
+                                <option value="d12">d12</option>
+                              </select>
+                            </div>
+                          <span class="op2-pericia__mais" aria-hidden="true">+</span>
+                          <span class="op2-pericia__atributo-icone" data-tooltip="FÍSICO"><i class="fa-solid fa-person" aria-hidden="true"></i></span>
+                          <span class="op2-pericia__atributo-nome">FÍSICO</span>
+                          <button type="button" class="op2-botao-icone" aria-label="Abrir opções"><i class="fa-solid fa-gear"></i></button>
+                        </div>
           </div>
           <p class="op2-dica">Role uma perícia para testar a capacidade do personagem.</p>
         </aside>
