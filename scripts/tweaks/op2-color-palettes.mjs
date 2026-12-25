@@ -284,13 +284,28 @@ function normalizePreset(id, value) {
     },
   };
 }
+export function readStoredColorPresets(gameRef = globalThis.game) {
+  if (typeof gameRef?.settings?.get !== "function") {
+    throw new Error("Foundry settings read API is unavailable.");
+  }
+  const stored = gameRef.settings.get(MODULE_ID, PRESETS_SETTING_KEY);
+  if (stored == null) return [];
+  if (typeof stored !== "object" || Array.isArray(stored)) {
+    throw new Error("The saved color presets setting has an invalid format.");
+  }
+  return Object.entries(stored).map(([id, value]) => normalizePreset(id, value))
+    .filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+}
+
 export function getSavedColorPresets(gameRef = globalThis.game) {
   try {
-    const stored = gameRef?.settings?.get?.(MODULE_ID, PRESETS_SETTING_KEY);
-    if (!stored || typeof stored !== "object" || Array.isArray(stored)) return [];
-    return Object.entries(stored).map(([id, value]) => normalizePreset(id, value))
-      .filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-  } catch { return []; }
+    return readStoredColorPresets(gameRef);
+  } catch {
+    // UI choices may gracefully fall back to an empty list. Write operations
+    // must use readStoredColorPresets directly so a read failure never
+    // masquerades as "there are no presets" and overwrites the saved list.
+    return [];
+  }
 }
 export function getPaletteChoices(gameRef = globalThis.game) {
   const choices = {
@@ -683,7 +698,7 @@ export async function deleteSavedColorPreset(id, gameRef = globalThis.game) {
     throw new Error("Foundry settings read API is unavailable.");
   }
 
-  const existing = getSavedColorPresets(gameRef);
+  const existing = readStoredColorPresets(gameRef);
   if (!existing.some((preset) => preset.id === id)) {
     return { deleted: false, reason: "not-found" };
   }
@@ -1103,12 +1118,14 @@ function paletteEditorMethods(Base) {
         return;
       }
       if (updateExisting && !this._loadedPresetId) return;
-      const existing = getSavedColorPresets();
-      const id = updateExisting ? this._loadedPresetId : makePresetId(existing);
-      const preset = { id, ...draft };
-      const next = existing.filter((entry) => entry.id !== id);
-      next.push(preset);
       try {
+        // Never write on top of a list we could not read. The tolerant reader is
+        // intended only for rendering settings choices, not for persistence.
+        const existing = readStoredColorPresets();
+        const id = updateExisting ? this._loadedPresetId : makePresetId(existing);
+        const preset = { id, ...draft };
+        const next = existing.filter((entry) => entry.id !== id);
+        next.push(preset);
         await game.settings.set(MODULE_ID, PRESETS_SETTING_KEY, presetsToObject(next));
         refreshPaletteSettingChoices();
         this._loadedPresetId = id;
@@ -1120,7 +1137,7 @@ function paletteEditorMethods(Base) {
         notify("info", updateExisting ? "Preset atualizado." : "Preset salvo e ativado.");
       } catch (error) {
         console.error("[paranormal-tweaks] Could not save color preset.", error);
-        notify("error", "Não foi possível salvar o preset de cores.");
+        notify("error", "Não foi possível salvar o preset. O armazenamento não foi alterado caso a leitura dos presets tenha falhado.");
       }
     }
 
