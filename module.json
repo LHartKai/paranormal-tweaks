@@ -2,7 +2,7 @@
   "id": "paranormal-tweaks",
   "title": "Paranormal Tweaks",
   "description": "Ordem Paranormal 2: ajustes de rolagens e PV/PD, integrações opcionais com Token Action HUD, Glimpse e Sephral's Roll Requests, DT Controlada pelo Mestre e correções de compatibilidade.",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "authors": [
     {
       "name": "LHartKai"
@@ -45,6 +45,6 @@
     "scripts/main.js"
   ],
   "manifest": "https://raw.githubusercontent.com/LHartKai/paranormal-tweaks/main/module.json",
-  "download": "https://github.com/LHartKai/paranormal-tweaks/releases/download/v0.7.0/paranormal-tweaks.zip",
+  "download": "https://github.com/LHartKai/paranormal-tweaks/releases/download/v0.8.0/paranormal-tweaks.zip",
   "socket": true
 }
