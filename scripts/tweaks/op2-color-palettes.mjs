@@ -1416,10 +1416,14 @@ function createPaletteEditorApplication() {
       const viewportHeight = Math.max(480, Number(globalThis.window?.innerHeight) || 900);
       const width = Math.min(1320, Math.max(560, Math.floor(viewportWidth * 0.9)));
       const height = Math.min(920, Math.max(520, Math.floor(viewportHeight * 0.88)));
-      this.setPosition?.({ width, height });
-
       ActivePaletteEditorApplication = this;
-      const opening = super.render({ force: true });
+      // ApplicationV2 creates its DOM element during render. Passing the
+      // initial position as a render option lets Foundry apply it after that
+      // element exists, whereas setPosition() here runs too early.
+      const opening = super.render({
+        force: true,
+        position: { width, height },
+      });
       opening.catch((error) => {
         if (ActivePaletteEditorApplication === this) ActivePaletteEditorApplication = null;
         console.error("[paranormal-tweaks] Could not open the OP2 palette editor.", error);
