@@ -19,6 +19,46 @@ import {
 const SYSTEM_ID = "ordem-paranormal-2e";
 const ROLL_REQUESTS_ID = "sephrals-roll-requests";
 
+function makeFakeTitleElement(text = "PERSUASÃO") {
+  const state = { current: null, replacements: [] };
+
+  const createNode = (tagName) => {
+    const classes = new Set();
+    const attributes = [];
+    const node = {
+      tagName: tagName.toUpperCase(),
+      attributes,
+      childNodes: [{ textContent: text }],
+      classList: {
+        add: (...names) => names.forEach(name => classes.add(name)),
+        contains: name => classes.has(name),
+      },
+      setAttribute(name, value) {
+        const existing = attributes.find(attribute => attribute.name === name);
+        if (existing) existing.value = value;
+        else attributes.push({ name, value });
+        if (name === "class") {
+          for (const className of String(value).split(/\\s+/).filter(Boolean)) classes.add(className);
+        }
+      },
+      append(child) {
+        this.childNodes.push(child);
+      },
+      replaceWith(replacement) {
+        state.current = replacement;
+        state.replacements.push(replacement);
+      },
+    };
+    return node;
+  };
+
+  const title = createNode("strong");
+  title.ownerDocument = { createElement: createNode };
+  state.current = title;
+  title.setAttribute("data-roll-title", "skill");
+  return state;
+}
+
 function makeGame({ mode = "moderno", palette = "system", active = true } = {}) {
   return {
     system: { id: SYSTEM_ID },
@@ -222,10 +262,9 @@ test("reapplies OP2 styling after Sephral redraws card content or the whole chat
     flags: {"sephrals-roll-requests": {request: {entries: [], results: {}}}},
   };
   const classes = new Set(["chat-message", "srr-message"]);
-  const titleClasses = new Set();
-  const title = {classList: {add: (...names) => names.forEach(name => titleClasses.add(name))}};
+  const title = makeFakeTitleElement();
   const card = {
-    querySelector: selector => selector === ".srr-card-head strong" ? title : null,
+    querySelector: selector => selector === ".srr-card-head strong" ? title.current.tagName === "STRONG" ? title.current : null : null,
     querySelectorAll: () => [],
   };
   const messageElement = {
@@ -275,12 +314,14 @@ test("reapplies OP2 styling after Sephral redraws card content or the whole chat
   frames.shift()();
   frames.shift()();
   assert.equal(classes.has("op2"), true);
-  assert.equal(titleClasses.has("op2-tag"), true);
-  assert.equal(titleClasses.has("op2-tag--pequena"), true);
+  assert.equal(title.current.tagName, "SPAN");
+  assert.equal(title.current.classList.contains("op2-tag"), true);
+  assert.equal(title.current.classList.contains("op2-tag--pequena"), true);
+  assert.equal(title.current.attributes.find(attribute => attribute.name === "data-roll-title")?.value, "skill");
+  assert.equal(title.current.childNodes[0].textContent, "PERSUASÃO");
 
   // Second path: the whole <li.chat-message> is inserted into the chat log.
   classes.delete("op2");
-  titleClasses.clear();
   const replacementMessage = {
     ...messageElement,
     classList: {
@@ -303,10 +344,9 @@ test("reapplies OP2 styling after Sephral redraws card content or the whole chat
 
 test("reapplies result details after Sephral's Roll Requests updates a card", () => {
   const addedRootClasses = [];
-  const addedTitleClasses = [];
-  const title = { classList: { add: (...names) => addedTitleClasses.push(...names) } };
+  const title = makeFakeTitleElement();
   const card = {
-    querySelector: selector => selector === ".srr-card-head strong" ? title : null,
+    querySelector: selector => selector === ".srr-card-head strong" ? title.current.tagName === "STRONG" ? title.current : null : null,
   };
   const root = {
     dataset: {messageId: "request-card-1"},
@@ -335,15 +375,16 @@ test("reapplies result details after Sephral's Roll Requests updates a card", ()
   assert.equal(callbacks.length, 1, "the second frame waits for the chat DOM update");
   callbacks.shift()();
   assert.deepEqual(addedRootClasses, ["op2"]);
-  assert.deepEqual(addedTitleClasses, ["op2-tag", "op2-tag--pequena"]);
+  assert.equal(title.current.tagName, "SPAN");
+  assert.equal(title.current.classList.contains("op2-tag"), true);
+  assert.equal(title.current.classList.contains("op2-tag--pequena"), true);
 });
 
-test("marks Roll Requests chat envelopes as OP2 and adds the native title tag", () => {
+test("replaces the SRR strong title with the native OP2 span tag", () => {
   const addedRootClasses = [];
-  const addedTitleClasses = [];
-  const title = { classList: { add: (...names) => addedTitleClasses.push(...names) } };
+  const title = makeFakeTitleElement();
   const card = {
-    querySelector: (selector) => selector === ".srr-card-head strong" ? title : null,
+    querySelector: (selector) => selector === ".srr-card-head strong" ? title.current.tagName === "STRONG" ? title.current : null : null,
   };
   const element = {
     classList: {
@@ -355,7 +396,11 @@ test("marks Roll Requests chat envelopes as OP2 and adds the native title tag", 
 
   assert.equal(decorateSephralsRollRequestsCard({}, element), true);
   assert.deepEqual(addedRootClasses, ["op2"]);
-  assert.deepEqual(addedTitleClasses, ["op2-tag", "op2-tag--pequena"]);
+  assert.equal(title.current.tagName, "SPAN");
+  assert.equal(title.current.classList.contains("op2-tag"), true);
+  assert.equal(title.current.classList.contains("op2-tag--pequena"), true);
+  assert.equal(title.current.attributes.find(attribute => attribute.name === "data-roll-title")?.value, "skill");
+  assert.equal(title.current.childNodes[0].textContent, "PERSUASÃO");
 
   const unrelated = {
     classList: { contains: () => false, add() {} },
