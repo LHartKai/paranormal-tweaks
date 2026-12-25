@@ -373,46 +373,13 @@ body.pt-srr-op2-mode-moderno .srr-app.theme-light .srr-body {
   --srr-radius: var(--op2-raio);
 }
 
-/* The SRR heading uses the same title-label shape as native OP2 .op2-tag.
-   Keep this unlayered and narrowly scoped: Foundry/system CSS layers otherwise
-   can win against the layered OP2 tag rules. */
-body.pt-srr-op2-mode-moderno .chat-message.srr-message .srr-card-head strong {
-  display: inline-block;
-  width: fit-content;
-  padding: 0.15em 0.55em 0.2em;
-  background: var(--srr-ribbon);
-  color: var(--srr-ribbon-text) !important;
-  font-family: "OP2 Display", "Oswald", "Arial Narrow", sans-serif;
-  font-weight: 700;
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  line-height: 1.25;
-  text-transform: uppercase;
-  clip-path: polygon(0 6%, 100% 0, 99% 88%, 1% 100%);
-}
-
-body.pt-srr-op2-mode-vigilia .chat-message.srr-message .srr-card-head strong {
-  display: inline-block;
-  width: fit-content;
-  padding: 0.15em 1.5em 0.2em;
-  background:
-    linear-gradient(to right, transparent 0 0.9em, var(--srr-ribbon) 1.6em calc(100% - 1.6em), transparent calc(100% - 0.9em)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 14' width='28' height='14'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Crect x='17' y='0' width='8' height='14'/%3E%3C/clipPath%3E%3Cg id='b' fill='none' stroke-linecap='round'%3E%3Cpath d='M0 10C7 10 7 4 14 4S21 10 28 10' stroke='%231a1c1b' stroke-width='3.4'/%3E%3Cpath d='M0 10C7 10 7 4 14 4S21 10 28 10' stroke='%23aaa699' stroke-width='1.6'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23b'/%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 4C7 4 7 10 14 10S21 4 28 4' stroke='%231a1c1b' stroke-width='3.4'/%3E%3Cpath d='M0 4C7 4 7 10 14 10S21 4 28 4' stroke='%23aaa699' stroke-width='1.6'/%3E%3C/g%3E%3Cuse href='%23b' clip-path='url(%23c)'/%3E%3C/svg%3E") repeat-x center / auto 78%,
-    var(--srr-ribbon);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(0 0 0 / 0.45);
-  color: var(--srr-ribbon-text) !important;
-  font-family: "OP2 Vigilia Corpo", "Barlow", "Arial Narrow", sans-serif;
-  font-weight: 800;
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
-  line-height: 1.25;
-  text-transform: uppercase;
-  text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 0 #000;
-  clip-path: polygon(0 12%, 3% 0, 50% 4%, 97% 0, 100% 18%, 98.5% 50%, 100% 84%, 96% 100%, 50% 95%, 4% 100%, 0 86%, 1.5% 50%);
-}
+/* The title text receives only the native OP2 tag classes in
+   decorateSephralsRollRequestsCard(). The OP2 system owns its shape, texture,
+   typography and palette for both Moderno and Vigília. Do not duplicate those
+   rules here: the native selector already targets .op2-tag inside .op2 cards. */
 
 /* Chat messages keep their dark palette regardless of the .theme-light class
-   on Foundry's chat-log container. The selected palette ribbon token applies above. */
+   on Foundry's chat-log container. */
 
 /* Profile-specific colors belong to Moderno only. Use the official OP2
    profile tokens so Analista stays blue and Vigilante green. */
