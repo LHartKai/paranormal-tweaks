@@ -142,6 +142,8 @@
                 <span class="srr-chip"><button type="button"><i class="fa-solid fa-clock-rotate-left"></i><span>Última rolagem</span></button></span>
               </div>
             </div>
+            <div class="srr-rq-recent"><span class="srr-section-label">Recentes</span><button type="button" class="srr-chip"><i class="fa-solid fa-clock-rotate-left"></i> Percepção</button><button type="button" class="srr-chip">Investigação</button></div>
+            <div class="srr-rq-planned"><span class="srr-section-label">Planejadas</span><button type="button" class="srr-chip">Furtividade · DT 15</button></div>
             <div class="srr-rq-panes">
               <div class="srr-rq-rolls">
                 <section class="srr-rollgroup" data-group="attribute">
@@ -174,9 +176,11 @@
               <aside class="srr-rq-side">
                 <div>
                   <div class="srr-tabs srr-scopes">
-                    <button type="button" class="is-on"><i class="fa-solid fa-users"></i><span>Todos</span></button>
-                    <button type="button"><i class="fa-solid fa-map"></i></button>
-                    <button type="button"><i class="fa-solid fa-user-check"></i></button>
+                    <button type="button"><i class="fa-solid fa-map"></i><span>Cena</span></button>
+                    <button type="button" class="is-on"><i class="fa-solid fa-users"></i><span>Grupo</span></button>
+                    <button type="button"><i class="fa-solid fa-user-check"></i><span>Selecionados</span></button>
+                    <button type="button"><i class="fa-solid fa-users-viewfinder"></i><span>Todos</span></button>
+                    <button type="button" aria-label="Nenhum"><i class="fa-solid fa-circle-xmark"></i></button>
                   </div>
                   <div class="srr-who">
                     <div class="srr-tile is-checked"><label><input type="checkbox" checked><img src="icons/svg/mystery-man.svg" alt=""><span class="srr-tile-name">Sorcha Roth</span></label></div>
@@ -189,8 +193,23 @@
                   <div class="srr-dc"><label for="pt-preview-dc">DT</label><input id="pt-preview-dc" type="number" value="10"><button type="button" class="srr-dc-shown"><i class="fa-solid fa-eye"></i><span>Visível</span></button></div>
                   <div class="srr-dc-chips"><button type="button">5</button><button type="button">10</button><button type="button">15</button><button type="button">20</button></div>
                 </div>
+                <div class="srr-option"><span class="srr-option-title">Vantagem</span><div class="srr-tabs"><button type="button" class="is-on"><i class="fa-solid fa-equals"></i><span>Normal</span></button><button type="button"><i class="fa-solid fa-arrow-up"></i><span>Vantagem</span></button><button type="button"><i class="fa-solid fa-arrow-down"></i><span>Desvantagem</span></button></div></div>
                 <div class="srr-option"><span class="srr-option-title">Modo</span><div class="srr-tabs"><button type="button" class="is-on">Público</button><button type="button">Sussurro</button><button type="button">Cego</button></div></div>
-                <div class="srr-option"><span class="srr-option-title">Grupo</span><div class="srr-tabs"><button type="button" class="is-on">Individual</button><button type="button">Todos</button></div></div>
+                <div class="srr-option"><span class="srr-option-title">Grupo</span><div class="srr-tabs"><button type="button" class="is-on">Individual</button><button type="button">Todos</button><button type="button">Por perfil</button></div></div>
+                <details class="srr-more" open>
+                  <summary><i class="fa-solid fa-swords"></i><span>Confronto e dano</span></summary>
+                  <div class="srr-contest">
+                    <div class="srr-contest-fields">
+                      <label><span>Oponente</span><select><option>Sorcha Roth</option></select></label>
+                      <label><span>Teste oposto</span><select><option>Defesa</option></select></label>
+                    </div>
+                  </div>
+                  <div class="srr-damage">
+                    <label class="srr-check"><input type="checkbox" checked> Aplicar dano</label>
+                    <div class="srr-damage-fields"><input type="text" value="2d6" aria-label="Fórmula de dano"><select><option>Físico</option><option>Paranormal</option></select></div>
+                    <p class="srr-damage-hint">Dano calculado após o resultado.</p>
+                  </div>
+                </details>
                 <label class="srr-note"><i class="fa-solid fa-pen"></i><input type="text" value="Observem o ambiente" aria-label="Nota"></label>
                 <label class="srr-check"><input type="checkbox" checked> Rolar NPCs automaticamente</label>
               </aside>
