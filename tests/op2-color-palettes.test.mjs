@@ -505,6 +505,10 @@ test("keeps the ApplicationV2 palette editor, bounded color viewport, preview an
   assert.ok(source.includes(".pt-op2-palette-editor__footer button{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:1.65rem;height:1.65rem"));
   assert.ok(source.includes(".pt-op2-palette-editor__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))"));
   assert.ok(source.includes(".pt-op2-palette-editor__color{display:grid;grid-template-columns:minmax(7.5rem,1fr) auto;"));
+  assert.doesNotMatch(source, /\.pt-op2-palette-editor__color\{display:flex/);
+  assert.ok(source.includes(".pt-op2-palette-editor__color{grid-template-columns:minmax(0,1fr);align-items:start;}"));
+  assert.ok(source.includes(".pt-op2-palette-editor__color-label{grid-column:1;}"));
+  assert.ok(source.includes(".pt-op2-palette-editor__picker{grid-column:1;justify-self:end;margin-left:0;}"));
   assert.ok(source.includes(".pt-op2-palette-editor__color-label{display:block;flex:none;min-width:0;width:100%;overflow:visible"));
   assert.ok(source.includes("text-overflow:clip;white-space:normal;overflow-wrap:break-word;word-break:normal;"));
   assert.ok(source.includes(".pt-op2-palette-editor__preview{display:grid;grid-template-rows:auto minmax(0,1fr)"));
@@ -516,6 +520,7 @@ test("keeps the ApplicationV2 palette editor, bounded color viewport, preview an
   assert.ok(template.indexOf('data-palette-preview aria-label') < template.indexOf('data-palette-action="close"'));
   assert.ok(template.includes('class="pt-op2-palette-editor__footer"'));
   assert.ok(template.includes('<button type="button" data-palette-action="close">'));
+  assert.ok(template.includes('data-palette-scroll-viewport role="region" aria-label="Lista de cores da categoria selecionada" tabindex="0"'));
 });
 
 test("rolls back a partially saved preset when activating its palette fails", async () => {
