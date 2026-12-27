@@ -41,7 +41,7 @@ Hooks.once("init", registerGlimpsePoiDescription);
 Hooks.once("init", registerParanormalTweaksSettings);
 Hooks.once("init", registerOp2ColorPaletteSettings);
 Hooks.once("init", registerBlindFallTableRolls);
-// Runs after module setup so this adapter wraps Many Tweaks' ChatLog filters.
+// Register once Foundry has configured the ChatMessage document class.
 Hooks.once("ready", () => registerManyTweaksBlindRollPlaceholderCompatibility());
 Hooks.once("init", registerMasterControlledDt);
 Hooks.once("init", registerTokenActionHud);
