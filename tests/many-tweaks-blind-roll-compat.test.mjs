@@ -5,7 +5,6 @@ import {
   isManyTweaksPrivateMessagesEnabled,
   isParanormalTweaksBlindFallTableMessage,
   registerManyTweaksBlindRollPlaceholderCompatibility,
-  withManyTweaksBlindPlaceholder,
 } from "../scripts/tweaks/many-tweaks-blind-roll-compat.mjs";
 
 const moduleFlags = {
@@ -14,7 +13,11 @@ const moduleFlags = {
   },
 };
 
-function makeGame({ manyTweaksActive = true, privateMessagesEnabled = true, isGM = false } = {}) {
+function makeGame({
+  manyTweaksActive = true,
+  privateMessagesEnabled = true,
+  isGM = false,
+} = {}) {
   return {
     system: { id: "ordem-paranormal-2e" },
     user: { id: "player-1", isGM },
@@ -33,224 +36,136 @@ function makeGame({ manyTweaksActive = true, privateMessagesEnabled = true, isGM
   };
 }
 
-function makeBlindMessage(overrides = {}) {
-  const message = Object.create({
+function makeChatMessageClass() {
+  return class ChatMessage {
+    constructor({ blind = true, flags = moduleFlags, whisper = ["gm-1"] } = {}) {
+      this.blind = blind;
+      this.flags = flags;
+      this.whisper = whisper;
+      this._source = { blind, flags, whisper };
+    }
+
     get isAuthor() {
       return false;
-    },
+    }
+
     get isContentVisible() {
-      return false;
-    },
-  });
-  Object.assign(message, {
-    blind: true,
-    whisper: ["gm-1"],
-    flags: moduleFlags,
-    _source: {
-      blind: true,
-      flags: moduleFlags,
-    },
-    ...overrides,
-  });
-  return message;
+      return true;
+    }
+  };
 }
 
 test("detects only Blind Rolls carrying the Paranormal Tweaks fall-table marker", () => {
-  assert.equal(isParanormalTweaksBlindFallTableMessage(makeBlindMessage()), true);
-  assert.equal(isParanormalTweaksBlindFallTableMessage(makeBlindMessage({ blind: false })), false);
+  assert.equal(isParanormalTweaksBlindFallTableMessage({
+    blind: true,
+    flags: moduleFlags,
+  }), true);
+  assert.equal(isParanormalTweaksBlindFallTableMessage({
+    blind: false,
+    _source: { blind: true, flags: moduleFlags },
+  }), false);
   assert.equal(isParanormalTweaksBlindFallTableMessage({
     blind: true,
     flags: { "paranormal-tweaks": {} },
   }), false);
   assert.equal(isParanormalTweaksBlindFallTableMessage({
-    blind: true,
     _source: { blind: true, flags: moduleFlags },
   }), true);
 });
 
-test("compatibility is active only while Many Tweaks and Private Messages are enabled", () => {
+test("compatibility is enabled only when Many Tweaks and Private Messages are active", () => {
   assert.equal(isManyTweaksPrivateMessagesEnabled(makeGame()), true);
   assert.equal(isManyTweaksPrivateMessagesEnabled(makeGame({ manyTweaksActive: false })), false);
   assert.equal(isManyTweaksPrivateMessagesEnabled(makeGame({ privateMessagesEnabled: false })), false);
 });
 
-test("marked Blind Rolls pass the Many Tweaks filter as placeholders, never as visible content", async () => {
+test("the accessors let only marked Blind Rolls pass as hidden placeholders", () => {
   const game = makeGame();
-  const message = makeBlindMessage();
-  let renderState;
+  const ChatMessage = makeChatMessageClass();
 
-  // Simulate Many Tweaks' rule: a blind message is suppressed for a player
-  // unless it is considered the current user's message.
-  const manyTweaksPostOne = (candidate) => {
-    if (candidate.blind && candidate.isAuthor !== true) return "suppressed";
-    return {
-      isAuthor: candidate.isAuthor,
-      isContentVisible: candidate.isContentVisible,
-      blind: candidate.blind,
-    };
-  };
+  assert.equal(registerManyTweaksBlindRollPlaceholderCompatibility({
+    gameRef: game,
+    ChatMessageClass: ChatMessage,
+  }), true);
 
-  const result = await withManyTweaksBlindPlaceholder(message, () => {
-    renderState = manyTweaksPostOne(message);
-    return renderState;
-  }, { gameRef: game });
+  const marked = new ChatMessage();
+  assert.equal(marked.blind, true);
+  assert.deepEqual(marked.whisper, ["gm-1"]);
+  assert.equal(marked.isAuthor, true, "Many Tweaks must treat the player as involved");
+  assert.equal(marked.isContentVisible, false, "Foundry must still hide the actual result content");
 
-  assert.deepEqual(result, {
-    isAuthor: true,
-    isContentVisible: false,
-    blind: true,
+  // This is the access decision made by Many Tweaks for a Blind Roll.
+  const access = marked.blind
+    ? (marked.isAuthor ? "native-placeholder" : "hidden")
+    : "content";
+  assert.equal(access, "native-placeholder");
+});
+
+test("the override follows live Private Messages setting changes without wrapping ChatLog methods", () => {
+  let enabled = false;
+  const game = makeGame();
+  game.settings.get = () => enabled;
+  const ChatMessage = makeChatMessageClass();
+
+  assert.equal(registerManyTweaksBlindRollPlaceholderCompatibility({
+    gameRef: game,
+    ChatMessageClass: ChatMessage,
+  }), true);
+
+  const marked = new ChatMessage();
+  assert.equal(marked.isAuthor, false);
+  assert.equal(marked.isContentVisible, true);
+
+  enabled = true;
+  assert.equal(marked.isAuthor, true);
+  assert.equal(marked.isContentVisible, false);
+
+  enabled = false;
+  assert.equal(marked.isAuthor, false);
+  assert.equal(marked.isContentVisible, true);
+});
+
+test("does not change unrelated Blind Rolls or non-Blind Paranormal Tweaks messages", () => {
+  const game = makeGame();
+  const ChatMessage = makeChatMessageClass();
+  registerManyTweaksBlindRollPlaceholderCompatibility({
+    gameRef: game,
+    ChatMessageClass: ChatMessage,
   });
-  assert.deepEqual(renderState, result);
-  assert.equal(message.blind, true);
-  assert.deepEqual(message.whisper, ["gm-1"]);
-  assert.deepEqual(message.flags, moduleFlags);
-  assert.equal(message.isAuthor, false, "the native author getter must be restored");
-  assert.equal(message.isContentVisible, false, "the native hidden-content getter must be restored");
+
+  const unrelated = new ChatMessage({
+    flags: { "paranormal-tweaks": { unrelatedFeature: true } },
+  });
+  const nonBlind = new ChatMessage({ blind: false });
+
+  assert.equal(unrelated.isAuthor, false);
+  assert.equal(unrelated.isContentVisible, true);
+  assert.equal(nonBlind.isAuthor, false);
+  assert.equal(nonBlind.isContentVisible, true);
 });
 
-test("the original message data is restored after errors and rejected promises", async () => {
-  const game = makeGame();
-  const message = makeBlindMessage();
-
-  assert.throws(() => withManyTweaksBlindPlaceholder(message, () => {
-    assert.equal(message.isAuthor, true);
-    assert.equal(message.isContentVisible, false);
-    throw new Error("render failed");
-  }, { gameRef: game }), /render failed/);
-  assert.equal(message.isAuthor, false);
-  assert.equal(message.isContentVisible, false);
-
-  await assert.rejects(withManyTweaksBlindPlaceholder(message, async () => {
-    assert.equal(message.isAuthor, true);
-    assert.equal(message.isContentVisible, false);
-    throw new Error("async render failed");
-  }, { gameRef: game }), /async render failed/);
-  assert.equal(message.isAuthor, false);
-  assert.equal(message.isContentVisible, false);
-});
-
-test("nested ChatLog rendering keeps the override until the outer render finishes", async () => {
-  const game = makeGame();
-  const message = makeBlindMessage();
-  const states = [];
-
-  await withManyTweaksBlindPlaceholder(message, async () => {
-    states.push([message.isAuthor, message.isContentVisible]);
-    await withManyTweaksBlindPlaceholder(message, () => {
-      states.push([message.isAuthor, message.isContentVisible]);
-    }, { gameRef: game });
-    states.push([message.isAuthor, message.isContentVisible]);
-  }, { gameRef: game });
-
-  assert.deepEqual(states, [
-    [true, false],
-    [true, false],
-    [true, false],
-  ]);
-  assert.equal(message.isAuthor, undefined);
-  assert.equal(message.isContentVisible, undefined);
-});
-
-test("does not override author or content visibility for GMs", () => {
+test("does not alter GM visibility", () => {
   const game = makeGame({ isGM: true });
-  const message = makeBlindMessage();
-  const result = withManyTweaksBlindPlaceholder(message, () => ({
-    isAuthor: message.isAuthor,
-    isContentVisible: message.isContentVisible,
-  }), { gameRef: game });
-
-  assert.deepEqual(result, {
-    isAuthor: false,
-    isContentVisible: false,
+  const ChatMessage = makeChatMessageClass();
+  registerManyTweaksBlindRollPlaceholderCompatibility({
+    gameRef: game,
+    ChatMessageClass: ChatMessage,
   });
+
+  const message = new ChatMessage();
+  assert.equal(message.isAuthor, false);
+  assert.equal(message.isContentVisible, true);
 });
 
-test("does not override other blind rolls or non-blind messages", () => {
-  const game = makeGame();
-  const unrelatedBlind = makeBlindMessage({
-    flags: { "paranormal-tweaks": { otherFeature: true } },
-  });
-  const nonBlindMarked = makeBlindMessage({ blind: false });
+test("does not install the compatibility when Many Tweaks is inactive", () => {
+  const game = makeGame({ manyTweaksActive: false });
+  const ChatMessage = makeChatMessageClass();
+  assert.equal(registerManyTweaksBlindRollPlaceholderCompatibility({
+    gameRef: game,
+    ChatMessageClass: ChatMessage,
+  }), false);
 
-  for (const message of [unrelatedBlind, nonBlindMarked]) {
-    const result = withManyTweaksBlindPlaceholder(message, () => ({
-      isAuthor: message.isAuthor,
-      isContentVisible: message.isContentVisible,
-    }), { gameRef: game });
-    assert.deepEqual(result, {
-      isAuthor: false,
-      isContentVisible: false,
-    });
-  }
-});
-
-test("does not override messages while Many Tweaks Private Messages is inactive", () => {
-  const game = makeGame({ privateMessagesEnabled: false });
-  const message = makeBlindMessage();
-  const result = withManyTweaksBlindPlaceholder(message, () => ({
-    isAuthor: message.isAuthor,
-    isContentVisible: message.isContentVisible,
-  }), { gameRef: game });
-
-  assert.deepEqual(result, {
-    isAuthor: false,
-    isContentVisible: false,
-  });
-});
-
-test("installs wrappers outside Many Tweaks ChatLog methods on ready", () => {
-  const previous = {
-    foundry: globalThis.foundry,
-    ui: globalThis.ui,
-    game: globalThis.game,
-  };
-  const calls = [];
-  class ChatLog {
-    static async renderMessage(message) {
-      if (message.blind && message.isAuthor !== true) return "suppressed";
-      calls.push(["renderMessage", message.isAuthor, message.isContentVisible]);
-      return message.isContentVisible ? "actual-card" : "native-placeholder";
-    }
-
-    async postOne(message) {
-      if (message.blind && message.isAuthor !== true) return "suppressed";
-      calls.push(["postOne", message.isAuthor, message.isContentVisible]);
-      return this.constructor.renderMessage(message);
-    }
-
-    async updateMessage(message) {
-      if (message.blind && message.isAuthor !== true) return "suppressed";
-      calls.push(["updateMessage", message.isAuthor, message.isContentVisible]);
-      return this.constructor.renderMessage(message);
-    }
-  }
-
-  const game = makeGame();
-  globalThis.game = game;
-  globalThis.foundry = { applications: { sidebar: { tabs: { ChatLog } } } };
-  globalThis.ui = {};
-
-  try {
-    assert.equal(registerManyTweaksBlindRollPlaceholderCompatibility(), true);
-    const message = makeBlindMessage();
-    const chat = new ChatLog();
-
-    assert.equal(await chat.postOne(message), "native-placeholder");
-    assert.equal(await chat.updateMessage(message), "native-placeholder");
-    assert.equal(await ChatLog.renderMessage(message), "native-placeholder");
-
-    assert.ok(calls.some(([name, isAuthor, isContentVisible]) =>
-      name === "postOne" && isAuthor === true && isContentVisible === false
-    ));
-    assert.ok(calls.some(([name, isAuthor, isContentVisible]) =>
-      name === "renderMessage" && isAuthor === true && isContentVisible === false
-    ));
-    assert.equal(message.isAuthor, false);
-    assert.equal(message.isContentVisible, false);
-  } finally {
-    for (const [key, value] of Object.entries(previous)) {
-      if (value === undefined) delete globalThis[key];
-      else globalThis[key] = value;
-    }
-  }
+  const message = new ChatMessage();
+  assert.equal(message.isAuthor, false);
+  assert.equal(message.isContentVisible, true);
 });
