@@ -17,7 +17,7 @@ const PRIVATE_MESSAGES_SETTING = "feature-private-messages";
 const BLIND_FALL_TABLE_FLAG = "blindFallTableGhostDice";
 const ACCESSOR_MARKER = Symbol.for("paranormal-tweaks.many-tweaks-blind-placeholder");
 
-let compatibilityInstalled = false;
+const patchedPrototypes = new WeakSet();
 
 export function isParanormalTweaksBlindFallTableMessage(message) {
   const blind = typeof message?.blind === "boolean"
@@ -104,7 +104,6 @@ export function registerManyTweaksBlindRollPlaceholderCompatibility({
     ?? gameRef?.messages?.documentClass
     ?? globalThis.foundry?.documents?.ChatMessage,
 } = {}) {
-  if (compatibilityInstalled) return false;
   if (gameRef?.system?.id !== "ordem-paranormal-2e") return false;
   if (gameRef?.modules?.get?.(MANY_TWEAKS_ID)?.active !== true) return false;
 
@@ -115,27 +114,38 @@ export function registerManyTweaksBlindRollPlaceholderCompatibility({
     return false;
   }
 
-  const authorPatched = installAccessorOverride(
-    ChatMessageClass.prototype,
-    "isAuthor",
-    true,
-    gameRef,
-  );
-  const contentPatched = installAccessorOverride(
-    ChatMessageClass.prototype,
-    "isContentVisible",
-    false,
-    gameRef,
+  const prototype = ChatMessageClass.prototype;
+  if (patchedPrototypes.has(prototype)) return true;
+
+  const originalDescriptors = new Map(
+    ["isAuthor", "isContentVisible"].map((property) => [
+      property,
+      Object.getOwnPropertyDescriptor(prototype, property) ?? null,
+    ]),
   );
 
+  const authorPatched = installAccessorOverride(prototype, "isAuthor", true, gameRef);
+  const contentPatched = installAccessorOverride(prototype, "isContentVisible", false, gameRef);
+
   if (!authorPatched || !contentPatched) {
+    for (const [property, descriptor] of originalDescriptors) {
+      try {
+        if (descriptor) Object.defineProperty(prototype, property, descriptor);
+        else delete prototype[property];
+      } catch (error) {
+        console.warn(
+          `[paranormal-tweaks] Could not roll back ChatMessage.${property} after an incomplete compatibility patch.`,
+          error,
+        );
+      }
+    }
     console.warn(
       "[paranormal-tweaks] Could not install both safe ChatMessage visibility accessors; Blind Roll compatibility is disabled.",
     );
     return false;
   }
 
-  compatibilityInstalled = true;
+  patchedPrototypes.add(prototype);
   console.info(
     "[paranormal-tweaks] Many Tweaks Blind Roll placeholder compatibility enabled.",
   );
