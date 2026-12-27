@@ -1,17 +1,22 @@
 /**
- * Keep OP2 injury/trauma outcome cards hidden until their dice animation ends.
+ * Keep the written OP2 Lesão/Trauma consequence card behind its test roll.
  *
- * The system posts the roll as a normal ChatMessage, then posts the consequence
- * as a separate Vigília card. Dice So Nice's companion-message flag links the
- * latter to the former so each client reveals it only after its own animation.
+ * OP2 posts the roll message and then creates a separate Vigília result card.
+ * The result card is linked as a Dice So Nice companion, and its creation on
+ * the originating client waits for the exact source animation to finish. The
+ * direct wait closes the race where the companion is created before DsN has
+ * started hiding the primary message.
  */
 import { isFeatureEnabled } from "./module-settings.mjs";
 
 export const SYSTEM_ID = "ordem-paranormal-2e";
 export const DICE_SO_NICE_ID = "dice-so-nice";
 export const FEATURE_ID = "op2InjuryTraumaDiceTiming";
+
+const PATCH_MARKER = Symbol.for("paranormal-tweaks.op2-injury-trauma-dice-timing");
 const MAX_PENDING_AGE_MS = 60_000;
 const MAX_PENDING_PER_ACTOR = 8;
+const MAX_COMPLETED_IDS = 256;
 
 const TEST_TYPES = Object.freeze([
   {
@@ -27,6 +32,7 @@ const TEST_TYPES = Object.freeze([
 ]);
 
 const pendingByActor = new Map();
+const completedMessageIds = new Set();
 
 function normalizeLabel(value) {
   return String(value ?? "")
@@ -63,15 +69,8 @@ function outcomeTypeForTitle(title, localize) {
   ))?.type ?? null;
 }
 
-function mergeFlags(message, data) {
+function flagsForMessage(message, data) {
   return { ...(data?.flags ?? {}), ...(message?.flags ?? {}) };
-}
-
-function rollsForMessage(message, data) {
-  return [
-    ...(Array.isArray(data?.rolls) ? data.rolls : []),
-    ...(Array.isArray(message?.rolls) ? message.rolls : []),
-  ];
 }
 
 function actorIdForMessage(message, data, flags) {
@@ -79,10 +78,6 @@ function actorIdForMessage(message, data, flags) {
     ?? data?.speaker?.actor
     ?? message?.speaker?.actor
     ?? null;
-}
-
-function messageIdForMessage(message, data) {
-  return message?.id ?? message?._id ?? data?._id ?? null;
 }
 
 function prunePending(now) {
@@ -93,103 +88,180 @@ function prunePending(now) {
   }
 }
 
-function rememberTestRoll(actorId, type, messageId, now) {
+function rememberPendingRoll(actorId, type, messageId, now) {
   const queue = pendingByActor.get(actorId) ?? [];
   queue.push({ type, messageId, createdAt: now });
-  if (queue.length > MAX_PENDING_PER_ACTOR) queue.splice(0, queue.length - MAX_PENDING_PER_ACTOR);
+  if (queue.length > MAX_PENDING_PER_ACTOR) {
+    queue.splice(0, queue.length - MAX_PENDING_PER_ACTOR);
+  }
   pendingByActor.set(actorId, queue);
 }
 
-function takeMatchingTestRoll(actorId, type) {
+function takeMatchingRoll(actorId, type) {
   const queue = pendingByActor.get(actorId);
   if (!queue?.length) return null;
+
   const index = queue.findIndex((entry) => entry.type === type);
   if (index < 0) return null;
+
   const [entry] = queue.splice(index, 1);
   if (queue.length) pendingByActor.set(actorId, queue);
   else pendingByActor.delete(actorId);
   return entry;
 }
 
-/**
- * Correlate only a Lesão/Trauma test roll with its immediate system outcome card.
- * Returns "roll", "outcome", or null to make behavior straightforward to test.
- */
-export function linkInjuryTraumaOutcomeMessage(message, data, {
-  localize = (key) => globalThis.game?.i18n?.localize?.(key) ?? key,
-  now = Date.now(),
-} = {}) {
-  const flags = mergeFlags(message, data);
-  const systemFlags = flags?.[SYSTEM_ID];
-  if (!systemFlags) return null;
-
-  prunePending(now);
-
-  if (systemFlags.tipo === "teste") {
-    const messageId = messageIdForMessage(message, data);
-    const actorId = actorIdForMessage(message, data, flags);
-    if (!messageId || !actorId || rollsForMessage(message, data).length === 0) return null;
-
-    // Some OP2 paths already play the dice manually and mark the chat roll as
-    // skipped. Their animation has already been awaited, so no companion link
-    // is necessary (or useful) for the follow-up card.
-    if (flags?.[DICE_SO_NICE_ID]?.skip === true) return null;
-
-    const type = testTypeForTitle(
-      op2ChatCardTitle(data?.content ?? message?.content),
-      localize,
-    );
-    if (!type) return null;
-
-    rememberTestRoll(String(actorId), type, String(messageId), now);
-    return "roll";
+function rememberCompletedMessage(messageId) {
+  if (!messageId) return;
+  completedMessageIds.add(String(messageId));
+  while (completedMessageIds.size > MAX_COMPLETED_IDS) {
+    completedMessageIds.delete(completedMessageIds.values().next().value);
   }
+}
 
-  if (systemFlags.tipo !== "vigilia") return null;
+function isPrimaryInjuryTraumaRoll(message, gameRef) {
+  const flags = message?.flags ?? {};
+  if (flags?.[SYSTEM_ID]?.tipo !== "teste") return null;
+  if (!Array.isArray(message.rolls) || message.rolls.length === 0) return null;
+  if (message.author?.id && message.author.id !== gameRef?.user?.id) return null;
+  if (flags?.[DICE_SO_NICE_ID]?.skip === true) return null;
 
-  const actorId = actorIdForMessage(message, data, flags);
-  if (!actorId) return null;
-  const type = outcomeTypeForTitle(
-    op2ChatCardTitle(data?.content ?? message?.content),
-    localize,
+  const type = testTypeForTitle(
+    op2ChatCardTitle(message.content),
+    (key) => gameRef?.i18n?.localize?.(key) ?? key,
   );
   if (!type) return null;
 
-  const primary = takeMatchingTestRoll(String(actorId), type);
-  if (!primary) return null;
-  if (typeof message?.updateSource !== "function") return null;
+  const actorId = actorIdForMessage(message, null, flags);
+  if (!actorId || !message.id) return null;
+  return { type, actorId: String(actorId), messageId: String(message.id) };
+}
 
-  const dsnFlags = flags?.[DICE_SO_NICE_ID] ?? {};
-  message.updateSource({
+function matchingOutcomeForData(data, gameRef, now) {
+  if (!data || Array.isArray(data) || data.flags?.[SYSTEM_ID]?.tipo !== "vigilia") return null;
+  const actorId = data.speaker?.actor;
+  if (!actorId) return null;
+
+  const type = outcomeTypeForTitle(
+    op2ChatCardTitle(data.content),
+    (key) => gameRef?.i18n?.localize?.(key) ?? key,
+  );
+  if (!type) return null;
+
+  prunePending(now);
+  const source = takeMatchingRoll(String(actorId), type);
+  return source ? { ...source, type } : null;
+}
+
+/**
+ * Wait for the exact test message. The microtask allows the ChatMessage
+ * createChatMessage listeners (including Dice So Nice) to register playback.
+ */
+export async function waitForOp2TestAnimation(messageId, {
+  gameRef = globalThis.game,
+} = {}) {
+  if (!messageId || completedMessageIds.has(String(messageId))) return true;
+
+  await Promise.resolve();
+  if (completedMessageIds.has(String(messageId))) return true;
+
+  const waitForAnimation = gameRef?.dice3d?.waitFor3DAnimationByMessageID;
+  if (typeof waitForAnimation !== "function") return false;
+
+  try {
+    const result = await waitForAnimation.call(gameRef.dice3d, String(messageId));
+    return result !== false;
+  } catch (error) {
+    console.warn("[paranormal-tweaks] Dice So Nice could not finish the Lesão/Trauma test animation.", error);
+    return false;
+  }
+}
+
+function withCompanionFlag(data, sourceMessageId) {
+  const flags = data?.flags ?? {};
+  const diceFlags = flags[DICE_SO_NICE_ID] ?? {};
+  return {
+    ...data,
     flags: {
       ...flags,
       [DICE_SO_NICE_ID]: {
-        ...dsnFlags,
-        linkedTo: primary.messageId,
+        ...diceFlags,
+        linkedTo: sourceMessageId,
       },
     },
+  };
+}
+
+/**
+ * Install a narrow ChatMessage.create wrapper. It only delays the exact OP2
+ * outcome card that follows a locally authored Lesão/Trauma test; every other
+ * ChatMessage.create call goes straight through unchanged.
+ */
+export function installOp2InjuryTraumaChatMessageDeferral({
+  gameRef = globalThis.game,
+  hooks = globalThis.Hooks,
+  ChatMessageClass = globalThis.ChatMessage,
+  isEnabled = () => isFeatureEnabled(FEATURE_ID),
+} = {}) {
+  if (gameRef?.system?.id !== SYSTEM_ID) return false;
+  if (typeof hooks?.on !== "function" || typeof ChatMessageClass?.create !== "function") return false;
+  if (ChatMessageClass[PATCH_MARKER]) return false;
+
+  const originalCreate = ChatMessageClass.create;
+  Object.defineProperty(ChatMessageClass, PATCH_MARKER, {
+    configurable: false,
+    enumerable: false,
+    value: true,
   });
-  return "outcome";
+
+  ChatMessageClass.create = async function createWithOp2InjuryTraumaTiming(data, ...args) {
+    const source = isEnabled() && gameRef?.modules?.get?.(DICE_SO_NICE_ID)?.active === true
+      ? matchingOutcomeForData(data, gameRef, Date.now())
+      : null;
+    if (!source) return originalCreate.call(this, data, ...args);
+
+    // Wait before the consequence exists in chat. The companion flag is kept
+    // as well so other clients still rolling hide it until their own dice land.
+    await waitForOp2TestAnimation(source.messageId, { gameRef });
+    return originalCreate.call(this, withCompanionFlag(data, source.messageId), ...args);
+  };
+
+  hooks.on("createChatMessage", (message) => {
+    if (!isEnabled()) return;
+    const source = isPrimaryInjuryTraumaRoll(message, gameRef);
+    if (!source) return;
+    rememberPendingRoll(source.actorId, source.type, source.messageId, Date.now());
+  });
+  hooks.on("diceSoNiceRollComplete", rememberCompletedMessage);
+
+  return true;
 }
 
 export function registerOp2InjuryTraumaDiceTiming({
   gameRef = globalThis.game,
   hooks = globalThis.Hooks,
+  ChatMessageClass = globalThis.ChatMessage,
   isEnabled = () => isFeatureEnabled(FEATURE_ID),
 } = {}) {
-  if (gameRef?.system?.id !== SYSTEM_ID || typeof hooks?.on !== "function") return false;
+  if (gameRef?.system?.id !== SYSTEM_ID || typeof hooks?.once !== "function") return false;
 
-  hooks.on("preCreateChatMessage", (message, data, _options, userId) => {
-    if (userId && userId !== gameRef.user?.id) return;
-    if (!isEnabled()) return;
-    linkInjuryTraumaOutcomeMessage(message, data, {
-      localize: (key) => gameRef.i18n?.localize?.(key) ?? key,
+  hooks.once("ready", () => {
+    if (gameRef?.modules?.get?.(DICE_SO_NICE_ID)?.active !== true) return;
+    const installed = installOp2InjuryTraumaChatMessageDeferral({
+      gameRef,
+      hooks,
+      ChatMessageClass,
+      isEnabled,
     });
+    if (!installed) {
+      console.warn("[paranormal-tweaks] Could not install OP2 Lesão/Trauma Dice So Nice result timing.");
+    }
   });
   return true;
 }
 
 export const __test__ = {
   pendingByActor,
-  prunePending,
+  completedMessageIds,
+  rememberCompletedMessage,
+  matchingOutcomeForData,
 };
