@@ -8,6 +8,7 @@ export const FEATURE_CHANGED_HOOK = "paranormalTweaksFeatureSettingChanged";
 
 export const FEATURE_SETTINGS = Object.freeze({
   blindFallTableRolls: "blindFallTableRolls",
+  blindFallTableResultBlind: "blindFallTableResultBlind",
   hideoutDiceFix: "hideoutDiceFix",
   op2InjuryTraumaDiceTiming: "op2InjuryTraumaDiceTiming",
   readinessVisualClarity: "readinessVisualClarity",
@@ -41,6 +42,14 @@ export const FEATURE_CATEGORIES = Object.freeze([
         name: "Blind Roll com Ghost Dice",
         hint: "Oculta os cards de Lesão, Trauma e Dano Não Letal dos jogadores e exibe os dados fantasma por cliente.",
         default: true,
+        children: [
+          {
+            id: "blindFallTableResultBlind",
+            name: "Ocultar também o card textual de resultado (Blind to GM)",
+            hint: "Quando ativado, o segundo card de resultado dos Testes de Lesão e Trauma é enviado somente aos mestres, como Blind Roll. Os Ghost Dice continuam visíveis aos jogadores.",
+            default: false,
+          },
+        ],
       },
       {
         id: "hideoutDiceFix",
@@ -154,13 +163,23 @@ export const FEATURE_CATEGORIES = Object.freeze([
 
 const FEATURE_DEFINITIONS = new Map(
   FEATURE_CATEGORIES.flatMap((category) =>
-    category.features.map((feature) => [feature.id, { ...feature, category: category.id }]),
+    category.features.flatMap((feature) => [
+      [feature.id, { ...feature, category: category.id }],
+      ...(feature.children ?? []).map((child) => [
+        child.id,
+        { ...child, category: category.id, parent: feature.id },
+      ]),
+    ]),
   ),
 );
 
 export function isFeatureAvailable(feature) {
   const definition = FEATURE_DEFINITIONS.get(feature);
-  if (!definition?.requires?.length) return true;
+  if (!definition) return true;
+  if (definition.parent && !isFeatureAvailable(definition.parent)) return false;
+  if (!definition.requires?.length) {
+    return definition.parent ? true : true;
+  }
 
   const modules = globalThis.game?.modules;
   // Installed-but-inactive modules still expose a setting so the GM can
@@ -193,6 +212,8 @@ export function isFeatureSettingEnabled(feature) {
 
 /** Runtime guard: a saved switch cannot activate an adapter without its dependency. */
 export function isFeatureEnabled(feature) {
+  const definition = FEATURE_DEFINITIONS.get(feature);
+  if (definition?.parent && !isFeatureEnabled(definition.parent)) return false;
   return areFeatureDependenciesActive(feature) && isFeatureSettingEnabled(feature);
 }
 
@@ -203,7 +224,17 @@ export function featureSettingsContext(activeTab = "visual") {
       features: category.features
         .filter((feature) => isFeatureAvailable(feature.id))
         .map((feature) => {
-          const display = { ...feature, enabled: isFeatureSettingEnabled(feature.id) };
+          const display = {
+            ...feature,
+            enabled: isFeatureSettingEnabled(feature.id),
+            children: (feature.children ?? [])
+              .filter((child) => isFeatureAvailable(child.id))
+              .map((child) => ({
+                ...child,
+                enabled: isFeatureSettingEnabled(child.id),
+                disabled: !isFeatureSettingEnabled(feature.id),
+              })),
+          };
           // Blind result visibility is useful without Dice So Nice; only its
           // Ghost Dice presentation is added when that module is active.
           const diceSoNiceActive = globalThis.game?.modules?.get?.("dice-so-nice")?.active === true;
