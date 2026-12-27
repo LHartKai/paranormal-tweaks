@@ -89,9 +89,9 @@ function prunePending(now) {
   }
 }
 
-function rememberPendingRoll(actorId, type, messageId, now) {
+function rememberPendingRoll(actorId, type, messageId, alreadyAnimated, now) {
   const queue = pendingByActor.get(actorId) ?? [];
-  queue.push({ type, messageId, createdAt: now });
+  queue.push({ type, messageId, alreadyAnimated: alreadyAnimated === true, createdAt: now });
   if (queue.length > MAX_PENDING_PER_ACTOR) {
     queue.splice(0, queue.length - MAX_PENDING_PER_ACTOR);
   }
@@ -257,7 +257,7 @@ export function installOp2InjuryTraumaChatMessageDeferral({
     if (!isEnabled() && !isBlindResultEnabled()) return;
     const source = isPrimaryInjuryTraumaRoll(message, gameRef);
     if (!source) return;
-    rememberPendingRoll(source.actorId, source.type, source.messageId, Date.now());
+    rememberPendingRoll(source.actorId, source.type, source.messageId, source.alreadyAnimated, Date.now());
   });
   hooks.on("diceSoNiceRollComplete", rememberCompletedMessage);
 
