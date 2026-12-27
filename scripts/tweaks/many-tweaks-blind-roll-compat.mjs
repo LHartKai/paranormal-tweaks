@@ -1,24 +1,22 @@
 /**
  * Compatibility for Many Tweaks' Private Messages filter.
  *
- * Many Tweaks intentionally removes Blind Roll cards from uninvolved players.
+ * Many Tweaks intentionally hides Blind Roll cards from uninvolved players.
  * Paranormal Tweaks' injury, trauma and nonlethal table rolls use a GM-only
- * Blind ChatMessage plus a separately authenticated Ghost Dice relay. For
- * those marked messages only, let Foundry render its native hidden-content
- * placeholder while keeping the actual content explicitly invisible.
+ * Blind ChatMessage plus a separately authenticated Ghost Dice relay.
+ *
+ * For those marked messages only, make the message count as involved to the
+ * Private Messages filter while forcing Foundry's own content-visibility
+ * accessor to remain false. Foundry therefore renders only its native hidden
+ * content placeholder; the original ChatMessage data is never made public.
  */
 
 const MODULE_ID = "paranormal-tweaks";
 const MANY_TWEAKS_ID = "many-tweaks";
 const PRIVATE_MESSAGES_SETTING = "feature-private-messages";
 const BLIND_FALL_TABLE_FLAG = "blindFallTableGhostDice";
-const OVERRIDDEN_PROPERTIES = Object.freeze({
-  isAuthor: true,
-  isContentVisible: false,
-});
+const ACCESSOR_MARKER = Symbol.for("paranormal-tweaks.many-tweaks-blind-placeholder");
 
-const activeOverrides = new WeakMap();
-const WRAPPER_MARKER = Symbol.for("paranormal-tweaks.many-tweaks-blind-placeholder");
 let compatibilityInstalled = false;
 
 export function isParanormalTweaksBlindFallTableMessage(message) {
@@ -41,169 +39,105 @@ export function isManyTweaksPrivateMessagesEnabled(gameRef = globalThis.game) {
   }
 }
 
-function restorePropertyDescriptors(message, descriptors) {
-  for (const [property, descriptor] of descriptors) {
-    try {
-      if (descriptor) Object.defineProperty(message, property, descriptor);
-      else delete message[property];
-    } catch (error) {
-      console.warn(
-        "[paranormal-tweaks] Could not restore a temporary Blind Roll visibility property.",
-        property,
-        error,
-      );
-    }
-  }
+function shouldExposeNativePlaceholder(message, gameRef) {
+  return gameRef?.user?.isGM !== true
+    && isManyTweaksPrivateMessagesEnabled(gameRef)
+    && isParanormalTweaksBlindFallTableMessage(message);
 }
 
-function acquirePlaceholderVisibility(message) {
-  const current = activeOverrides.get(message);
-  if (current) {
-    current.depth += 1;
-    return () => releasePlaceholderVisibility(message, current);
+function findAccessorDescriptor(prototype, property) {
+  let current = prototype;
+  while (current) {
+    const descriptor = Object.getOwnPropertyDescriptor(current, property);
+    if (descriptor) return descriptor;
+    current = Object.getPrototypeOf(current);
   }
+  return null;
+}
 
-  const descriptors = new Map();
-  for (const property of Object.keys(OVERRIDDEN_PROPERTIES)) {
-    descriptors.set(property, Object.getOwnPropertyDescriptor(message, property) ?? null);
+function installAccessorOverride(prototype, property, overrideValue, gameRef) {
+  const descriptor = findAccessorDescriptor(prototype, property);
+  if (typeof descriptor?.get !== "function") return false;
+  if (descriptor.get[ACCESSOR_MARKER] === true) return true;
+
+  const ownDescriptor = Object.getOwnPropertyDescriptor(prototype, property);
+  if (ownDescriptor && ownDescriptor.configurable === false) return false;
+
+  const originalGetter = descriptor.get;
+  const getter = function () {
+    if (shouldExposeNativePlaceholder(this, gameRef)) return overrideValue;
+    return originalGetter.call(this);
+  };
+  Object.defineProperty(getter, ACCESSOR_MARKER, { value: true });
+
+  const replacement = {
+    configurable: true,
+    enumerable: descriptor.enumerable ?? false,
+    get: getter,
+  };
+  if (typeof descriptor.set === "function") {
+    replacement.set = function (value) {
+      return descriptor.set.call(this, value);
+    };
   }
 
   try {
-    for (const [property, value] of Object.entries(OVERRIDDEN_PROPERTIES)) {
-      Object.defineProperty(message, property, {
-        configurable: true,
-        enumerable: false,
-        writable: true,
-        value,
-      });
-    }
-  } catch (error) {
-    restorePropertyDescriptors(message, descriptors);
-    console.warn(
-      "[paranormal-tweaks] Could not prepare a safe native Blind Roll placeholder; leaving Many Tweaks filtering unchanged.",
-      error,
-    );
-    return null;
-  }
-
-  const state = { depth: 1, descriptors };
-  activeOverrides.set(message, state);
-  return () => releasePlaceholderVisibility(message, state);
-}
-
-function releasePlaceholderVisibility(message, state) {
-  if (activeOverrides.get(message) !== state) return;
-  state.depth -= 1;
-  if (state.depth > 0) return;
-
-  activeOverrides.delete(message);
-  restorePropertyDescriptors(message, state.descriptors);
-}
-
-/**
- * Temporarily make the message count as involved to Many Tweaks, while forcing
- * Foundry's own renderer to treat its content as hidden. This exposes only the
- * native "blind roll" placeholder, never the underlying card or Roll data.
- */
-export function withManyTweaksBlindPlaceholder(message, callback, {
-  gameRef = globalThis.game,
-} = {}) {
-  if (typeof callback !== "function") throw new TypeError("A callback is required.");
-  if (gameRef?.user?.isGM === true) return callback();
-  if (!isManyTweaksPrivateMessagesEnabled(gameRef)) return callback();
-  if (!isParanormalTweaksBlindFallTableMessage(message)) return callback();
-
-  const release = acquirePlaceholderVisibility(message);
-  if (!release) return callback();
-
-  let result;
-  try {
-    result = callback();
-  } catch (error) {
-    release();
-    throw error;
-  }
-
-  if (result && typeof result.then === "function") {
-    return Promise.resolve(result).finally(release);
-  }
-
-  release();
-  return result;
-}
-
-function getChatLogClass() {
-  const apiClass = globalThis.foundry?.applications?.sidebar?.tabs?.ChatLog;
-  if (typeof apiClass === "function") return apiClass;
-
-  const instanceClass = globalThis.ui?.chat?.constructor;
-  return typeof instanceClass === "function" ? instanceClass : null;
-}
-
-function installMethodWrapper(target, methodName, createWrapper) {
-  const original = target?.[methodName];
-  if (typeof original !== "function" || original[WRAPPER_MARKER] === true) return false;
-
-  const wrapper = createWrapper(original);
-  Object.defineProperty(wrapper, WRAPPER_MARKER, { value: true });
-
-  try {
-    target[methodName] = wrapper;
+    Object.defineProperty(prototype, property, replacement);
+    return true;
   } catch (error) {
     console.warn(
-      `[paranormal-tweaks] Could not install Many Tweaks compatibility for ChatLog.${methodName}.`,
+      `[paranormal-tweaks] Could not install Many Tweaks compatibility for ChatMessage.${property}.`,
       error,
     );
     return false;
   }
-
-  return target[methodName] === wrapper;
 }
 
 /**
- * Install after setup, when Many Tweaks has already wrapped the ChatLog
- * methods. Our wrappers sit outside its filter and let only the three marked
- * Blind Rolls reach Foundry's native hidden-content renderer.
+ * Install on the configured ChatMessage class. Accessor-level compatibility
+ * works regardless of when Many Tweaks enables/disables Private Messages or
+ * wraps ChatLog methods, and it does not change the Blind flag or recipients.
  */
 export function registerManyTweaksBlindRollPlaceholderCompatibility({
   gameRef = globalThis.game,
-  foundryRef = globalThis.foundry,
-  uiRef = globalThis.ui,
+  ChatMessageClass = globalThis.CONFIG?.ChatMessage?.documentClass
+    ?? gameRef?.messages?.documentClass
+    ?? globalThis.foundry?.documents?.ChatMessage,
 } = {}) {
   if (compatibilityInstalled) return false;
   if (gameRef?.system?.id !== "ordem-paranormal-2e") return false;
   if (gameRef?.modules?.get?.(MANY_TWEAKS_ID)?.active !== true) return false;
 
-  const ChatLog = foundryRef?.applications?.sidebar?.tabs?.ChatLog
-    ?? (typeof uiRef?.chat?.constructor === "function" ? uiRef.chat.constructor : null);
-  if (typeof ChatLog !== "function") {
+  if (typeof ChatMessageClass !== "function" || !ChatMessageClass.prototype) {
     console.warn(
-      "[paranormal-tweaks] Many Tweaks is active, but Foundry's ChatLog class was not found; Blind Roll compatibility was not installed.",
+      "[paranormal-tweaks] Many Tweaks is active, but the configured ChatMessage class was not found; Blind Roll compatibility was not installed.",
     );
     return false;
   }
 
-  const wrap = (original) => function (message, ...args) {
-    return withManyTweaksBlindPlaceholder(message, () => original.call(this, message, ...args), {
-      gameRef,
-    });
-  };
+  const authorPatched = installAccessorOverride(
+    ChatMessageClass.prototype,
+    "isAuthor",
+    true,
+    gameRef,
+  );
+  const contentPatched = installAccessorOverride(
+    ChatMessageClass.prototype,
+    "isContentVisible",
+    false,
+    gameRef,
+  );
 
-  const installed = [];
-  if (installMethodWrapper(ChatLog.prototype, "postOne", wrap)) installed.push("postOne");
-  if (installMethodWrapper(ChatLog.prototype, "updateMessage", wrap)) installed.push("updateMessage");
-  if (installMethodWrapper(ChatLog, "renderMessage", wrap)) installed.push("renderMessage");
-
-  if (!installed.length) {
+  if (!authorPatched || !contentPatched) {
     console.warn(
-      "[paranormal-tweaks] Many Tweaks is active, but no compatible ChatLog methods were found.",
+      "[paranormal-tweaks] Could not install both safe ChatMessage visibility accessors; Blind Roll compatibility is disabled.",
     );
     return false;
   }
 
   compatibilityInstalled = true;
   console.info(
-    `[paranormal-tweaks] Many Tweaks Blind Roll placeholder compatibility enabled (${installed.join(", ")}).`,
+    "[paranormal-tweaks] Many Tweaks Blind Roll placeholder compatibility enabled.",
   );
   return true;
 }
