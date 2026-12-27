@@ -22,7 +22,9 @@ const WRAPPER_MARKER = Symbol.for("paranormal-tweaks.many-tweaks-blind-placehold
 let compatibilityInstalled = false;
 
 export function isParanormalTweaksBlindFallTableMessage(message) {
-  const blind = message?.blind === true || message?._source?.blind === true;
+  const blind = typeof message?.blind === "boolean"
+    ? message.blind
+    : message?._source?.blind === true;
   if (!blind) return false;
 
   return message?.flags?.[MODULE_ID]?.[BLIND_FALL_TABLE_FLAG] === true
@@ -142,7 +144,6 @@ function installMethodWrapper(target, methodName, createWrapper) {
   const original = target?.[methodName];
   if (typeof original !== "function" || original[WRAPPER_MARKER] === true) return false;
 
-  const hadOwnMethod = Object.hasOwn(target, methodName);
   const wrapper = createWrapper(original);
   Object.defineProperty(wrapper, WRAPPER_MARKER, { value: true });
 
@@ -156,7 +157,7 @@ function installMethodWrapper(target, methodName, createWrapper) {
     return false;
   }
 
-  return target[methodName] === wrapper && (hadOwnMethod || target[methodName] === wrapper);
+  return target[methodName] === wrapper;
 }
 
 /**
