@@ -59,6 +59,18 @@ test("the localized match set includes injury and trauma table entries", () => {
   assert.ok(labels.includes("pânico"));
 });
 
+test("the nonlethal 2d20kh variant is still recognized as an injury table roll", () => {
+  const flags = { [systemId]: { tipo: "vigilia" } };
+  const content = '<span class="op2-tag op2-tag--pequena">Laceração</span>';
+  assert.equal(isFallTableResultMessage({
+    flags,
+    content,
+    rolls: [makeRoll("2d20kh")],
+    systemId,
+    titleLabels: labels,
+  }), true);
+});
+
 test("forced Ghost Dice requires the explicit showForRoll API", () => {
   assert.equal(supportsGhostDiceApi({ active: true, dice3d: { showForRoll() {} } }), true);
   assert.equal(supportsGhostDiceApi({ active: true, dice3d: { animateRoll() {} } }), false);
