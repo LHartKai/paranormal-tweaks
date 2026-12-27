@@ -17,6 +17,24 @@ const SOCKET_ACTION = "blind-fall-table-ghost-dice";
 const SYSTEM_ID = "ordem-paranormal-2e";
 const DICE_SO_NICE_ID = "dice-so-nice";
 const SIGNING_KEY_SETTING = "blindFallTableGhostDicePublicKey";
+/**
+ * Mark only the manually rendered Ghost Dice from this feature so modules that
+ * filter private Dice So Nice rolls can recognize this deliberate public reveal.
+ * The associated result message remains blind and GM-only.
+ */
+export function markBlindFallTableGhostDiceRoll(roll) {
+  if (!roll || typeof roll !== "object") return false;
+  const options = roll.options && typeof roll.options === "object" ? roll.options : {};
+  roll.options = {
+    ...options,
+    [MODULE_ID]: {
+      ...(options[MODULE_ID] && typeof options[MODULE_ID] === "object" ? options[MODULE_ID] : {}),
+      blindFallTableGhostDice: true,
+    },
+  };
+  return true;
+}
+
 const processedNonces = new Set();
 const pendingNonces = new Set();
 let signingKeyPair = null;
@@ -125,6 +143,9 @@ export function showBlindRollWithGhostDice({ roll, author, localUser, dice3d, sp
   if (!roll || !localUser?.id || localUser.active === false || typeof dice3d?.showForRoll !== "function") {
     return false;
   }
+  // This marker is carried on the Roll context (not the message visibility).
+  // Many Tweaks uses it to expose this animation without exposing the blind card.
+  markBlindFallTableGhostDiceRoll(roll);
   const options = { ghost: localUser.isGM !== true, secret: false };
   try {
     const animation = dice3d.showForRoll(roll, author ?? localUser, false, [localUser.id], false, null, speaker, options);
