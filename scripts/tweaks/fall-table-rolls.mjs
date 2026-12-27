@@ -380,23 +380,9 @@ export function registerBlindFallTableRolls() {
       if (!isFallTableResultMessage({ flags, content, rolls, systemId: SYSTEM_ID, titleLabels: labels })) return;
 
       const gmUserIds = uniqueUserIds([...(game.users ?? [])], true);
-      const dice3dModule = game.modules?.get?.(DICE_SO_NICE_ID);
-      // The authoring player sees Ghost Dice locally. For a GM-authored roll,
-      // leave animation to Dice So Nice's native ChatMessage integration.
-      if (game.user?.isGM !== true && supportsGhostDiceApi({
-        active: dice3dModule?.active === true,
-        dice3d: game.dice3d,
-      })) {
-        showBlindRollsWithGhostDice({
-          rolls,
-          author: game.user,
-          localUser: game.user,
-          dice3d: game.dice3d,
-          speaker: data?.speaker ?? message.speaker,
-          messageId: message.id ?? message._id,
-        });
-      }
-
+      // The author receives Dice So Nice's native ChatMessage animation.
+      // The diceSoNiceRollStart hook above selectively makes this marked Blind
+      // Roll visible; a manual showForRoll call here would duplicate it.
       const currentFlags = {
         ...flags,
         [MODULE_ID]: {
