@@ -90,6 +90,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(registeredSettings.has("paranormal-tweaks.masterControlledDt"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.enableTokenActionHud"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.hideoutDiceFix"), true);
+    assert.equal(registeredSettings.has("paranormal-tweaks.op2InjuryTraumaDiceTiming"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.readinessVisualClarity"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.resourceValueAdjustment"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.glimpsePoiDescription"), true);
@@ -113,7 +114,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(typeof eventHooks.get("updateItem")?.[0], "function");
 
     const beforeCreateHooks = eventHooks.get("preCreateChatMessage") ?? [];
-    assert.equal(beforeCreateHooks.length, 3);
+    assert.equal(beforeCreateHooks.length, 4);
     assert.equal(typeof eventHooks.get("updateActor")?.[0], "function");
     assert.equal(typeof eventHooks.get("createActiveEffect")?.[0], "function");
     assert.equal(typeof eventHooks.get("updateActiveEffect")?.[0], "function");
