@@ -41,7 +41,11 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     }
   }
   const mockRollClass = MockOP2Roll;
+  class MockChatMessage {
+    static async create(data) { return data; }
+  }
 
+  globalThis.ChatMessage = MockChatMessage;
   globalThis.foundry = {
     applications: {
       api: {
@@ -114,7 +118,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(typeof eventHooks.get("updateItem")?.[0], "function");
 
     const beforeCreateHooks = eventHooks.get("preCreateChatMessage") ?? [];
-    assert.equal(beforeCreateHooks.length, 4);
+    assert.equal(beforeCreateHooks.length, 3);
     assert.equal(typeof eventHooks.get("updateActor")?.[0], "function");
     assert.equal(typeof eventHooks.get("createActiveEffect")?.[0], "function");
     assert.equal(typeof eventHooks.get("updateActiveEffect")?.[0], "function");
@@ -165,6 +169,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
   } finally {
     delete globalThis.Hooks;
     delete globalThis.game;
+    delete globalThis.ChatMessage;
     delete globalThis.foundry;
     delete globalThis.CONFIG;
     delete globalThis.ui;
