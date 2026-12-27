@@ -17,23 +17,6 @@ const SOCKET_ACTION = "blind-fall-table-ghost-dice";
 const SYSTEM_ID = "ordem-paranormal-2e";
 const DICE_SO_NICE_ID = "dice-so-nice";
 const SIGNING_KEY_SETTING = "blindFallTableGhostDicePublicKey";
-/**
- * Mark only the manually rendered Ghost Dice from this feature so modules that
- * filter private Dice So Nice rolls can recognize this deliberate public reveal.
- * The associated result message remains blind and GM-only.
- */
-export function markBlindFallTableGhostDiceRoll(roll) {
-  if (!roll || typeof roll !== "object") return false;
-  const options = roll.options && typeof roll.options === "object" ? roll.options : {};
-  roll.options = {
-    ...options,
-    [MODULE_ID]: {
-      ...(options[MODULE_ID] && typeof options[MODULE_ID] === "object" ? options[MODULE_ID] : {}),
-      blindFallTableGhostDice: true,
-    },
-  };
-  return true;
-}
 
 const processedNonces = new Set();
 const pendingNonces = new Set();
@@ -99,8 +82,9 @@ function uniqueUserIds(users, isGM) {
     .map((user) => user.id))];
 }
 
-export function createBlindRollAnimationPayload({ rolls, user, users, speaker, now = Date.now() } = {}) {
+export function createBlindRollAnimationPayload({ rolls, user, users, speaker, messageId, now = Date.now() } = {}) {
   if (typeof user?.id !== "string" || !user.id) return null;
+  if (typeof messageId !== "string" || !messageId || messageId.length > 128) return null;
   const cryptoRef = globalThis.crypto;
   if (typeof cryptoRef?.randomUUID !== "function" && typeof cryptoRef?.getRandomValues !== "function") return null;
 
@@ -132,6 +116,7 @@ export function createBlindRollAnimationPayload({ rolls, user, users, speaker, n
     gmUserIds,
     playerUserIds,
     rolls: serializedRolls,
+    messageId,
     speaker: speaker ?? null,
     nonce,
     issuedAt: now,
@@ -139,16 +124,15 @@ export function createBlindRollAnimationPayload({ rolls, user, users, speaker, n
 }
 
 /** Render one roll only on this client; synchronization is deliberately disabled. */
-export function showBlindRollWithGhostDice({ roll, author, localUser, dice3d, speaker } = {}) {
+export function showBlindRollWithGhostDice({ roll, author, localUser, dice3d, speaker, messageId = null } = {}) {
   if (!roll || !localUser?.id || localUser.active === false || typeof dice3d?.showForRoll !== "function") {
     return false;
   }
-  // This marker is carried on the Roll context (not the message visibility).
-  // Many Tweaks uses it to expose this animation without exposing the blind card.
-  markBlindFallTableGhostDiceRoll(roll);
   const options = { ghost: localUser.isGM !== true, secret: false };
   try {
-    const animation = dice3d.showForRoll(roll, author ?? localUser, false, [localUser.id], false, null, speaker, options);
+    // Link the manual animation to its source ChatMessage so Private Messages
+    // can identify the specific blind card that authorizes public Ghost Dice.
+    const animation = dice3d.showForRoll(roll, author ?? localUser, false, [localUser.id], false, messageId, speaker, options);
     Promise.resolve(animation).catch((error) => {
       console.warn("[paranormal-tweaks] Dice So Nice Blind Roll animation failed.", error);
     });
@@ -159,12 +143,12 @@ export function showBlindRollWithGhostDice({ roll, author, localUser, dice3d, sp
   }
 }
 
-export function showBlindRollsWithGhostDice({ rolls, author, localUser, dice3d, speaker } = {}) {
+export function showBlindRollsWithGhostDice({ rolls, author, localUser, dice3d, speaker, messageId = null } = {}) {
   const uniqueRolls = uniqueFallTableRolls(rolls);
   if (!uniqueRolls.length) return false;
   let invoked = false;
   for (const roll of uniqueRolls) {
-    if (showBlindRollWithGhostDice({ roll, author, localUser, dice3d, speaker })) invoked = true;
+    if (showBlindRollWithGhostDice({ roll, author, localUser, dice3d, speaker, messageId })) invoked = true;
   }
   return invoked;
 }
@@ -213,7 +197,9 @@ export async function receiveBlindRollAnimation(
   while (nonceCache.size > 512) {
     nonceCache.delete(nonceCache.values().next().value);
   }
-  return showBlindRollsWithGhostDice({ rolls, author, localUser, dice3d, speaker: payload.speaker });
+  return showBlindRollsWithGhostDice({
+    rolls, author, localUser, dice3d, speaker: payload.speaker, messageId: payload.messageId,
+  });
 }
 
 export function uniqueFallTableRolls(rolls) {
@@ -295,6 +281,7 @@ async function relayTrustedBlindRollMessage(message) {
     // native animation and withholds the result until the roll finishes.
     users: [...(game.users ?? [])].filter((user) => user?.isGM !== true),
     speaker: message.speaker,
+    messageId: message.id ?? message._id,
   });
   if (!payload) return false;
 
@@ -374,6 +361,7 @@ export function registerBlindFallTableRolls() {
           localUser: game.user,
           dice3d: game.dice3d,
           speaker: data?.speaker ?? message.speaker,
+          messageId: message.id ?? message._id,
         });
       }
 
