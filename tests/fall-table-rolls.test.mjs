@@ -165,6 +165,7 @@ test("payload includes active recipients and serializes each original Roll once"
       { id: "player-2", isGM: false, active: false },
     ],
     speaker: { actor: "actor-1" },
+    messageId: "message-1",
   });
 
   assert.equal(payload.action, "blind-fall-table-ghost-dice");
