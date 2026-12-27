@@ -7,7 +7,7 @@
  * GM-controlled world setting.
  */
 
-export const BLIND_ROLL_SIGNATURE_VERSION = 1;
+export const BLIND_ROLL_SIGNATURE_VERSION = 2;
 export const BLIND_ROLL_MAX_AGE_MS = 30_000;
 const encoder = new TextEncoder();
 
@@ -52,6 +52,7 @@ export function blindRollSigningBody(payload) {
     gmUserIds: payload.gmUserIds,
     playerUserIds: payload.playerUserIds,
     rolls: payload.rolls,
+    messageId: payload.messageId,
     speaker: payload.speaker ?? null,
     nonce: payload.nonce,
     issuedAt: payload.issuedAt,
@@ -70,6 +71,7 @@ export function isValidBlindRollPayload(payload, now = Date.now()) {
   if (age < -5_000 || age > BLIND_ROLL_MAX_AGE_MS) return false;
   if (!isStringIdList(payload.gmUserIds) || !isStringIdList(payload.playerUserIds)) return false;
   if (!payload.gmUserIds.length && !payload.playerUserIds.length) return false;
+  if (typeof payload.messageId !== "string" || !payload.messageId || payload.messageId.length > 128) return false;
   if (!Array.isArray(payload.rolls) || payload.rolls.length < 1 || payload.rolls.length > 8) return false;
   if (!payload.rolls.every(isSafeRollData)) return false;
   try {
