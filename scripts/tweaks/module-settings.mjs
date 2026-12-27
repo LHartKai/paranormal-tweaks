@@ -45,8 +45,8 @@ export const FEATURE_CATEGORIES = Object.freeze([
         children: [
           {
             id: "blindFallTableResultBlind",
-            name: "Ocultar também o card textual de resultado (Blind to GM)",
-            hint: "Quando ativado, o segundo card de resultado dos Testes de Lesão e Trauma é enviado somente aos mestres, como Blind Roll. Os Ghost Dice continuam visíveis aos jogadores.",
+            name: "Resultado textual visível apenas aos mestres (Blind Roll)",
+            hint: "Quando ativado, o segundo card dos Testes de Lesão e Trauma é enviado em modo Blind Roll: somente os mestres veem o texto. Os Ghost Dice da rolagem continuam visíveis aos jogadores.",
             default: false,
           },
         ],
@@ -229,6 +229,7 @@ export function featureSettingsContext(activeTab = "visual") {
               .filter((child) => isFeatureAvailable(child.id))
               .map((child) => ({
                 ...child,
+                parentId: feature.id,
                 enabled: isFeatureSettingEnabled(child.id),
                 disabled: !isFeatureSettingEnabled(feature.id),
               })),
@@ -377,6 +378,12 @@ function createFeatureSettingsApplication() {
           ui.notifications.error("Não foi possível salvar essa configuração.");
         } finally {
           input.disabled = false;
+          for (const childInput of root.querySelectorAll("input[data-feature-parent]")) {
+            if (childInput.dataset.featureParent !== feature) continue;
+            childInput.disabled = !input.checked;
+            childInput.closest(".pt-feature-settings__child")
+              ?.classList.toggle("is-disabled", childInput.disabled);
+          }
         }
       });
     }
