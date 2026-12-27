@@ -4,6 +4,7 @@ import { webcrypto } from "node:crypto";
 import {
   blindToGmMessageData,
   createBlindRollAnimationPayload,
+  exposeBlindFallTableGhostDice,
   fallTableCardTitle,
   fallTableTitleLabels,
   isFallTableResultMessage,
@@ -58,6 +59,59 @@ test("matches only Vigília table-result cards with a roll and known localized t
 test("the localized match set includes injury and trauma table entries", () => {
   assert.ok(labels.includes("laceração"));
   assert.ok(labels.includes("pânico"));
+});
+
+test("only explicitly marked blind Vigília result cards restore Ghost Dice visibility", () => {
+  const message = {
+    id: "blind-result-1",
+    blind: true,
+    flags: {
+      [systemId]: { tipo: "vigilia" },
+      "paranormal-tweaks": { blindFallTableGhostDice: true },
+    },
+  };
+  const messages = new Map([[message.id, message]]);
+
+  const privateContext = { blind: true };
+  assert.equal(exposeBlindFallTableGhostDice(message.id, privateContext, messages), true);
+  assert.equal(privateContext.blind, false, "the dice visual is public after privacy hooks run");
+  assert.equal(message.blind, true, "the source ChatMessage remains blind");
+
+  const unmarked = {
+    ...message,
+    id: "unmarked-blind",
+    flags: { [systemId]: { tipo: "vigilia" } },
+  };
+  messages.set(unmarked.id, unmarked);
+  const unmarkedContext = { blind: true };
+  assert.equal(exposeBlindFallTableGhostDice(unmarked.id, unmarkedContext, messages), false);
+  assert.equal(unmarkedContext.blind, true);
+
+  const nonBlind = {
+    ...message,
+    id: "non-blind",
+    blind: false,
+  };
+  messages.set(nonBlind.id, nonBlind);
+  const nonBlindContext = { blind: true };
+  assert.equal(exposeBlindFallTableGhostDice(nonBlind.id, nonBlindContext, messages), false);
+  assert.equal(nonBlindContext.blind, true);
+
+  const unrelated = {
+    ...message,
+    id: "unrelated-system-card",
+    flags: {
+      [systemId]: { tipo: "teste" },
+      "paranormal-tweaks": { blindFallTableGhostDice: true },
+    },
+  };
+  messages.set(unrelated.id, unrelated);
+  const unrelatedContext = { blind: true };
+  assert.equal(exposeBlindFallTableGhostDice(unrelated.id, unrelatedContext, messages), false);
+  assert.equal(unrelatedContext.blind, true);
+
+  assert.equal(exposeBlindFallTableGhostDice(null, { blind: true }, messages), false);
+  assert.equal(exposeBlindFallTableGhostDice("missing", { blind: true }, messages), false);
 });
 
 test("forced Ghost Dice requires the explicit showForRoll API", () => {
@@ -289,6 +343,12 @@ test("player Blind Rolls are animated locally and relayed only after an active G
     assert.deepEqual(message.whisper, ["gm-1"]);
     assert.equal(message.blind, true);
     assert.equal(message.flags["paranormal-tweaks"].blindFallTableGhostDice, true);
+    globalThis.game.messages = new Map([[message.id, message]]);
+    const ghostDiceContext = { blind: true };
+    eventHooks.get("diceSoNiceRollStart")(message.id, ghostDiceContext);
+    assert.equal(ghostDiceContext.blind, false,
+      "Paranormal Tweaks restores visibility after the Private Message hook");
+    assert.equal(message.blind, true, "the chat card remains a blind message");
     assert.equal(message.flags["dice-so-nice"]?.skip, undefined,
       "Blind Roll cards must retain the native Dice So Nice ChatMessage animation");
     assert.equal(animationCalls.length, 1);
