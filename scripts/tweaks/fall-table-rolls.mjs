@@ -73,6 +73,31 @@ export function supportsGhostDiceApi({ active, dice3d } = {}) {
   return active === true && typeof dice3d?.showForRoll === "function";
 }
 
+/**
+ * Restore visibility for this feature's dice animation after other modules
+ * process diceSoNiceRollStart. The associated ChatMessage remains blind and
+ * private; only the Ghost Dice visual is made public.
+ *
+ * This hook is registered during ready, after setup-time integrations such as
+ * Many Tweaks have registered their own diceSoNiceRollStart handlers.
+ */
+export function exposeBlindFallTableGhostDice(messageId, context, messages = globalThis.game?.messages) {
+  if (!messageId || !context || typeof context !== "object") return false;
+
+  const message = messages?.get?.(String(messageId))
+    ?? messages?.find?.((candidate) => String(candidate?.id ?? candidate?._id) === String(messageId))
+    ?? null;
+  if (!message) return false;
+  if (message.blind !== true) return false;
+  if (message.flags?.[SYSTEM_ID]?.tipo !== "vigilia") return false;
+  if (message.flags?.[MODULE_ID]?.blindFallTableGhostDice !== true) return false;
+
+  // Many Tweaks may have set context.blind for non-participants. Undo only
+  // that visual restriction for an explicitly marked Blind Roll result.
+  context.blind = false;
+  return true;
+}
+
 function uniqueUserIds(users, isGM) {
   return [...new Set((users ?? [])
     .filter((user) => user?.isGM === isGM
@@ -315,6 +340,13 @@ export function registerBlindFallTableRolls() {
 
   Hooks.once("ready", () => {
     if (game.system?.id !== SYSTEM_ID) return;
+
+    // Many Tweaks registers its privacy handler during setup. Register after
+    // that handler so this feature can selectively restore public Ghost Dice
+    // only for its marked blind ChatMessages, without exposing their chat cards.
+    Hooks.on("diceSoNiceRollStart", (messageId, context) => {
+      exposeBlindFallTableGhostDice(messageId, context);
+    });
 
     game.socket?.on?.(SOCKET_CHANNEL, async (payload) => {
       if (game.system?.id !== SYSTEM_ID || payload?.action !== SOCKET_ACTION) return;
