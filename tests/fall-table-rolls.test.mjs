@@ -343,6 +343,67 @@ test("player Blind Rolls are animated locally and relayed only after an active G
   }
 });
 
+test("GM-authored Blind Rolls leave the native Dice So Nice chat animation untouched", async () => {
+  const onceHooks = new Map();
+  const eventHooks = new Map();
+  const animationCalls = [];
+  const gm = { id: "gm-1", isGM: true, active: true };
+  const player = { id: "player-1", isGM: false, active: true };
+
+  globalThis.Hooks = {
+    once(name, callback) { onceHooks.set(name, callback); },
+    on(name, callback) { eventHooks.set(name, callback); },
+  };
+  globalThis.game = {
+    system: { id: systemId },
+    settings: { register() {}, get: () => true },
+    modules: { get: () => ({ active: true, version: "6.4.6" }) },
+    users: [gm, player],
+    user: gm,
+    dice3d: {
+      showForRoll: (...args) => {
+        animationCalls.push(args);
+        return Promise.resolve(true);
+      },
+    },
+    i18n: {
+      localize: (key) => ({
+        "OP2.Lesao.laceracao.nome": "Laceração",
+      }[key] ?? key),
+    },
+  };
+
+  try {
+    assert.equal(registerBlindFallTableRolls(), true);
+    await onceHooks.get("ready")();
+
+    const flags = { [systemId]: { tipo: "vigilia" } };
+    const message = {
+      flags,
+      rolls: [makeRoll()],
+      updateSource(changes) {
+        Object.assign(this, changes);
+        this.flags = { ...this.flags, ...(changes.flags ?? {}) };
+      },
+    };
+    eventHooks.get("preCreateChatMessage")(message, {
+      flags,
+      rolls: message.rolls,
+      content: '<span class="op2-tag op2-tag--pequena">Laceração</span>',
+    }, {}, gm.id);
+
+    assert.deepEqual(message.whisper, [gm.id]);
+    assert.equal(message.blind, true);
+    assert.equal(message.flags["paranormal-tweaks"].blindFallTableGhostDice, true);
+    assert.equal(message.flags["dice-so-nice"]?.skip, undefined);
+    assert.equal(animationCalls.length, 0,
+      "the GM's native ChatMessage must be the only source of their dice animation");
+  } finally {
+    delete globalThis.Hooks;
+    delete globalThis.game;
+  }
+});
+
 test("unrelated Vigília cards are not converted to Blind Rolls", () => {
   const onceHooks = new Map();
   const eventHooks = new Map();
