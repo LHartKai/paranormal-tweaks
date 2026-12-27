@@ -34,7 +34,15 @@ function makeGame({ manyTweaksActive = true, privateMessagesEnabled = true, isGM
 }
 
 function makeBlindMessage(overrides = {}) {
-  return {
+  const message = Object.create({
+    get isAuthor() {
+      return false;
+    },
+    get isContentVisible() {
+      return false;
+    },
+  });
+  Object.assign(message, {
     blind: true,
     whisper: ["gm-1"],
     flags: moduleFlags,
@@ -43,7 +51,8 @@ function makeBlindMessage(overrides = {}) {
       flags: moduleFlags,
     },
     ...overrides,
-  };
+  });
+  return message;
 }
 
 test("detects only Blind Rolls carrying the Paranormal Tweaks fall-table marker", () => {
@@ -95,8 +104,8 @@ test("marked Blind Rolls pass the Many Tweaks filter as placeholders, never as v
   assert.equal(message.blind, true);
   assert.deepEqual(message.whisper, ["gm-1"]);
   assert.deepEqual(message.flags, moduleFlags);
-  assert.equal(message.isAuthor, undefined, "temporary author override must be removed");
-  assert.equal(message.isContentVisible, undefined, "hidden-content override must be removed");
+  assert.equal(message.isAuthor, false, "the native author getter must be restored");
+  assert.equal(message.isContentVisible, false, "the native hidden-content getter must be restored");
 });
 
 test("the original message data is restored after errors and rejected promises", async () => {
@@ -108,16 +117,16 @@ test("the original message data is restored after errors and rejected promises",
     assert.equal(message.isContentVisible, false);
     throw new Error("render failed");
   }, { gameRef: game }), /render failed/);
-  assert.equal(message.isAuthor, undefined);
-  assert.equal(message.isContentVisible, undefined);
+  assert.equal(message.isAuthor, false);
+  assert.equal(message.isContentVisible, false);
 
   await assert.rejects(withManyTweaksBlindPlaceholder(message, async () => {
     assert.equal(message.isAuthor, true);
     assert.equal(message.isContentVisible, false);
     throw new Error("async render failed");
   }, { gameRef: game }), /async render failed/);
-  assert.equal(message.isAuthor, undefined);
-  assert.equal(message.isContentVisible, undefined);
+  assert.equal(message.isAuthor, false);
+  assert.equal(message.isContentVisible, false);
 });
 
 test("nested ChatLog rendering keeps the override until the outer render finishes", async () => {
@@ -151,8 +160,8 @@ test("does not override author or content visibility for GMs", () => {
   }), { gameRef: game });
 
   assert.deepEqual(result, {
-    isAuthor: undefined,
-    isContentVisible: undefined,
+    isAuthor: false,
+    isContentVisible: false,
   });
 });
 
@@ -169,8 +178,8 @@ test("does not override other blind rolls or non-blind messages", () => {
       isContentVisible: message.isContentVisible,
     }), { gameRef: game });
     assert.deepEqual(result, {
-      isAuthor: undefined,
-      isContentVisible: undefined,
+      isAuthor: false,
+      isContentVisible: false,
     });
   }
 });
@@ -184,8 +193,8 @@ test("does not override messages while Many Tweaks Private Messages is inactive"
   }), { gameRef: game });
 
   assert.deepEqual(result, {
-    isAuthor: undefined,
-    isContentVisible: undefined,
+    isAuthor: false,
+    isContentVisible: false,
   });
 });
 
@@ -198,16 +207,19 @@ test("installs wrappers outside Many Tweaks ChatLog methods on ready", () => {
   const calls = [];
   class ChatLog {
     static async renderMessage(message) {
+      if (message.blind && message.isAuthor !== true) return "suppressed";
       calls.push(["renderMessage", message.isAuthor, message.isContentVisible]);
-      return "native-placeholder";
+      return message.isContentVisible ? "actual-card" : "native-placeholder";
     }
 
     async postOne(message) {
+      if (message.blind && message.isAuthor !== true) return "suppressed";
       calls.push(["postOne", message.isAuthor, message.isContentVisible]);
       return this.constructor.renderMessage(message);
     }
 
     async updateMessage(message) {
+      if (message.blind && message.isAuthor !== true) return "suppressed";
       calls.push(["updateMessage", message.isAuthor, message.isContentVisible]);
       return this.constructor.renderMessage(message);
     }
@@ -233,8 +245,8 @@ test("installs wrappers outside Many Tweaks ChatLog methods on ready", () => {
     assert.ok(calls.some(([name, isAuthor, isContentVisible]) =>
       name === "renderMessage" && isAuthor === true && isContentVisible === false
     ));
-    assert.equal(message.isAuthor, undefined);
-    assert.equal(message.isContentVisible, undefined);
+    assert.equal(message.isAuthor, false);
+    assert.equal(message.isContentVisible, false);
   } finally {
     for (const [key, value] of Object.entries(previous)) {
       if (value === undefined) delete globalThis[key];
