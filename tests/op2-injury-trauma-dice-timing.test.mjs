@@ -258,22 +258,38 @@ test("wait helper tolerates a completed roll and a missing public API", async ()
   assert.equal(await waitForOp2TestAnimation("missing-api", { gameRef: {} }), false);
 });
 
-test("registers its chat interception during ready only for Ordem Paranormal 2", () => {
+test("registers its ChatMessage deferral during ready only for Ordem Paranormal 2", () => {
   reset();
   const callbacks = new Map();
+  const eventHooks = new Map();
   const hooks = {
     once(name, callback) { callbacks.set(name, callback); },
+    on(name, callback) {
+      const list = eventHooks.get(name) ?? [];
+      list.push(callback);
+      eventHooks.set(name, list);
+    },
   };
-  const env = makeEnvironment();
-  const ChatMessageClass = env.MockChatMessage;
+  class FreshChatMessage {
+    static async create(data) { return data; }
+  }
+  const gameRef = {
+    system: { id: SYSTEM_ID },
+    user: { id: "player-1" },
+    modules: { get: (id) => id === DICE_SO_NICE_ID ? { active: true } : undefined },
+    i18n: { localize },
+    dice3d: { waitFor3DAnimationByMessageID: async () => true },
+  };
   assert.equal(registerOp2InjuryTraumaDiceTiming({
-    gameRef: env.gameRef,
+    gameRef,
     hooks,
-    ChatMessageClass,
+    ChatMessageClass: FreshChatMessage,
     isEnabled: () => true,
   }), true);
 
   callbacks.get("ready")();
-  assert.equal(typeof ChatMessageClass.create, "function");
+  assert.equal(FreshChatMessage[Symbol.for("paranormal-tweaks.op2-injury-trauma-dice-timing")], true);
+  assert.equal((eventHooks.get("createChatMessage") ?? []).length, 1);
+  assert.equal((eventHooks.get("diceSoNiceRollComplete") ?? []).length, 1);
   assert.equal(__test__.pendingByActor.size, 0);
 });
