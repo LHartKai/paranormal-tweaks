@@ -1,10 +1,9 @@
 /**
  * Blind result cards for OP2 Vigília injury/trauma tables.
- * The original result card stays GM-only. Each connected recipient renders
- * its own local Dice So Nice animation: normal dice for GMs, Ghost Dice for players.
+ * The original result card stays GM-only. Dice So Nice handles the GM's native
+ * chat-message animation; connected players receive their own local Ghost Dice.
  */
 import { isFeatureEnabled } from "./module-settings.mjs";
-import { withDiceSoNiceSkip } from "./hideout-dice.mjs";
 import {
   BLIND_ROLL_SIGNATURE_VERSION,
   createBlindRollSigningKeyPair,
@@ -162,8 +161,11 @@ export async function receiveBlindRollAnimation(
   } = {},
 ) {
   if (payload?.action !== SOCKET_ACTION || !localUser?.id || !rollClass?.fromData) return false;
-  if (payload.originUserId === localUser.id) return false;
-  const recipientIds = localUser.isGM === true ? payload.gmUserIds : payload.playerUserIds;
+  // GMs receive the original blind ChatMessage with its Roll attached. Dice So Nice
+  // animates that message natively and keeps its result hidden until the dice land.
+  // Manual socket animations are only for players, who do not receive the GM-only card.
+  if (localUser.isGM === true || payload.originUserId === localUser.id) return false;
+  const recipientIds = payload.playerUserIds;
   if (!Array.isArray(recipientIds) || !recipientIds.includes(localUser.id)) return false;
   if (nonceCache.has(payload.nonce) || pendingNonceCache.has(payload.nonce)) return false;
 
@@ -268,24 +270,17 @@ async function relayTrustedBlindRollMessage(message) {
   const payload = createBlindRollAnimationPayload({
     rolls,
     user: author,
-    users: [...(game.users ?? [])],
+    // The GM's ChatMessage is deliberately excluded: Dice So Nice handles its
+    // native animation and withholds the result until the roll finishes.
+    users: [...(game.users ?? [])].filter((user) => user?.isGM !== true),
     speaker: message.speaker,
   });
   if (!payload) return false;
 
-  // The active GM sees the real blind message. For a player's roll, animate it
-  // locally; the author already played their own Ghost Dice in preCreateChatMessage.
+  // Only player clients need the signed socket animation. The author already
+  // animated locally in preCreateChatMessage; the GM uses the native chat flow.
   const dice3dModule = game.modules?.get?.(DICE_SO_NICE_ID);
   if (!supportsGhostDiceApi({ active: dice3dModule?.active === true, dice3d: game.dice3d })) return false;
-  if (author.id !== game.user.id) {
-    showBlindRollsWithGhostDice({
-      rolls,
-      author,
-      localUser: game.user,
-      dice3d: game.dice3d,
-      speaker: message.speaker,
-    });
-  }
 
   const keyPair = await ensureActiveGmSigningKey();
   if (!keyPair) return false;
@@ -346,16 +341,20 @@ export function registerBlindFallTableRolls() {
 
       const gmUserIds = uniqueUserIds([...(game.users ?? [])], true);
       const dice3dModule = game.modules?.get?.(DICE_SO_NICE_ID);
-      const animationStarted = supportsGhostDiceApi({
+      // The authoring player sees Ghost Dice locally. For a GM-authored roll,
+      // leave animation to Dice So Nice's native ChatMessage integration.
+      if (game.user?.isGM !== true && supportsGhostDiceApi({
         active: dice3dModule?.active === true,
         dice3d: game.dice3d,
-      }) && showBlindRollsWithGhostDice({
-        rolls,
-        author: game.user,
-        localUser: game.user,
-        dice3d: game.dice3d,
-        speaker: data?.speaker ?? message.speaker,
-      });
+      })) {
+        showBlindRollsWithGhostDice({
+          rolls,
+          author: game.user,
+          localUser: game.user,
+          dice3d: game.dice3d,
+          speaker: data?.speaker ?? message.speaker,
+        });
+      }
 
       const currentFlags = {
         ...flags,
@@ -365,9 +364,9 @@ export function registerBlindFallTableRolls() {
         },
       };
       const messageData = blindToGmMessageData(gmUserIds);
-      messageData.flags = animationStarted
-        ? withDiceSoNiceSkip(currentFlags)
-        : currentFlags;
+      // Do not set dice-so-nice.skip: the GM's ChatMessage must retain its Roll
+      // so Dice So Nice can animate it and reveal the result afterward.
+      messageData.flags = currentFlags;
       message.updateSource(messageData);
     });
 
