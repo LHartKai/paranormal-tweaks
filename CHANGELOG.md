@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve native hidden-content placeholders and Ghost Dice for OP2 injury, trauma and nonlethal table rolls when Many Tweaks Private Messages is enabled, without exposing the GM-only result card.
+
 - Add **Unificação estética do chat**, an enabled-by-default world setting that applies the OP2 native mode-aware message envelope to all chat messages (including cards from other modules), following Moderno/Vigília and Foundry light/dark themes without rewriting card internals.
 
 - Add an optional Sephral's Roll Requests adapter for OP2 Attributes, Skills and Aptitudes; execute requests through the native OP2 test API. With DT Controlada pelo Mestre enabled, a GM-selected request DT is treated as an action-owned (not manual) DT, so OP2 hides its threshold and ordinary verdict from players while preserving criticals; requests without a DT leave the native blank/manual field available.
