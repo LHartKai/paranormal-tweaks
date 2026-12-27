@@ -8,6 +8,7 @@ import {
   op2ChatCardTitle,
   registerOp2InjuryTraumaDiceTiming,
   waitForOp2TestAnimation,
+  withBlindToGm,
 } from "../scripts/tweaks/op2-injury-trauma-dice-timing.mjs";
 
 const TITLES = {
@@ -47,7 +48,7 @@ function outcomeData({ actorId = "actor-1", title = "Lesão" } = {}) {
   };
 }
 
-function makeEnvironment({ animationPromise = Promise.resolve(true), enabled = true } = {}) {
+function makeEnvironment({ animationPromise = Promise.resolve(true), enabled = true, blindResultEnabled = false } = {}) {
   const hooks = new Map();
   const created = [];
   const calls = [];
@@ -61,6 +62,11 @@ function makeEnvironment({ animationPromise = Promise.resolve(true), enabled = t
   const gameRef = {
     system: { id: SYSTEM_ID },
     user: { id: "player-1" },
+    users: [
+      { id: "gm-1", isGM: true, active: true },
+      { id: "gm-2", isGM: true, active: false },
+      { id: "player-1", isGM: false, active: true },
+    ],
     modules: { get: (id) => id === DICE_SO_NICE_ID ? { active: true } : undefined },
     i18n: { localize },
     dice3d: {
@@ -82,6 +88,7 @@ function makeEnvironment({ animationPromise = Promise.resolve(true), enabled = t
     hooks: hookApi,
     ChatMessageClass: MockChatMessage,
     isEnabled: () => enabled,
+    isBlindResultEnabled: () => blindResultEnabled,
   });
   return { hooks, hookApi, gameRef, MockChatMessage, created, calls, installed };
 }
@@ -249,6 +256,65 @@ test("disabled setting and inactive system leave ChatMessage.create untouched", 
     gameRef: { system: { id: "other-system" } },
     hooks: hookApi,
   }), false);
+});
+
+test("Blind Roll child makes only the written consequence a blind message for all GMs", async () => {
+  reset();
+  const env = makeEnvironment({
+    enabled: false,
+    blindResultEnabled: true,
+  });
+
+  const source = makeRollMessage({
+    id: "blind-result-source",
+    title: localize("OP2.Lesao.TesteTitulo"),
+  });
+  env.hooks.get("createChatMessage")[0](source);
+
+  const result = await env.MockChatMessage.create(
+    outcomeData({ title: localize("OP2.Lesao.TabelaTitulo") }),
+  );
+
+  assert.equal(env.calls.some((call) => call.waitFor), false,
+    "the child privacy setting must work independently from the optional timing tweak");
+  assert.equal(env.created.length, 1);
+  assert.equal(result.data.blind, true);
+  assert.deepEqual(result.data.whisper, ["gm-1", "gm-2"],
+    "all GM users, including currently inactive GMs, can read the blind result");
+  assert.equal(result.data.flags[DICE_SO_NICE_ID], undefined,
+    "the child privacy setting does not change the source dice animation");
+});
+
+test("Blind Roll child does not hide the written result when its own toggle is off", async () => {
+  reset();
+  const env = makeEnvironment({ enabled: false, blindResultEnabled: false });
+  env.hooks.get("createChatMessage")[0](makeRollMessage({ id: "public-result-source" }));
+  const result = await env.MockChatMessage.create(outcomeData({ title: "Lesão" }));
+  assert.equal(result.data.blind, undefined);
+  assert.equal(result.data.whisper, undefined);
+});
+
+test("withBlindToGm preserves card content and unrelated flags while setting blind recipients", () => {
+  const data = {
+    content: "<p>Resultado do teste</p>",
+    flags: {
+      [SYSTEM_ID]: { tipo: "vigilia" },
+      custom: { preserve: true },
+    },
+    speaker: { actor: "actor-1" },
+  };
+  const prepared = withBlindToGm(data, {
+    users: [
+      { id: "gm-1", isGM: true },
+      { id: "gm-2", isGM: true },
+      { id: "player-1", isGM: false },
+      { id: "", isGM: true },
+    ],
+  });
+  assert.equal(prepared.content, data.content);
+  assert.deepEqual(prepared.flags, data.flags);
+  assert.deepEqual(prepared.whisper, ["gm-1", "gm-2"]);
+  assert.equal(prepared.blind, true);
 });
 
 test("wait helper tolerates a completed roll and a missing public API", async () => {
