@@ -23,18 +23,40 @@
         <p class="pt-feature-settings__intro">{{description}}</p>
         <div class="pt-feature-settings__list">
           {{#each features}}
-            <label class="pt-feature-settings__feature">
-              <span class="pt-feature-settings__copy">
-                <span class="pt-feature-settings__name">{{name}}</span>
-                <span class="pt-feature-settings__hint">{{hint}}</span>
-              </span>
-              <input
-                type="checkbox"
-                data-feature-toggle="{{id}}"
-                aria-label="{{name}}"
-                {{#if enabled}}checked{{/if}}
-              >
-            </label>
+            <div class="pt-feature-settings__group">
+              <label class="pt-feature-settings__feature">
+                <span class="pt-feature-settings__copy">
+                  <span class="pt-feature-settings__name">{{name}}</span>
+                  <span class="pt-feature-settings__hint">{{hint}}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  data-feature-toggle="{{id}}"
+                  aria-label="{{name}}"
+                  {{#if enabled}}checked{{/if}}
+                >
+              </label>
+              {{#if children.length}}
+                <div class="pt-feature-settings__children">
+                  {{#each children}}
+                    <label class="pt-feature-settings__child {{#if disabled}}is-disabled{{/if}}">
+                      <span class="pt-feature-settings__copy">
+                        <span class="pt-feature-settings__name">{{name}}</span>
+                        <span class="pt-feature-settings__hint">{{hint}}</span>
+                      </span>
+                      <input
+                        type="checkbox"
+                        data-feature-toggle="{{id}}"
+                        data-feature-parent="{{parentId}}"
+                        aria-label="{{name}}"
+                        {{#if enabled}}checked{{/if}}
+                        {{#if disabled}}disabled{{/if}}
+                      >
+                    </label>
+                  {{/each}}
+                </div>
+              {{/if}}
+            </div>
           {{/each}}
         </div>
       </section>

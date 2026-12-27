@@ -1,6 +1,7 @@
 import { registerConditionStatusSync } from "./tweaks/condition-status-sync.mjs";
 import { registerParanormalTweaksSettings } from "./tweaks/module-settings.mjs";
 import { registerBlindFallTableRolls } from "./tweaks/fall-table-rolls.mjs";
+import { registerOp2InjuryTraumaDiceTiming } from "./tweaks/op2-injury-trauma-dice-timing.mjs";
 import { registerMasterControlledDt } from "./tweaks/master-controlled-dt.mjs";
 import { registerTokenActionHud } from "./tweaks/token-action-hud.mjs";
 import { registerOp2FormLayoutFix } from "./tweaks/op2-form-layout.mjs";
@@ -40,6 +41,7 @@ Hooks.once("init", registerGlimpsePoiDescription);
 Hooks.once("init", registerParanormalTweaksSettings);
 Hooks.once("init", registerOp2ColorPaletteSettings);
 Hooks.once("init", registerBlindFallTableRolls);
+Hooks.once("init", registerOp2InjuryTraumaDiceTiming);
 Hooks.once("init", registerMasterControlledDt);
 Hooks.once("init", registerTokenActionHud);
 Hooks.once("ready", registerSephralsRollRequests);

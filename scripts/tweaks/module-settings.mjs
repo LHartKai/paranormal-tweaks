@@ -8,7 +8,9 @@ export const FEATURE_CHANGED_HOOK = "paranormalTweaksFeatureSettingChanged";
 
 export const FEATURE_SETTINGS = Object.freeze({
   blindFallTableRolls: "blindFallTableRolls",
+  blindFallTableResultBlind: "blindFallTableResultBlind",
   hideoutDiceFix: "hideoutDiceFix",
+  op2InjuryTraumaDiceTiming: "op2InjuryTraumaDiceTiming",
   readinessVisualClarity: "readinessVisualClarity",
   deferredCriticalSounds: "deferredCriticalSounds",
   op2FormLayout: "op2FormLayout",
@@ -40,11 +42,26 @@ export const FEATURE_CATEGORIES = Object.freeze([
         name: "Blind Roll com Ghost Dice",
         hint: "Oculta os cards de Lesão, Trauma e Dano Não Letal dos jogadores e exibe os dados fantasma por cliente.",
         default: true,
+        children: [
+          {
+            id: "blindFallTableResultBlind",
+            name: "Resultado textual visível apenas aos mestres (Blind Roll)",
+            hint: "Quando ativado, o segundo card dos Testes de Lesão e Trauma é enviado em modo Blind Roll: somente os mestres veem o texto. Os Ghost Dice da rolagem continuam visíveis aos jogadores.",
+            default: false,
+          },
+        ],
       },
       {
         id: "hideoutDiceFix",
         name: "Corrigir animação duplicada de Furtividade",
         hint: "Impede que o Dice So Nice anime novamente no chat o mesmo teste que o sistema já animou diretamente.",
+        default: true,
+        requires: ["dice-so-nice"],
+      },
+      {
+        id: "op2InjuryTraumaDiceTiming",
+        name: "Aguardar dados em resultados de Lesão e Trauma",
+        hint: "Esconde o card com a consequência do Teste de Lesão ou Trauma até o Dice So Nice concluir a animação do card de rolagem.",
         default: true,
         requires: ["dice-so-nice"],
       },
@@ -146,13 +163,21 @@ export const FEATURE_CATEGORIES = Object.freeze([
 
 const FEATURE_DEFINITIONS = new Map(
   FEATURE_CATEGORIES.flatMap((category) =>
-    category.features.map((feature) => [feature.id, { ...feature, category: category.id }]),
+    category.features.flatMap((feature) => [
+      [feature.id, { ...feature, category: category.id }],
+      ...(feature.children ?? []).map((child) => [
+        child.id,
+        { ...child, category: category.id, parent: feature.id },
+      ]),
+    ]),
   ),
 );
 
 export function isFeatureAvailable(feature) {
   const definition = FEATURE_DEFINITIONS.get(feature);
-  if (!definition?.requires?.length) return true;
+  if (!definition) return true;
+  if (definition.parent && !isFeatureAvailable(definition.parent)) return false;
+  if (!definition.requires?.length) return true;
 
   const modules = globalThis.game?.modules;
   // Installed-but-inactive modules still expose a setting so the GM can
@@ -185,6 +210,8 @@ export function isFeatureSettingEnabled(feature) {
 
 /** Runtime guard: a saved switch cannot activate an adapter without its dependency. */
 export function isFeatureEnabled(feature) {
+  const definition = FEATURE_DEFINITIONS.get(feature);
+  if (definition?.parent && !isFeatureEnabled(definition.parent)) return false;
   return areFeatureDependenciesActive(feature) && isFeatureSettingEnabled(feature);
 }
 
@@ -195,7 +222,18 @@ export function featureSettingsContext(activeTab = "visual") {
       features: category.features
         .filter((feature) => isFeatureAvailable(feature.id))
         .map((feature) => {
-          const display = { ...feature, enabled: isFeatureSettingEnabled(feature.id) };
+          const display = {
+            ...feature,
+            enabled: isFeatureSettingEnabled(feature.id),
+            children: (feature.children ?? [])
+              .filter((child) => isFeatureAvailable(child.id))
+              .map((child) => ({
+                ...child,
+                parentId: feature.id,
+                enabled: isFeatureSettingEnabled(child.id),
+                disabled: !isFeatureSettingEnabled(feature.id),
+              })),
+          };
           // Blind result visibility is useful without Dice So Nice; only its
           // Ghost Dice presentation is added when that module is active.
           const diceSoNiceActive = globalThis.game?.modules?.get?.("dice-so-nice")?.active === true;
@@ -255,6 +293,11 @@ export function installFeatureSettingsStyles(documentRef = globalThis.document) 
     .pt-feature-settings__list { display: flex; flex-direction: column; gap: 0.45rem; }
     .pt-feature-settings__feature { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0.85rem; border: 1px solid var(--color-border-light-primary); border-radius: 6px; background: var(--background-color, rgba(0,0,0,0.08)); cursor: pointer; }
     .pt-feature-settings__feature:hover { border-color: var(--color-border-highlight); }
+    .pt-feature-settings__group { display: flex; flex-direction: column; gap: 0.35rem; }
+    .pt-feature-settings__children { display: flex; flex-direction: column; gap: 0.35rem; margin-left: 1.25rem; padding-left: 0.75rem; border-left: 2px solid var(--color-border-light-primary); }
+    .pt-feature-settings__child { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.6rem 0.75rem; border: 1px solid var(--color-border-light-primary); border-radius: 6px; background: rgba(0,0,0,0.04); cursor: pointer; }
+    .pt-feature-settings__child.is-disabled { opacity: 0.55; cursor: not-allowed; }
+    .pt-feature-settings__child input[type="checkbox"] { flex: 0 0 auto; width: 1.05rem; height: 1.05rem; margin: 0 0.2rem 0 0; }
     .pt-feature-settings__copy { display: flex; flex: 1 1 auto; flex-direction: column; gap: 0.2rem; min-width: 0; }
     .pt-feature-settings__name { font-weight: 600; }
     .pt-feature-settings__hint { color: var(--color-text-secondary); font-size: 0.85rem; line-height: 1.35; }
@@ -335,6 +378,12 @@ function createFeatureSettingsApplication() {
           ui.notifications.error("Não foi possível salvar essa configuração.");
         } finally {
           input.disabled = false;
+          for (const childInput of root.querySelectorAll("input[data-feature-parent]")) {
+            if (childInput.dataset.featureParent !== feature) continue;
+            childInput.disabled = !input.checked;
+            childInput.closest(".pt-feature-settings__child")
+              ?.classList.toggle("is-disabled", childInput.disabled);
+          }
         }
       });
     }
@@ -347,21 +396,23 @@ export function registerParanormalTweaksSettings() {
   if (game.system?.id !== SYSTEM_ID) return;
 
   for (const category of FEATURE_CATEGORIES) {
-    for (const feature of category.features) {
-      const key = FEATURE_SETTINGS[feature.id];
-      game.settings.register(MODULE_ID, key, {
-        name: feature.name,
-        hint: feature.hint,
-        scope: "world",
-        config: false,
-        type: Boolean,
-        default: feature.default,
-        onChange: (enabled) => Hooks.callAll(
-          FEATURE_CHANGED_HOOK,
-          feature.id,
-          enabled === true,
-        ),
-      });
+    for (const parentFeature of category.features) {
+      for (const feature of [parentFeature, ...(parentFeature.children ?? [])]) {
+        const key = FEATURE_SETTINGS[feature.id];
+        game.settings.register(MODULE_ID, key, {
+          name: feature.name,
+          hint: feature.hint,
+          scope: "world",
+          config: false,
+          type: Boolean,
+          default: feature.default,
+          onChange: (enabled) => Hooks.callAll(
+            FEATURE_CHANGED_HOOK,
+            feature.id,
+            enabled === true,
+          ),
+        });
+      }
     }
   }
 

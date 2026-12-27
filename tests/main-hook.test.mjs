@@ -41,7 +41,11 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     }
   }
   const mockRollClass = MockOP2Roll;
+  class MockChatMessage {
+    static async create(data) { return data; }
+  }
 
+  globalThis.ChatMessage = MockChatMessage;
   globalThis.foundry = {
     applications: {
       api: {
@@ -90,6 +94,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(registeredSettings.has("paranormal-tweaks.masterControlledDt"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.enableTokenActionHud"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.hideoutDiceFix"), true);
+    assert.equal(registeredSettings.has("paranormal-tweaks.op2InjuryTraumaDiceTiming"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.readinessVisualClarity"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.resourceValueAdjustment"), true);
     assert.equal(registeredSettings.has("paranormal-tweaks.glimpsePoiDescription"), true);
@@ -102,6 +107,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
     assert.equal(typeof eventHooks.get("getActorContextOptions")?.[0], "function");
     assert.equal(typeof eventHooks.get("renderTokenHUD")?.at(-1), "function");
     assert.equal(typeof eventHooks.get("createChatMessage")?.at(-1), "function");
+    assert.equal(MockChatMessage[Symbol.for("paranormal-tweaks.op2-injury-trauma-dice-timing")], true);
     assert.equal(typeof eventHooks.get("renderChatLog")?.at(-1), "function");
     assert.equal(mockRollClass.prototype[Symbol.for("paranormal-tweaks.readiness-visual-clarity")], true);
     assert.equal(mockRollClass[Symbol.for("paranormal-tweaks.op2-attribute-roll-card-label")], true);
@@ -164,6 +170,7 @@ test("Foundry hooks preserve hideout and Blind Roll features while registering m
   } finally {
     delete globalThis.Hooks;
     delete globalThis.game;
+    delete globalThis.ChatMessage;
     delete globalThis.foundry;
     delete globalThis.CONFIG;
     delete globalThis.ui;
