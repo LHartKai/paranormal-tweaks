@@ -11,13 +11,14 @@ import {
 
 function payload(overrides = {}) {
   return {
-    schema: 1,
+    schema: 2,
     action: "blind-fall-table-ghost-dice",
     originUserId: "player-1",
     authorId: "player-1",
     gmUserIds: ["gm-1"],
     playerUserIds: ["player-1", "player-2"],
     rolls: [{ formula: "2d20kh", total: 16 }],
+    messageId: "message-1",
     speaker: { actor: "Actor.player" },
     nonce: "1234567890abcdef1234567890abcdef",
     issuedAt: Date.now(),
@@ -48,6 +49,11 @@ test("a signature cannot be reused after any recipient or roll field is changed"
   assert.equal(await verifyBlindRollPayload({
     ...signed,
     rolls: [{ formula: "20d20", total: 400 }],
+  }, generated.publicKey, { cryptoRef: webcrypto }), false);
+
+  assert.equal(await verifyBlindRollPayload({
+    ...signed,
+    messageId: "another-message",
   }, generated.publicKey, { cryptoRef: webcrypto }), false);
 });
 

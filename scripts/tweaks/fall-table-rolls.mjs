@@ -17,6 +17,7 @@ const SOCKET_ACTION = "blind-fall-table-ghost-dice";
 const SYSTEM_ID = "ordem-paranormal-2e";
 const DICE_SO_NICE_ID = "dice-so-nice";
 const SIGNING_KEY_SETTING = "blindFallTableGhostDicePublicKey";
+
 const processedNonces = new Set();
 const pendingNonces = new Set();
 let signingKeyPair = null;
@@ -72,6 +73,31 @@ export function supportsGhostDiceApi({ active, dice3d } = {}) {
   return active === true && typeof dice3d?.showForRoll === "function";
 }
 
+/**
+ * Restore visibility for this feature's dice animation after other modules
+ * process diceSoNiceRollStart. The associated ChatMessage remains blind and
+ * private; only the Ghost Dice visual is made public.
+ *
+ * This hook is registered during ready, after setup-time integrations such as
+ * Many Tweaks have registered their own diceSoNiceRollStart handlers.
+ */
+export function exposeBlindFallTableGhostDice(messageId, context, messages = globalThis.game?.messages) {
+  if (!messageId || !context || typeof context !== "object") return false;
+
+  const message = messages?.get?.(String(messageId))
+    ?? messages?.find?.((candidate) => String(candidate?.id ?? candidate?._id) === String(messageId))
+    ?? null;
+  if (!message) return false;
+  if (message.blind !== true) return false;
+  if (message.flags?.[SYSTEM_ID]?.tipo !== "vigilia") return false;
+  if (message.flags?.[MODULE_ID]?.blindFallTableGhostDice !== true) return false;
+
+  // Many Tweaks may have set context.blind for non-participants. Undo only
+  // that visual restriction for an explicitly marked Blind Roll result.
+  context.blind = false;
+  return true;
+}
+
 function uniqueUserIds(users, isGM) {
   return [...new Set((users ?? [])
     .filter((user) => user?.isGM === isGM
@@ -81,8 +107,9 @@ function uniqueUserIds(users, isGM) {
     .map((user) => user.id))];
 }
 
-export function createBlindRollAnimationPayload({ rolls, user, users, speaker, now = Date.now() } = {}) {
+export function createBlindRollAnimationPayload({ rolls, user, users, speaker, messageId, now = Date.now() } = {}) {
   if (typeof user?.id !== "string" || !user.id) return null;
+  if (typeof messageId !== "string" || !messageId || messageId.length > 128) return null;
   const cryptoRef = globalThis.crypto;
   if (typeof cryptoRef?.randomUUID !== "function" && typeof cryptoRef?.getRandomValues !== "function") return null;
 
@@ -114,6 +141,7 @@ export function createBlindRollAnimationPayload({ rolls, user, users, speaker, n
     gmUserIds,
     playerUserIds,
     rolls: serializedRolls,
+    messageId,
     speaker: speaker ?? null,
     nonce,
     issuedAt: now,
@@ -121,13 +149,15 @@ export function createBlindRollAnimationPayload({ rolls, user, users, speaker, n
 }
 
 /** Render one roll only on this client; synchronization is deliberately disabled. */
-export function showBlindRollWithGhostDice({ roll, author, localUser, dice3d, speaker } = {}) {
+export function showBlindRollWithGhostDice({ roll, author, localUser, dice3d, speaker, messageId = null } = {}) {
   if (!roll || !localUser?.id || localUser.active === false || typeof dice3d?.showForRoll !== "function") {
     return false;
   }
   const options = { ghost: localUser.isGM !== true, secret: false };
   try {
-    const animation = dice3d.showForRoll(roll, author ?? localUser, false, [localUser.id], false, null, speaker, options);
+    // Link the manual animation to its source ChatMessage so Private Messages
+    // can identify the specific blind card that authorizes public Ghost Dice.
+    const animation = dice3d.showForRoll(roll, author ?? localUser, false, [localUser.id], false, messageId, speaker, options);
     Promise.resolve(animation).catch((error) => {
       console.warn("[paranormal-tweaks] Dice So Nice Blind Roll animation failed.", error);
     });
@@ -138,12 +168,12 @@ export function showBlindRollWithGhostDice({ roll, author, localUser, dice3d, sp
   }
 }
 
-export function showBlindRollsWithGhostDice({ rolls, author, localUser, dice3d, speaker } = {}) {
+export function showBlindRollsWithGhostDice({ rolls, author, localUser, dice3d, speaker, messageId = null } = {}) {
   const uniqueRolls = uniqueFallTableRolls(rolls);
   if (!uniqueRolls.length) return false;
   let invoked = false;
   for (const roll of uniqueRolls) {
-    if (showBlindRollWithGhostDice({ roll, author, localUser, dice3d, speaker })) invoked = true;
+    if (showBlindRollWithGhostDice({ roll, author, localUser, dice3d, speaker, messageId })) invoked = true;
   }
   return invoked;
 }
@@ -192,7 +222,9 @@ export async function receiveBlindRollAnimation(
   while (nonceCache.size > 512) {
     nonceCache.delete(nonceCache.values().next().value);
   }
-  return showBlindRollsWithGhostDice({ rolls, author, localUser, dice3d, speaker: payload.speaker });
+  return showBlindRollsWithGhostDice({
+    rolls, author, localUser, dice3d, speaker: payload.speaker, messageId: payload.messageId,
+  });
 }
 
 export function uniqueFallTableRolls(rolls) {
@@ -274,6 +306,7 @@ async function relayTrustedBlindRollMessage(message) {
     // native animation and withholds the result until the roll finishes.
     users: [...(game.users ?? [])].filter((user) => user?.isGM !== true),
     speaker: message.speaker,
+    messageId: message.id ?? message._id,
   });
   if (!payload) return false;
 
@@ -308,6 +341,13 @@ export function registerBlindFallTableRolls() {
   Hooks.once("ready", () => {
     if (game.system?.id !== SYSTEM_ID) return;
 
+    // Many Tweaks registers its privacy handler during setup. Register after
+    // that handler so this feature can selectively restore public Ghost Dice
+    // only for its marked blind ChatMessages, without exposing their chat cards.
+    Hooks.on("diceSoNiceRollStart", (messageId, context) => {
+      exposeBlindFallTableGhostDice(messageId, context);
+    });
+
     game.socket?.on?.(SOCKET_CHANNEL, async (payload) => {
       if (game.system?.id !== SYSTEM_ID || payload?.action !== SOCKET_ACTION) return;
       const dice3dModule = game.modules?.get?.(DICE_SO_NICE_ID);
@@ -340,22 +380,9 @@ export function registerBlindFallTableRolls() {
       if (!isFallTableResultMessage({ flags, content, rolls, systemId: SYSTEM_ID, titleLabels: labels })) return;
 
       const gmUserIds = uniqueUserIds([...(game.users ?? [])], true);
-      const dice3dModule = game.modules?.get?.(DICE_SO_NICE_ID);
-      // The authoring player sees Ghost Dice locally. For a GM-authored roll,
-      // leave animation to Dice So Nice's native ChatMessage integration.
-      if (game.user?.isGM !== true && supportsGhostDiceApi({
-        active: dice3dModule?.active === true,
-        dice3d: game.dice3d,
-      })) {
-        showBlindRollsWithGhostDice({
-          rolls,
-          author: game.user,
-          localUser: game.user,
-          dice3d: game.dice3d,
-          speaker: data?.speaker ?? message.speaker,
-        });
-      }
-
+      // The author receives Dice So Nice's native ChatMessage animation.
+      // The diceSoNiceRollStart hook above selectively makes this marked Blind
+      // Roll visible; a manual showForRoll call here would duplicate it.
       const currentFlags = {
         ...flags,
         [MODULE_ID]: {
