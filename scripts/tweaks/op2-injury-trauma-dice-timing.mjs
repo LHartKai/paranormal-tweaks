@@ -12,6 +12,7 @@ import { isFeatureEnabled } from "./module-settings.mjs";
 export const SYSTEM_ID = "ordem-paranormal-2e";
 export const DICE_SO_NICE_ID = "dice-so-nice";
 export const FEATURE_ID = "op2InjuryTraumaDiceTiming";
+export const BLIND_RESULT_FEATURE_ID = "blindFallTableResultBlind";
 
 const PATCH_MARKER = Symbol.for("paranormal-tweaks.op2-injury-trauma-dice-timing");
 const MAX_PENDING_AGE_MS = 60_000;
@@ -123,8 +124,6 @@ function isPrimaryInjuryTraumaRoll(message, gameRef) {
   if (flags?.[SYSTEM_ID]?.tipo !== "teste") return null;
   if (!Array.isArray(message.rolls) || message.rolls.length === 0) return null;
   if (message.author?.id && message.author.id !== gameRef?.user?.id) return null;
-  if (flags?.[DICE_SO_NICE_ID]?.skip === true) return null;
-
   const type = testTypeForTitle(
     op2ChatCardTitle(message.content),
     (key) => gameRef?.i18n?.localize?.(key) ?? key,
@@ -133,7 +132,12 @@ function isPrimaryInjuryTraumaRoll(message, gameRef) {
 
   const actorId = actorIdForMessage(message, null, flags);
   if (!actorId || !message.id) return null;
-  return { type, actorId: String(actorId), messageId: String(message.id) };
+  return {
+    type,
+    actorId: String(actorId),
+    messageId: String(message.id),
+    alreadyAnimated: flags?.[DICE_SO_NICE_ID]?.skip === true,
+  };
 }
 
 function matchingOutcomeForData(data, gameRef, now) {
@@ -191,6 +195,18 @@ function withCompanionFlag(data, sourceMessageId) {
   };
 }
 
+/** Make the written result visible only to GM users, like a Foundry Blind Roll. */
+export function withBlindToGm(data, gameRef = globalThis.game) {
+  const gmUserIds = [...(gameRef?.users ?? [])]
+    .filter((user) => user?.isGM === true && typeof user.id === "string" && user.id.length > 0)
+    .map((user) => user.id);
+  return {
+    ...data,
+    whisper: [...new Set(gmUserIds)],
+    blind: true,
+  };
+}
+
 /**
  * Install a narrow ChatMessage.create wrapper. It only delays the exact OP2
  * outcome card that follows a locally authored Lesão/Trauma test; every other
@@ -201,6 +217,7 @@ export function installOp2InjuryTraumaChatMessageDeferral({
   hooks = globalThis.Hooks,
   ChatMessageClass = globalThis.ChatMessage,
   isEnabled = () => isFeatureEnabled(FEATURE_ID),
+  isBlindResultEnabled = () => isFeatureEnabled(BLIND_RESULT_FEATURE_ID),
 } = {}) {
   if (gameRef?.system?.id !== SYSTEM_ID) return false;
   if (typeof hooks?.on !== "function" || typeof ChatMessageClass?.create !== "function") return false;
@@ -214,19 +231,30 @@ export function installOp2InjuryTraumaChatMessageDeferral({
   });
 
   ChatMessageClass.create = async function createWithOp2InjuryTraumaTiming(data, ...args) {
-    const source = isEnabled() && gameRef?.modules?.get?.(DICE_SO_NICE_ID)?.active === true
+    const timingEnabled = isEnabled() && gameRef?.modules?.get?.(DICE_SO_NICE_ID)?.active === true;
+    const blindResultEnabled = isBlindResultEnabled();
+    const source = timingEnabled || blindResultEnabled
       ? matchingOutcomeForData(data, gameRef, Date.now())
       : null;
     if (!source) return originalCreate.call(this, data, ...args);
 
+    let resultData = data;
     // Wait before the consequence exists in chat. The companion flag is kept
-    // as well so other clients still rolling hide it until their own dice land.
-    await waitForOp2TestAnimation(source.messageId, { gameRef });
-    return originalCreate.call(this, withCompanionFlag(data, source.messageId), ...args);
+    // for clients that still have the source animation in progress.
+    if (timingEnabled && !source.alreadyAnimated) {
+      await waitForOp2TestAnimation(source.messageId, { gameRef });
+      resultData = withCompanionFlag(resultData, source.messageId);
+    }
+
+    // This is a child of Blind Roll with Ghost Dice. It hides only the written
+    // consequence card from players; the primary roll and its Ghost Dice remain
+    // governed by the parent feature and its existing privacy behavior.
+    if (blindResultEnabled) resultData = withBlindToGm(resultData, gameRef);
+    return originalCreate.call(this, resultData, ...args);
   };
 
   hooks.on("createChatMessage", (message) => {
-    if (!isEnabled()) return;
+    if (!isEnabled() && !isBlindResultEnabled()) return;
     const source = isPrimaryInjuryTraumaRoll(message, gameRef);
     if (!source) return;
     rememberPendingRoll(source.actorId, source.type, source.messageId, Date.now());
@@ -241,16 +269,17 @@ export function registerOp2InjuryTraumaDiceTiming({
   hooks = globalThis.Hooks,
   ChatMessageClass = globalThis.ChatMessage,
   isEnabled = () => isFeatureEnabled(FEATURE_ID),
+  isBlindResultEnabled = () => isFeatureEnabled(BLIND_RESULT_FEATURE_ID),
 } = {}) {
   if (gameRef?.system?.id !== SYSTEM_ID || typeof hooks?.once !== "function") return false;
 
   hooks.once("ready", () => {
-    if (gameRef?.modules?.get?.(DICE_SO_NICE_ID)?.active !== true) return;
     const installed = installOp2InjuryTraumaChatMessageDeferral({
       gameRef,
       hooks,
       ChatMessageClass,
       isEnabled,
+      isBlindResultEnabled,
     });
     if (!installed) {
       console.warn("[paranormal-tweaks] Could not install OP2 Lesão/Trauma Dice So Nice result timing.");
