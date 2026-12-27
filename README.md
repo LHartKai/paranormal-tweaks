@@ -70,6 +70,8 @@ When enabled, the original result card is whispered to GMs and marked as a Blind
 
 The chat message keeps the original Roll for the GM's result card, but Paranormal Tweaks sets `dice-so-nice.skip` on that message because the explicit local animations and GM-signed relay are the sole animation source. Unsigned or modified module-socket packets, stale packets and repeated nonces are rejected. This prevents Dice So Nice from animating the same Roll a second time when the chat card is created. The module does not create a second Roll, calculate a substitute result or implement its own dice renderer. Attacks, stealth tests and unrelated Vigília rolls keep their normal visibility and dice behavior. A client's separate **Dice visibility → Hide all** preference still disables 3D dice on that client.
 
+When **Many Tweaks → Private Messages** is also enabled, Paranormal Tweaks keeps these three marked Blind Rolls eligible for Foundry's native hidden-message placeholder. The compatibility does not change the Blind flag, GM whisper recipients or Roll data, and it forces `isContentVisible` to remain false for players. Players therefore receive only the native hidden-content placeholder needed alongside the separately relayed Ghost Dice animation; the result card remains GM-only. Other Blind Rolls continue to follow Many Tweaks' normal filtering.
+
 ### DT Controlada pelo Mestre
 
 The world setting **DT Controlada pelo Mestre** is disabled by default. When enabled, the module distinguishes the origin of a DT rather than judging by its numeric value:
