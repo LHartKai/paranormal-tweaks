@@ -177,9 +177,7 @@ export function isFeatureAvailable(feature) {
   const definition = FEATURE_DEFINITIONS.get(feature);
   if (!definition) return true;
   if (definition.parent && !isFeatureAvailable(definition.parent)) return false;
-  if (!definition.requires?.length) {
-    return definition.parent ? true : true;
-  }
+  if (!definition.requires?.length) return true;
 
   const modules = globalThis.game?.modules;
   // Installed-but-inactive modules still expose a setting so the GM can
@@ -294,6 +292,11 @@ export function installFeatureSettingsStyles(documentRef = globalThis.document) 
     .pt-feature-settings__list { display: flex; flex-direction: column; gap: 0.45rem; }
     .pt-feature-settings__feature { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0.85rem; border: 1px solid var(--color-border-light-primary); border-radius: 6px; background: var(--background-color, rgba(0,0,0,0.08)); cursor: pointer; }
     .pt-feature-settings__feature:hover { border-color: var(--color-border-highlight); }
+    .pt-feature-settings__group { display: flex; flex-direction: column; gap: 0.35rem; }
+    .pt-feature-settings__children { display: flex; flex-direction: column; gap: 0.35rem; margin-left: 1.25rem; padding-left: 0.75rem; border-left: 2px solid var(--color-border-light-primary); }
+    .pt-feature-settings__child { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.6rem 0.75rem; border: 1px solid var(--color-border-light-primary); border-radius: 6px; background: rgba(0,0,0,0.04); cursor: pointer; }
+    .pt-feature-settings__child.is-disabled { opacity: 0.55; cursor: not-allowed; }
+    .pt-feature-settings__child input[type="checkbox"] { flex: 0 0 auto; width: 1.05rem; height: 1.05rem; margin: 0 0.2rem 0 0; }
     .pt-feature-settings__copy { display: flex; flex: 1 1 auto; flex-direction: column; gap: 0.2rem; min-width: 0; }
     .pt-feature-settings__name { font-weight: 600; }
     .pt-feature-settings__hint { color: var(--color-text-secondary); font-size: 0.85rem; line-height: 1.35; }
@@ -386,21 +389,23 @@ export function registerParanormalTweaksSettings() {
   if (game.system?.id !== SYSTEM_ID) return;
 
   for (const category of FEATURE_CATEGORIES) {
-    for (const feature of category.features) {
-      const key = FEATURE_SETTINGS[feature.id];
-      game.settings.register(MODULE_ID, key, {
-        name: feature.name,
-        hint: feature.hint,
-        scope: "world",
-        config: false,
-        type: Boolean,
-        default: feature.default,
-        onChange: (enabled) => Hooks.callAll(
-          FEATURE_CHANGED_HOOK,
-          feature.id,
-          enabled === true,
-        ),
-      });
+    for (const parentFeature of category.features) {
+      for (const feature of [parentFeature, ...(parentFeature.children ?? [])]) {
+        const key = FEATURE_SETTINGS[feature.id];
+        game.settings.register(MODULE_ID, key, {
+          name: feature.name,
+          hint: feature.hint,
+          scope: "world",
+          config: false,
+          type: Boolean,
+          default: feature.default,
+          onChange: (enabled) => Hooks.callAll(
+            FEATURE_CHANGED_HOOK,
+            feature.id,
+            enabled === true,
+          ),
+        });
+      }
     }
   }
 
