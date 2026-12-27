@@ -13,6 +13,7 @@ import { registerGlimpsePoiDescription } from "./tweaks/glimpse-poi-description.
 import { registerSephralsRollRequests } from "./tweaks/sephrals-roll-requests.mjs";
 import { registerSephralsRollRequestsTheme } from "./tweaks/sephrals-roll-requests-theme.mjs";
 import { registerOp2ColorPaletteSettings } from "./tweaks/op2-color-palettes.mjs";
+import { registerManyTweaksBlindRollPlaceholderCompatibility } from "./tweaks/many-tweaks-blind-roll-compat.mjs";
 
 import { registerSephralsRollRequestsSceneControl } from "./tweaks/sephrals-roll-requests-controls.mjs";
 import { registerSephralsRollRequestsEntryPointRemoval } from "./tweaks/sephrals-roll-requests-entry-points.mjs";
@@ -40,6 +41,8 @@ Hooks.once("init", registerGlimpsePoiDescription);
 Hooks.once("init", registerParanormalTweaksSettings);
 Hooks.once("init", registerOp2ColorPaletteSettings);
 Hooks.once("init", registerBlindFallTableRolls);
+// Runs after module setup so this adapter wraps Many Tweaks' ChatLog filters.
+Hooks.once("ready", () => registerManyTweaksBlindRollPlaceholderCompatibility());
 Hooks.once("init", registerMasterControlledDt);
 Hooks.once("init", registerTokenActionHud);
 Hooks.once("ready", registerSephralsRollRequests);
