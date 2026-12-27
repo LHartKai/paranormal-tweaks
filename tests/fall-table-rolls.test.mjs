@@ -7,6 +7,7 @@ import {
   fallTableCardTitle,
   fallTableTitleLabels,
   isFallTableResultMessage,
+  markBlindFallTableGhostDiceRoll,
   receiveBlindRollAnimation,
   registerBlindFallTableRolls,
   showBlindRollWithGhostDice,
@@ -75,10 +76,25 @@ test("each client renders only its own audience with the right die appearance", 
   const player = { id: "player-1", isGM: false };
 
   assert.equal(showBlindRollWithGhostDice({ roll, author: gm, localUser: gm, dice3d, speaker }), true);
+  assert.equal(roll.options["paranormal-tweaks"].blindFallTableGhostDice, true);
   assert.equal(showBlindRollWithGhostDice({ roll, author: gm, localUser: player, dice3d, speaker }), true);
   assert.equal(calls.length, 2);
   assert.deepEqual(calls[0], [roll, gm, false, ["gm-1"], false, null, speaker, { ghost: false, secret: false }]);
   assert.deepEqual(calls[1], [roll, gm, false, ["player-1"], false, null, speaker, { ghost: true, secret: false }]);
+});
+
+test("marks only Paranormal Tweaks Blind Roll Ghost Dice as intentionally public", () => {
+  const roll = makeRoll("2d20kh");
+  roll.options = { existing: true, "paranormal-tweaks": { keep: true } };
+  assert.equal(markBlindFallTableGhostDiceRoll(roll), true);
+  assert.deepEqual(roll.options, {
+    existing: true,
+    "paranormal-tweaks": {
+      keep: true,
+      blindFallTableGhostDice: true,
+    },
+  });
+  assert.equal(markBlindFallTableGhostDiceRoll(null), false);
 });
 
 test("inactive local users do not receive an animation", () => {
